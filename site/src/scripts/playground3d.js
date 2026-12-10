@@ -28,6 +28,7 @@ function setup(root, THREE, RoundedBoxGeometry) {
   const stage = root.querySelector('.pg-stage');
   const canvas = root.querySelector('.pg-canvas');
   const hint = root.querySelector('.pg-hint');
+  const brushRing = root.querySelector('.pg-brush');
   const inputs = Object.fromEntries([...root.querySelectorAll('[data-param]')].map((i) => [i.dataset.param, i]));
   const tr = (k) => window.__dict?.[document.documentElement.lang]?.[k] ?? k;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -96,8 +97,30 @@ function setup(root, THREE, RoundedBoxGeometry) {
     state.mode = m;
     root.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
     stage.dataset.mode = m;
-    canvas.style.cursor = m === 'paint' ? 'crosshair' : 'grab';
+    canvas.style.cursor = m === 'paint' ? 'none' : 'grab';
+    if (m !== 'paint') hideBrush();
   };
+
+  /* ---------- Cercle du pinceau : taille exacte de la peinture déposée ---------- */
+  let lastPointer = null;
+  const brushDiameter = (dist) => {
+    // pixels écran par unité 3D, à la distance du point visé
+    const ppu = (stage.clientHeight / 2) / (dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+    const worldRadius = (state.brush / TEX) * 2 * (state.size / 100); // une face fait 2 unités
+    return 2 * worldRadius * ppu;
+  };
+  const showBrush = (e, h) => {
+    lastPointer = e;
+    const r = stage.getBoundingClientRect();
+    const d = brushDiameter(h ? h.dist : camera.position.z - state.size / 100);
+    brushRing.style.width = brushRing.style.height = `${d}px`;
+    brushRing.style.transform = `translate(${e.clientX - r.left - d / 2}px, ${e.clientY - r.top - d / 2}px)`;
+    brushRing.style.borderColor = state.brushColor;
+    brushRing.classList.toggle('miss', !h);
+    brushRing.classList.add('on');
+    document.documentElement.classList.add('hide-cursor');
+  };
+  const hideBrush = () => { brushRing?.classList.remove('on'); document.documentElement.classList.remove('hide-cursor'); };
   root.querySelector('[data-clear-paint]')?.addEventListener('click', () => {
     faces.forEach((f) => { f.pctx.clearRect(0, 0, TEX, TEX); composite(f); });
   });
@@ -122,9 +145,9 @@ function setup(root, THREE, RoundedBoxGeometry) {
     const m = Math.max(Math.abs(p.x), Math.abs(p.y), Math.abs(p.z));
     const [, b, c] = [Math.abs(p.x), Math.abs(p.y), Math.abs(p.z)].map((v) => v / m).sort((x, y) => y - x);
     const zone = c > 0.72 ? 'corner' : b > 0.72 ? 'edge' : 'face';
-    return { zone, uv: hit.uv, face: hit.face.materialIndex };
+    return { zone, uv: hit.uv, face: hit.face.materialIndex, dist: hit.distance };
   };
-  const CURSOR = { corner: 'nwse-resize', edge: 'ew-resize', face: 'grab' };
+  const CURSOR = { corner: 'nesw-resize', edge: 'ns-resize', face: 'grab' };
   const HINT = { corner: 'home.pg.h.corner', edge: 'home.pg.h.edge', face: 'home.pg.h.face' };
 
   const center = () => { const r = canvas.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
@@ -160,6 +183,7 @@ function setup(root, THREE, RoundedBoxGeometry) {
   });
 
   canvas.addEventListener('pointermove', (e) => {
+    if (state.mode === 'paint') showBrush(e, pick(e));
     if (!drag) {
       if (state.mode === 'paint') return;
       const h = pick(e);
@@ -189,10 +213,12 @@ function setup(root, THREE, RoundedBoxGeometry) {
     }
   });
 
-  const end = () => { drag = null; lastPaint = null; canvas.style.cursor = state.mode === 'paint' ? 'crosshair' : 'grab'; };
+  const end = () => { drag = null; lastPaint = null; canvas.style.cursor = state.mode === 'paint' ? 'none' : 'grab'; };
   canvas.addEventListener('pointerup', end);
   canvas.addEventListener('pointercancel', end);
-  canvas.addEventListener('pointerleave', () => hint.classList.remove('on'));
+  canvas.addEventListener('pointerleave', () => { hint.classList.remove('on'); hideBrush(); lastPointer = null; });
+  // Le cercle suit aussi les changements de taille du pinceau ou de l'objet
+  root.addEventListener('input', () => { if (state.mode === 'paint' && lastPointer) showBrush(lastPointer, pick(lastPointer)); });
 
   /* ---------- Rendu ---------- */
   const resize = () => {

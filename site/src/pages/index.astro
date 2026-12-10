@@ -132,6 +132,7 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
         <div class="pg-stage" data-mode="move">
           <canvas class="pg-canvas" aria-label={t('home.pg.canvas')} data-i18n-aria="home.pg.canvas" role="img"></canvas>
           <div class="pg-hint" aria-hidden="true"></div>
+          <div class="pg-brush" aria-hidden="true"></div>
           <ul class="pg-legend" aria-hidden="true">
             <li><span class="lg-dot c1"></span><span data-i18n="home.pg.l.corner">{t('home.pg.l.corner')}</span></li>
             <li><span class="lg-dot c2"></span><span data-i18n="home.pg.l.edge">{t('home.pg.l.edge')}</span></li>
@@ -321,6 +322,9 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
   .pg-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .pg-hint { position: absolute; left: 0; top: 0; pointer-events: none; padding: 6px 10px; border-radius: 8px; background: var(--fg); color: var(--bg); font-size: 12px; font-weight: 600; opacity: 0; transition: opacity .15s; white-space: nowrap; }
   .pg-hint.on { opacity: 1; }
+  .pg-brush { position: absolute; left: 0; top: 0; pointer-events: none; border-radius: 50%; border: 2px solid; box-shadow: 0 0 0 1px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.6); opacity: 0; }
+  .pg-brush.on { opacity: 1; }
+  .pg-brush.miss { opacity: .35; }
   .pg-legend { position: absolute; left: 18px; top: 16px; list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
   .pg-legend li { display: flex; gap: 8px; align-items: center; }
   .lg-dot { width: 8px; height: 8px; border-radius: 50%; }
