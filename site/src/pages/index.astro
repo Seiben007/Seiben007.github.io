@@ -13,11 +13,19 @@ const stats = [
   { n: 100, key: 'home.s4' },
 ];
 const steps = [1, 2, 3, 4];
-const sliders = [
-  { name: 'round', key: 'home.pg.round', min: 0, max: 50, value: 28 },
-  { name: 'rot', key: 'home.pg.rot', min: -180, max: 180, value: 12 },
-  { name: 'mix', key: 'home.pg.mix', min: 0, max: 100, value: 0 },
-  { name: 'size', key: 'home.pg.size', min: 50, max: 120, value: 100 },
+const shapeSliders = [
+  { name: 'round', key: 'home.pg.round', min: 0, max: 100, value: 30 },
+  { name: 'size', key: 'home.pg.size', min: 50, max: 150, value: 100 },
+  { name: 'rot', key: 'home.pg.rot', min: -180, max: 180, value: 25 },
+  { name: 'tilt', key: 'home.pg.tilt', min: -90, max: 90, value: -20 },
+];
+const colorSliders = [
+  { name: 'gloss', key: 'home.pg.gloss', min: 0, max: 100, value: 55 },
+  { name: 'metal', key: 'home.pg.metal', min: 0, max: 100, value: 10 },
+];
+const swatches = [
+  { v: '#ff7a1a', n: 'Orange' }, { v: '#3ddc84', n: 'Vert' }, { v: '#f4f4f1', n: 'Blanc' },
+  { v: '#121212', n: 'Noir' }, { v: '#3b82f6', n: 'Bleu' }, { v: '#e11d74', n: 'Framboise' },
 ];
 const padNotes = [57, 60, 62, 64, 67, 69, 72, 74].map((midi) => ({ midi, name: ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'][midi % 12] + (Math.floor(midi / 12) - 1) }));
 const count = (id) => projects.filter((p) => p.cat === id).length;
@@ -109,24 +117,82 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
     </div>
   </section>
 
-  <!-- 6 · Terrain de jeu interactif -->
+  <!-- 6 · Terrain de jeu : objet 3D manipulable et peignable (Three.js) -->
   <section class="wrap">
-    <div class="playground reveal" data-playground>
-      <div class="pg-text">
-        <p class="kick" data-i18n="home.pg.k">{t('home.pg.k')}</p>
-        <h2 class="g h2" data-i18n="home.pg.title">{t('home.pg.title')}</h2>
-        <p class="pg-lead" data-i18n="home.pg.text">{t('home.pg.text')}</p>
-        <div class="sliders">
-          {sliders.map((s) => (
-            <div class="slider">
-              <label for={`pg-${s.name}`}><span data-i18n={s.key}>{t(s.key)}</span><output for={`pg-${s.name}`}>{s.value}</output></label>
-              <input id={`pg-${s.name}`} name={s.name} type="range" min={s.min} max={s.max} value={s.value} />
-            </div>
-          ))}
+    <div class="playground reveal" data-playground3d>
+      <div class="pg-head">
+        <div>
+          <p class="kick" data-i18n="home.pg.k">{t('home.pg.k')}</p>
+          <h2 class="g h2" data-i18n="home.pg.title">{t('home.pg.title')}</h2>
         </div>
-        <button class="btn btn-outline reset" type="button" data-reset data-i18n="home.pg.reset">{t('home.pg.reset')}</button>
+        <p class="pg-lead" data-i18n="home.pg.text">{t('home.pg.text')}</p>
       </div>
-      <div class="pg-stage" aria-hidden="true"><div class="pg-shape"></div></div>
+
+      <div class="pg-grid">
+        <div class="pg-stage" data-mode="move">
+          <canvas class="pg-canvas" aria-label={t('home.pg.canvas')} data-i18n-aria="home.pg.canvas" role="img"></canvas>
+          <div class="pg-hint" aria-hidden="true"></div>
+          <ul class="pg-legend" aria-hidden="true">
+            <li><span class="lg-dot c1"></span><span data-i18n="home.pg.l.corner">{t('home.pg.l.corner')}</span></li>
+            <li><span class="lg-dot c2"></span><span data-i18n="home.pg.l.edge">{t('home.pg.l.edge')}</span></li>
+            <li><span class="lg-dot c3"></span><span data-i18n="home.pg.l.face">{t('home.pg.l.face')}</span></li>
+          </ul>
+          <div class="pg-modes" role="group" aria-label="Mode">
+            <button type="button" class="mode" data-mode="move" aria-pressed="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8a8 8 0 0 0 16 0v-3a2 2 0 0 0-4 0"></path></svg>
+              <span data-i18n="home.pg.move">{t('home.pg.move')}</span>
+            </button>
+            <button type="button" class="mode" data-mode="paint" aria-pressed="false">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.4 2.6a2 2 0 0 1 3 3L12 15l-4-4z"></path><path d="M7 14a3 3 0 0 0-3 3c0 1.5-1 2.5-2 3 3 1.5 7 .5 8-2.5a3 3 0 0 0-3-3.5z"></path></svg>
+              <span data-i18n="home.pg.paint">{t('home.pg.paint')}</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="pg-panel">
+          <fieldset>
+            <legend class="g" data-i18n="home.pg.f.shape">{t('home.pg.f.shape')}</legend>
+            {shapeSliders.map((sl) => (
+              <div class="slider">
+                <label for={`pg-${sl.name}`}><span data-i18n={sl.key}>{t(sl.key)}</span><output for={`pg-${sl.name}`}>{sl.value}</output></label>
+                <input id={`pg-${sl.name}`} data-param={sl.name} type="range" min={sl.min} max={sl.max} value={sl.value} />
+              </div>
+            ))}
+          </fieldset>
+
+          <fieldset>
+            <legend class="g" data-i18n="home.pg.f.color">{t('home.pg.f.color')}</legend>
+            <div class="swatches">
+              {swatches.map((c) => <button type="button" class="swatch" data-swatch={c.v} data-target="color" aria-pressed="false" aria-label={c.n} style={`--sw:${c.v}`}></button>)}
+              <label class="picker"><span class="sr" data-i18n="home.pg.custom">{t('home.pg.custom')}</span><input type="color" id="pg-color" data-param="color" value="#ff7a1a" /></label>
+            </div>
+            {colorSliders.map((sl) => (
+              <div class="slider">
+                <label for={`pg-${sl.name}`}><span data-i18n={sl.key}>{t(sl.key)}</span><output for={`pg-${sl.name}`}>{sl.value}</output></label>
+                <input id={`pg-${sl.name}`} data-param={sl.name} type="range" min={sl.min} max={sl.max} value={sl.value} />
+              </div>
+            ))}
+          </fieldset>
+
+          <fieldset>
+            <legend class="g" data-i18n="home.pg.f.brush">{t('home.pg.f.brush')}</legend>
+            <div class="swatches">
+              {swatches.map((c) => <button type="button" class="swatch" data-swatch={c.v} data-target="brushColor" aria-pressed="false" aria-label={c.n} style={`--sw:${c.v}`}></button>)}
+              <label class="picker"><span class="sr" data-i18n="home.pg.custom">{t('home.pg.custom')}</span><input type="color" id="pg-brushColor" data-param="brushColor" value="#3ddc84" /></label>
+            </div>
+            <div class="slider">
+              <label for="pg-brush"><span data-i18n="home.pg.brush">{t('home.pg.brush')}</span><output for="pg-brush">18</output></label>
+              <input id="pg-brush" data-param="brush" type="range" min="4" max="60" value="18" />
+            </div>
+            <button type="button" class="link-btn" data-clear-paint data-i18n="home.pg.clear">{t('home.pg.clear')}</button>
+          </fieldset>
+
+          <div class="pg-foot">
+            <button class="btn btn-outline reset" type="button" data-reset data-i18n="home.pg.reset">{t('home.pg.reset')}</button>
+            <p class="tech-row"><span class="tech">Three.js</span><span class="tech">WebGL</span><span class="tech">raycasting</span></p>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -246,17 +312,39 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
   .step h3 { margin: 0; font-size: 30px; letter-spacing: -0.04em; }
   .step p { margin: 0; font-size: 16px; line-height: 1.5; }
 
-  /* Terrain de jeu */
-  .playground { margin-top: 120px; display: flex; flex-wrap: wrap; gap: 48px; align-items: center; background: var(--card); border-radius: 36px; padding: 56px; }
-  .pg-text { flex: 1 1 380px; min-width: 0; }
-  .pg-lead { font-size: 18px; line-height: 1.55; color: var(--muted); margin: 20px 0 28px; max-width: 460px; }
-  .sliders { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 24px; }
-  .slider label { display: flex; justify-content: space-between; font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+  /* Terrain de jeu 3D */
+  .playground { margin-top: 120px; background: var(--card); border-radius: 36px; padding: 48px; }
+  .pg-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px 48px; margin-bottom: 32px; }
+  .pg-lead { font-size: 17px; line-height: 1.55; color: var(--muted); margin: 0; max-width: 440px; }
+  .pg-grid { display: grid; gap: 16px; }
+  .pg-stage { height: 560px; position: relative; border-radius: 28px; background: radial-gradient(circle at 50% 45%, var(--bg), color-mix(in srgb, var(--bg) 70%, var(--card))); overflow: hidden; touch-action: none; }
+  .pg-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .pg-hint { position: absolute; left: 0; top: 0; pointer-events: none; padding: 6px 10px; border-radius: 8px; background: var(--fg); color: var(--bg); font-size: 12px; font-weight: 600; opacity: 0; transition: opacity .15s; white-space: nowrap; }
+  .pg-hint.on { opacity: 1; }
+  .pg-legend { position: absolute; left: 18px; top: 16px; list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .pg-legend li { display: flex; gap: 8px; align-items: center; }
+  .lg-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .c1 { background: var(--orange); } .c2 { background: var(--green); } .c3 { background: var(--fg); }
+  .pg-stage[data-mode='paint'] .pg-legend { opacity: .3; }
+  .pg-modes { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--fg); }
+  .mode { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: transparent; color: var(--bg); font: 600 14px var(--font-body); cursor: pointer; }
+  .mode[aria-pressed='true'] { background: var(--orange); color: #111; }
+  .pg-panel { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  .pg-foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
+  fieldset { margin: 0; border: 0; padding: 18px; border-radius: 20px; background: var(--bg); display: grid; gap: 12px; }
+  legend { float: left; width: 100%; padding: 0; margin-bottom: 4px; font-size: 16px; font-weight: 700; }
+  .slider label { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
   .slider output { font-family: ui-monospace, monospace; color: var(--muted); }
-  input[type=range] { width: 100%; accent-color: var(--orange); height: 28px; }
-  .reset { margin-top: 24px; padding: 12px 20px; font-size: 14px; background: transparent; color: var(--fg); }
-  .pg-stage { flex: 1 1 320px; min-height: 360px; display: grid; place-items: center; }
-  .pg-shape { width: 240px; height: 240px; background: var(--orange); border-radius: 28%; transition: border-radius .2s, transform .2s, background .2s; box-shadow: 0 30px 60px -20px color-mix(in srgb, var(--orange) 60%, transparent); }
+  input[type=range] { width: 100%; accent-color: var(--orange); height: 24px; margin: 0; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .swatch { width: 32px; height: 32px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--fg) 20%, transparent); background: var(--sw); cursor: pointer; padding: 0; }
+  .swatch[aria-pressed='true'] { outline: 3px solid var(--fg); outline-offset: 2px; }
+  .picker { position: relative; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); cursor: pointer; }
+  .picker input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .link-btn { justify-self: start; border: 0; background: none; padding: 4px 0; color: var(--muted); font: 600 13px var(--font-body); text-decoration: underline; cursor: pointer; }
+  .reset { padding: 12px 20px; font-size: 14px; background: transparent; color: var(--fg); }
+  .pg-panel .tech-row { margin-top: 0; }
 
   /* Musique */
   .music-box { margin-top: 120px; border-radius: 36px; background: var(--ink); color: var(--ink-fg); padding: 56px; display: flex; flex-wrap: wrap; gap: 48px; align-items: center; }
@@ -298,9 +386,12 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
     .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 32px; }
     .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .playground, .music-box { padding: 32px 22px; }
+    .pg-panel { grid-template-columns: minmax(0, 1fr); }
   }
   @media (max-width: 560px) {
-    .bento, .cats, .sliders, .steps { grid-template-columns: minmax(0, 1fr); }
+    .bento, .cats, .steps { grid-template-columns: minmax(0, 1fr); }
+    .pg-stage { height: 420px; }
+    .pg-legend { display: none; }
     .step { min-height: 260px; }
     .big { grid-column: auto; grid-row: auto; }
     .cta { padding: 36px 24px; }

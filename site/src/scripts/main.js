@@ -1,3 +1,4 @@
+import { initPlayground3D } from './playground3d.js';
 // Toutes les interactions du site. Chaque fonction est indépendante et
 // ne fait rien si les éléments qu'elle cherche ne sont pas sur la page.
 
@@ -220,26 +221,6 @@ export function initMusicSection() {
   draw(0);
 }
 
-/* ---------- Terrain de jeu (curseurs) ---------- */
-export function initPlayground() {
-  const pg = document.querySelector('[data-playground]');
-  if (!pg) return;
-  const shape = pg.querySelector('.pg-shape');
-  const apply = () => {
-    const v = Object.fromEntries([...pg.querySelectorAll('input[type=range]')].map((i) => [i.name, Number(i.value)]));
-    shape.style.borderRadius = `${v.round}%`;
-    shape.style.transform = `rotate(${v.rot}deg) scale(${v.size / 100})`;
-    shape.style.background = `color-mix(in oklch, var(--orange) ${100 - v.mix}%, var(--green))`;
-    pg.querySelectorAll('output').forEach((o) => { o.textContent = v[o.htmlFor.value] ?? v[o.getAttribute('for')]; });
-  };
-  pg.addEventListener('input', apply);
-  pg.querySelector('[data-reset]')?.addEventListener('click', () => {
-    pg.querySelectorAll('input[type=range]').forEach((i) => { i.value = i.defaultValue; });
-    apply();
-  });
-  apply();
-}
-
 /* ---------- Barre de progression de lecture ---------- */
 export function initProgress() {
   const bar = document.querySelector('.scroll-progress');
@@ -254,5 +235,5 @@ export function initProgress() {
 
 export function initAll() {
   initTheme(); initLang(); initReveal(); initCursor(); initMagnetic();
-  initTilt(); initCounters(); initScrollWords(); initSteps(); initPlayground(); initMusicSection(); initProgress();
+  initTilt(); initCounters(); initScrollWords(); initSteps(); initPlayground3D(); initMusicSection(); initProgress();
 }
