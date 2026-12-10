@@ -1,0 +1,46 @@
+---
+import Base from '../layouts/Base.astro';
+import { t } from '../i18n/dict.js';
+import { categories, projects } from '../data/projects.js';
+import { GITHUB_REPO } from '../config.js';
+---
+<Base title="Projets" page="projects">
+  <section class="wrap">
+    <h1 class="g page-title" data-i18n="projects.title">{t('projects.title')}</h1>
+    <p class="lead" data-i18n="projects.lead">{t('projects.lead')}</p>
+  </section>
+
+  {categories.map((c) => (
+    <section class="wrap cat" id={c.id}>
+      <h2 class="g"><span class="dot" style={`background:${c.color}`}></span><span data-i18n={c.key}>{t(c.key)}</span></h2>
+      <div class="grid">
+        {projects.filter((p) => p.cat === c.id).map((p) => (
+          <a class="tile card reveal" href={p.url ?? `${GITHUB_REPO}/tree/main/projects/${p.folder}`} target="_blank" rel="noopener">
+            <div class="top">
+              <span class="host">{p.host}</span>
+              {p.status !== 'live' && <span class="soon" data-i18n="projects.soon">{t('projects.soon')}</span>}
+            </div>
+            <h3 class="g" data-i18n={`p.${p.folder}.title`}>{t(`p.${p.folder}.title`)}</h3>
+            <p data-i18n={`p.${p.folder}.desc`}>{t(`p.${p.folder}.desc`)}</p>
+            <span class="arrow" aria-hidden="true">↗</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  ))}
+</Base>
+
+<style>
+  .cat { padding-top: 64px; }
+  h2 { display: flex; align-items: center; gap: 14px; font-size: 32px; letter-spacing: -0.03em; margin: 0 0 20px; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  .card { background: var(--card); display: flex; flex-direction: column; gap: 10px; min-height: 220px; position: relative; }
+  .top { display: flex; gap: 8px; flex-wrap: wrap; padding-right: 32px; }
+  .host { font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 999px; background: var(--bg); }
+  .soon { font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 999px; background: var(--orange); color: #111; }
+  h3 { margin: 8px 0 0; font-size: 26px; letter-spacing: -0.03em; }
+  p { margin: 0; line-height: 1.5; color: var(--muted); }
+  .arrow { position: absolute; right: 24px; top: 22px; font-size: 22px; transition: transform .3s; }
+  .card:hover .arrow { transform: translate(4px, -4px); color: var(--orange); }
+</style>

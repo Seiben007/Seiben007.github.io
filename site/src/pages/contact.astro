@@ -1,0 +1,64 @@
+---
+import Base from '../layouts/Base.astro';
+import { t } from '../i18n/dict.js';
+// Clé gratuite Web3Forms : variable PUBLIC_WEB3FORMS_KEY (fichier .env en local, secret GitHub en ligne).
+const key = import.meta.env.PUBLIC_WEB3FORMS_KEY ?? '';
+---
+<Base title="Contact" page="contact">
+  <section class="wrap">
+    <div class="box">
+      <div class="intro">
+        <h1 class="g" data-i18n="contact.title">{t('contact.title')}</h1>
+        <p data-i18n="contact.lead">{t('contact.lead')}</p>
+      </div>
+      <form id="contact-form" data-key={key}>
+        <div class="field"><label for="c-name" data-i18n="contact.name">{t('contact.name')}</label><input id="c-name" name="name" required autocomplete="name" /></div>
+        <div class="field"><label for="c-mail" data-i18n="contact.mail">{t('contact.mail')}</label><input id="c-mail" name="email" type="email" required autocomplete="email" /></div>
+        <div class="field"><label for="c-msg" data-i18n="contact.msg">{t('contact.msg')}</label><textarea id="c-msg" name="message" rows="5" required></textarea></div>
+        <!-- Anti-spam : champ invisible que seuls les robots remplissent -->
+        <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
+        <button class="btn btn-green g" type="submit" data-i18n="contact.send">{t('contact.send')}</button>
+        <p id="c-status" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </section>
+</Base>
+
+<script>
+  const form = document.getElementById('contact-form') as HTMLFormElement;
+  const status = document.getElementById('c-status')!;
+  const msg = (k: string) => (window as any).__dict?.[document.documentElement.lang]?.[k] ?? k;
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const key = form.dataset.key;
+    if (!key) { status.textContent = msg('contact.nokey'); return; }
+    const data = Object.fromEntries(new FormData(form) as any);
+    const btn = form.querySelector('button')!;
+    btn.disabled = true;
+    try {
+      const res = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ ...data, access_key: key, subject: 'Nouveau message depuis le portfolio' }),
+      });
+      const json = await res.json();
+      status.textContent = json.success ? msg('contact.ok') : msg('contact.err');
+      if (json.success) form.reset();
+    } catch {
+      status.textContent = msg('contact.err');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+</script>
+
+<style>
+  .box { margin-top: 48px; border-radius: 32px; background: var(--ink); color: var(--ink-fg); padding: 56px; display: flex; flex-wrap: wrap; gap: 48px; }
+  .intro { flex: 1 1 360px; min-width: 0; }
+  h1 { margin: 0; font-size: clamp(48px, 6vw, 80px); letter-spacing: -0.05em; line-height: 1; }
+  .intro p { margin: 20px 0 0; font-size: 18px; line-height: 1.55; opacity: .75; max-width: 420px; }
+  form { flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+  .hp { position: absolute; left: -9999px; }
+  #c-status { margin: 0; min-height: 1.5em; font-weight: 600; }
+  @media (max-width: 560px) { .box { padding: 32px 22px; } }
+</style>

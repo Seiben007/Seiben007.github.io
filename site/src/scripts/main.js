@@ -1,0 +1,209 @@
+// Toutes les interactions du site. Chaque fonction est indépendante et
+// ne fait rien si les éléments qu'elle cherche ne sont pas sur la page.
+
+const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const finePointer = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+/* ---------- Langue ---------- */
+function splitWords(el, text) {
+  el.textContent = '';
+  text.split(' ').forEach((w, i, arr) => {
+    const s = document.createElement('span');
+    s.className = 'w';
+    s.textContent = w + (i < arr.length - 1 ? ' ' : '');
+    el.appendChild(s);
+  });
+}
+
+export function applyLang(lang) {
+  const d = window.__dict?.[lang] ?? window.__dict?.fr;
+  if (!d) return;
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const v = d[el.dataset.i18n];
+    if (v != null) el.textContent = v;
+  });
+  document.querySelectorAll('[data-i18n-words]').forEach((el) => {
+    const v = d[el.dataset.i18nWords];
+    if (v != null) splitWords(el, v);
+  });
+  document.querySelectorAll('[data-i18n-aria]').forEach((el) => {
+    const v = d[el.dataset.i18nAria];
+    if (v != null) el.setAttribute('aria-label', v);
+  });
+  const btn = document.getElementById('lang-toggle');
+  if (btn) {
+    btn.textContent = lang === 'en' ? 'FR' : 'EN';
+    btn.setAttribute('aria-label', lang === 'en' ? 'Passer en français' : 'Switch to English');
+  }
+  window.dispatchEvent(new Event('scroll'));
+}
+
+export function initLang() {
+  applyLang(localStorage.getItem('lang') || 'fr');
+  document.getElementById('lang-toggle')?.addEventListener('click', () => {
+    const next = document.documentElement.lang === 'en' ? 'fr' : 'en';
+    localStorage.setItem('lang', next);
+    applyLang(next);
+  });
+}
+
+/* ---------- Mode sombre ---------- */
+export function initTheme() {
+  document.getElementById('theme-toggle')?.addEventListener('click', () => {
+    const dark = document.documentElement.classList.toggle('dark');
+    localStorage.setItem('theme', dark ? 'dark' : 'light');
+  });
+}
+
+/* ---------- Apparition au scroll ---------- */
+export function initReveal() {
+  const els = document.querySelectorAll('.reveal');
+  if (!('IntersectionObserver' in window) || reduceMotion()) { els.forEach((e) => e.classList.add('in')); return; }
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, { threshold: 0.15 });
+  els.forEach((e) => io.observe(e));
+}
+
+/* ---------- Curseur personnalisé ---------- */
+export function initCursor() {
+  if (!finePointer() || reduceMotion()) return;
+  const dot = document.createElement('div');
+  const ring = document.createElement('div');
+  dot.className = 'cursor-dot'; ring.className = 'cursor-ring';
+  dot.setAttribute('aria-hidden', 'true'); ring.setAttribute('aria-hidden', 'true');
+  document.body.append(dot, ring);
+  document.documentElement.classList.add('has-cursor');
+  let x = innerWidth / 2, y = innerHeight / 2, rx = x, ry = y;
+  addEventListener('pointermove', (e) => { x = e.clientX; y = e.clientY; dot.style.transform = `translate(${x}px, ${y}px)`; });
+  addEventListener('pointerover', (e) => {
+    ring.classList.toggle('big', !!e.target.closest('a, button, input, textarea, label, [data-magnetic]'));
+  });
+  (function loop() {
+    rx += (x - rx) * 0.18; ry += (y - ry) * 0.18;
+    ring.style.transform = `translate(${rx}px, ${ry}px)`;
+    requestAnimationFrame(loop);
+  })();
+}
+
+/* ---------- Boutons magnétiques ---------- */
+export function initMagnetic() {
+  if (!finePointer() || reduceMotion()) return;
+  document.querySelectorAll('[data-magnetic]').forEach((el) => {
+    el.addEventListener('pointermove', (e) => {
+      const r = el.getBoundingClientRect();
+      const dx = e.clientX - (r.left + r.width / 2);
+      const dy = e.clientY - (r.top + r.height / 2);
+      el.style.transform = `translate(${dx * 0.25}px, ${dy * 0.35}px)`;
+    });
+    el.addEventListener('pointerleave', () => { el.style.transform = ''; });
+  });
+}
+
+/* ---------- Inclinaison 3D des tuiles ---------- */
+export function initTilt() {
+  if (!finePointer() || reduceMotion()) return;
+  document.querySelectorAll('[data-tilt]').forEach((el) => {
+    el.addEventListener('pointermove', (e) => {
+      const r = el.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width - 0.5;
+      const py = (e.clientY - r.top) / r.height - 0.5;
+      el.style.transform = `perspective(900px) rotateX(${-py * 8}deg) rotateY(${px * 10}deg) scale(1.02)`;
+      el.style.setProperty('--gx', `${(px + 0.5) * 100}%`);
+      el.style.setProperty('--gy', `${(py + 0.5) * 100}%`);
+    });
+    el.addEventListener('pointerleave', () => { el.style.transform = ''; });
+  });
+}
+
+/* ---------- Compteurs animés ---------- */
+export function initCounters() {
+  const els = document.querySelectorAll('[data-count]');
+  const run = (el) => {
+    const end = Number(el.dataset.count);
+    if (reduceMotion()) { el.textContent = end; return; }
+    const t0 = performance.now(), dur = 1600;
+    (function step(t) {
+      const p = Math.min(1, (t - t0) / dur);
+      el.textContent = Math.round(end * (1 - Math.pow(1 - p, 3)));
+      if (p < 1) requestAnimationFrame(step);
+    })(t0);
+  };
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => { if (e.isIntersecting) { run(e.target); io.unobserve(e.target); } });
+  }, { threshold: 0.6 });
+  els.forEach((e) => io.observe(e));
+}
+
+/* ---------- Mots qui s'allument au scroll ---------- */
+export function initScrollWords() {
+  const box = document.querySelector('[data-scroll-words]');
+  if (!box) return;
+  const update = () => {
+    const words = box.querySelectorAll('.w');
+    const r = box.getBoundingClientRect();
+    const p = Math.min(1, Math.max(0, (innerHeight * 0.85 - r.top) / (r.height + innerHeight * 0.4)));
+    const lit = reduceMotion() ? words.length : Math.round(p * words.length);
+    words.forEach((w, i) => w.classList.toggle('lit', i < lit));
+  };
+  addEventListener('scroll', update, { passive: true });
+  update();
+}
+
+/* ---------- Défilement horizontal piloté par le scroll ---------- */
+export function initHorizontal() {
+  const sec = document.querySelector('[data-horizontal]');
+  if (!sec) return;
+  const track = sec.querySelector('.h-track');
+  const bar = sec.querySelector('.h-progress span');
+  const update = () => {
+    if (matchMedia('(max-width: 900px)').matches || reduceMotion()) { track.style.transform = ''; return; }
+    const r = sec.getBoundingClientRect();
+    const total = sec.offsetHeight - innerHeight;
+    const p = Math.min(1, Math.max(0, -r.top / total));
+    const max = track.scrollWidth - track.parentElement.clientWidth;
+    track.style.transform = `translateX(${-p * max}px)`;
+    if (bar) bar.style.transform = `scaleX(${p})`;
+  };
+  addEventListener('scroll', update, { passive: true });
+  addEventListener('resize', update);
+  update();
+}
+
+/* ---------- Terrain de jeu (curseurs) ---------- */
+export function initPlayground() {
+  const pg = document.querySelector('[data-playground]');
+  if (!pg) return;
+  const shape = pg.querySelector('.pg-shape');
+  const apply = () => {
+    const v = Object.fromEntries([...pg.querySelectorAll('input[type=range]')].map((i) => [i.name, Number(i.value)]));
+    shape.style.borderRadius = `${v.round}%`;
+    shape.style.transform = `rotate(${v.rot}deg) scale(${v.size / 100})`;
+    shape.style.background = `color-mix(in oklch, var(--orange) ${100 - v.mix}%, var(--green))`;
+    pg.querySelectorAll('output').forEach((o) => { o.textContent = v[o.htmlFor.value] ?? v[o.getAttribute('for')]; });
+  };
+  pg.addEventListener('input', apply);
+  pg.querySelector('[data-reset]')?.addEventListener('click', () => {
+    pg.querySelectorAll('input[type=range]').forEach((i) => { i.value = i.defaultValue; });
+    apply();
+  });
+  apply();
+}
+
+/* ---------- Barre de progression de lecture ---------- */
+export function initProgress() {
+  const bar = document.querySelector('.scroll-progress');
+  if (!bar) return;
+  const update = () => {
+    const max = document.documentElement.scrollHeight - innerHeight;
+    bar.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
+  };
+  addEventListener('scroll', update, { passive: true });
+  update();
+}
+
+export function initAll() {
+  initTheme(); initLang(); initReveal(); initCursor(); initMagnetic();
+  initTilt(); initCounters(); initScrollWords(); initHorizontal(); initPlayground(); initProgress();
+}

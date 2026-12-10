@@ -1,0 +1,287 @@
+---
+import Base from '../layouts/Base.astro';
+import { t } from '../i18n/dict.js';
+import { categories, projects } from '../data/projects.js';
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const marquee = ['home.m1', 'home.m2', 'home.m3', 'home.m1', 'home.m2', 'home.m3'];
+const dots = ['var(--orange)', 'var(--green)', 'var(--fg)', 'var(--orange)', 'var(--green)', 'var(--fg)'];
+const stats = [
+  { n: 60, key: 'home.s1' },
+  { n: 2, key: 'home.s2' },
+  { n: 0, key: 'home.s3' },
+  { n: 100, key: 'home.s4' },
+];
+const steps = [1, 2, 3, 4];
+const sliders = [
+  { name: 'round', key: 'home.pg.round', min: 0, max: 50, value: 28 },
+  { name: 'rot', key: 'home.pg.rot', min: -180, max: 180, value: 12 },
+  { name: 'mix', key: 'home.pg.mix', min: 0, max: 100, value: 0 },
+  { name: 'size', key: 'home.pg.size', min: 50, max: 120, value: 100 },
+];
+const count = (id) => projects.filter((p) => p.cat === id).length;
+---
+<Base>
+  <!-- 1 · Hero : titre animé + boutons magnétiques -->
+  <section class="wrap hero">
+    <h1 class="g">
+      <span data-i18n="home.h1">{t('home.h1')}</span><br />
+      <span class="rotator"><span class="rotator-track">
+        <span style="color: var(--orange)" data-i18n="home.w1">{t('home.w1')}</span>
+        <span style="color: var(--green)" data-i18n="home.w2">{t('home.w2')}</span>
+        <span data-i18n="home.w3">{t('home.w3')}</span>
+        <span style="color: var(--orange)" data-i18n="home.w1" aria-hidden="true">{t('home.w1')}</span>
+      </span></span>
+    </h1>
+    <div class="hero-row">
+      <p class="lead" data-i18n="home.lead">{t('home.lead')}</p>
+      <div class="hero-ctas">
+        <a class="btn btn-orange" data-magnetic href={base + 'projets/'} data-i18n="home.cta">{t('home.cta')}</a>
+        <a class="btn btn-outline" data-magnetic href={base + 'contact/'} data-i18n="nav.contact">{t('nav.contact')}</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 · Bento : tuiles animées, inclinaison 3D au survol -->
+  <section class="wrap bento-wrap">
+    <div class="bento">
+      <div class="tile big reveal" data-tilt>
+        <p class="g kicker" data-i18n="home.k1">{t('home.k1')}</p>
+        <div class="marquee" aria-hidden="true"><div class="marquee-track g">
+          {marquee.map((k) => <span><span data-i18n={k}>{t(k)}</span> ✦</span>)}
+        </div></div>
+        <p class="g big-text" data-i18n="home.t1">{t('home.t1')}</p>
+      </div>
+      <div class="tile green reveal" data-tilt>
+        <p class="g score">100<span>/100</span></p>
+        <p class="tl" data-i18n="home.t2">{t('home.t2')}</p>
+      </div>
+      <div class="tile ink reveal" data-tilt>
+        <span class="ring" style="border-color: var(--orange)"></span>
+        <span class="ring" style="border-color: var(--green); animation-delay: .9s"></span>
+        <p class="tl" data-i18n="home.t3">{t('home.t3')}</p>
+      </div>
+      <div class="tile soft reveal" data-tilt>
+        <div class="dots">{dots.map((c, i) => <span style={`background:${c};animation-delay:${i * 0.12}s`}></span>)}</div>
+        <p class="tl" data-i18n="home.t4">{t('home.t4')}</p>
+      </div>
+      <div class="tile soft reveal" data-tilt>
+        <div class="chips"><span class="chip solid">FR</span><span class="chip">EN</span><span class="pop"></span></div>
+        <p class="tl" data-i18n="home.t5">{t('home.t5')}</p>
+      </div>
+    </div>
+    <p class="tech-row"><span class="tech">CSS keyframes</span><span class="tech">IntersectionObserver</span><span class="tech">3D transforms</span></p>
+  </section>
+
+  <!-- 3 · Phrase qui s'allume mot à mot au scroll -->
+  <section class="wrap statement-wrap">
+    <p class="g statement" data-scroll-words data-i18n-words="home.statement">{t('home.statement')}</p>
+    <p class="tech-row"><span class="tech">scroll-linked</span></p>
+  </section>
+
+  <!-- 4 · Compteurs animés -->
+  <section class="wrap">
+    <p class="kick" data-i18n="home.s.k">{t('home.s.k')}</p>
+    <div class="stats">
+      {stats.map((s) => (
+        <div class="stat reveal">
+          <p class="g num"><span data-count={s.n}>{s.n}</span></p>
+          <p class="tl" data-i18n={s.key}>{t(s.key)}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <!-- 5 · Défilement horizontal piloté par le scroll vertical -->
+  <section class="h-section" data-horizontal>
+    <div class="h-sticky">
+      <div class="wrap h-head">
+        <div>
+          <p class="kick" data-i18n="home.p.k">{t('home.p.k')}</p>
+          <h2 class="g h2" data-i18n="home.p.title">{t('home.p.title')}</h2>
+        </div>
+        <div class="h-progress" aria-hidden="true"><span></span></div>
+      </div>
+      <div class="h-viewport">
+        <div class="h-track">
+          {steps.map((n) => (
+            <article class={`step step-${n}`}>
+              <span class="g step-n">0{n}</span>
+              <h3 class="g" data-i18n={`home.p${n}t`}>{t(`home.p${n}t`)}</h3>
+              <p data-i18n={`home.p${n}d`}>{t(`home.p${n}d`)}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 · Terrain de jeu interactif -->
+  <section class="wrap">
+    <div class="playground reveal" data-playground>
+      <div class="pg-text">
+        <p class="kick" data-i18n="home.pg.k">{t('home.pg.k')}</p>
+        <h2 class="g h2" data-i18n="home.pg.title">{t('home.pg.title')}</h2>
+        <p class="pg-lead" data-i18n="home.pg.text">{t('home.pg.text')}</p>
+        <div class="sliders">
+          {sliders.map((s) => (
+            <div class="slider">
+              <label for={`pg-${s.name}`}><span data-i18n={s.key}>{t(s.key)}</span><output for={`pg-${s.name}`}>{s.value}</output></label>
+              <input id={`pg-${s.name}`} name={s.name} type="range" min={s.min} max={s.max} value={s.value} />
+            </div>
+          ))}
+        </div>
+        <button class="btn btn-outline reset" type="button" data-reset data-i18n="home.pg.reset">{t('home.pg.reset')}</button>
+      </div>
+      <div class="pg-stage" aria-hidden="true"><div class="pg-shape"></div></div>
+    </div>
+  </section>
+
+  <!-- 7 · Aperçu des projets -->
+  <section class="wrap teaser">
+    <div class="teaser-head">
+      <div>
+        <p class="kick" data-i18n="home.tz.k">{t('home.tz.k')}</p>
+        <h2 class="g h2" data-i18n="home.tz.title">{t('home.tz.title')}</h2>
+      </div>
+      <a class="btn btn-orange" data-magnetic href={base + 'projets/'} data-i18n="home.tz.cta">{t('home.tz.cta')}</a>
+    </div>
+    <div class="cats">
+      {categories.map((c, i) => (
+        <a class={`cat cat-${i} reveal`} href={base + 'projets/#' + c.id} data-tilt>
+          <span class="g cat-n">{String(count(c.id)).padStart(2, '0')}</span>
+          <span class="g cat-name" data-i18n={c.key}>{t(c.key)}</span>
+          <span class="cat-arrow" aria-hidden="true">↗</span>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <!-- 8 · Appel à l'action -->
+  <section class="wrap">
+    <div class="cta reveal">
+      <div>
+        <h2 class="g"><span data-i18n="home.ctaTitle">{t('home.ctaTitle')}</span> <span style="color: #ff8a3d" data-i18n="home.ctaEm">{t('home.ctaEm')}</span></h2>
+        <p data-i18n="home.ctaText">{t('home.ctaText')}</p>
+      </div>
+      <a class="btn btn-green" data-magnetic href={base + 'contact/'} data-i18n="nav.contact">{t('nav.contact')}</a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  section { scroll-margin-top: 24px; }
+  .hero { padding-block: 72px 56px; }
+  h1 { margin: 0; font-size: clamp(52px, 9vw, 112px); line-height: 1.05; letter-spacing: -0.05em; font-weight: 700; }
+  .rotator { display: inline-block; height: 1.05em; overflow: hidden; vertical-align: bottom; }
+  .rotator-track { display: flex; flex-direction: column; animation: words 7s cubic-bezier(.7,0,.2,1) infinite; }
+  .rotator-track > span { height: 1.05em; }
+  .hero-row { margin-top: 36px; display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-end; justify-content: space-between; }
+  .hero-ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+  .tech-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 20px 0 0; }
+
+  /* Bento */
+  .bento-wrap { padding-block: 24px 40px; }
+  .bento { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .bento .tile { min-height: 212px; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; }
+  .big { grid-column: span 2; grid-row: span 2; background: var(--orange); color: #111; padding: 36px; min-height: 440px; gap: 24px; }
+  .kicker { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .marquee { overflow: hidden; margin: 0 -36px; }
+  .marquee-track { display: flex; gap: 32px; width: max-content; animation: marquee 16s linear infinite; font-size: clamp(56px, 7vw, 96px); font-weight: 700; letter-spacing: -0.05em; white-space: nowrap; }
+  .big-text { margin: 0; font-size: 34px; line-height: 1.1; font-weight: 600; letter-spacing: -0.03em; max-width: 440px; }
+  .green { background: var(--green); color: #04200f; }
+  .score { margin: 0; font-size: 64px; font-weight: 700; letter-spacing: -0.05em; line-height: 1; }
+  .score span { font-size: 28px; }
+  .ink { background: var(--ink); color: var(--ink-fg); justify-content: flex-end !important; }
+  .ring { position: absolute; right: 40px; top: 30px; width: 60px; height: 60px; border-radius: 50%; border: 3px solid; animation: ripple 1.8s ease-out infinite; }
+  .soft { background: var(--card); }
+  .tl { margin: 0; font-size: 16px; font-weight: 600; }
+  .dots { display: flex; gap: 8px; align-items: flex-end; height: 80px; }
+  .dots span { width: 22px; height: 22px; border-radius: 50%; animation: wave 1.4s ease-in-out infinite; }
+  .chips { display: flex; gap: 8px; align-items: center; }
+  .chip { padding: 10px 14px; border-radius: 10px; border: 2px solid var(--fg); font-weight: 700; font-size: 14px; }
+  .chip.solid { background: var(--fg); color: var(--bg); }
+  .pop { width: 44px; height: 44px; border-radius: 50%; background: var(--orange); animation: pop 2s ease-in-out infinite; }
+
+  /* Phrase */
+  .statement-wrap { padding-block: 120px; }
+  .statement { margin: 0; font-size: clamp(36px, 5.6vw, 76px); line-height: 1.08; letter-spacing: -0.04em; font-weight: 600; max-width: 1100px; }
+
+  /* Compteurs */
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .stat { border-top: 2px solid var(--fg); padding-top: 20px; }
+  .num { margin: 0 0 8px; font-size: clamp(56px, 7vw, 96px); font-weight: 700; letter-spacing: -0.05em; line-height: 1; }
+  .stat:nth-child(odd) .num { color: var(--orange); }
+  .stat .tl { color: var(--muted); font-weight: 500; }
+
+  /* Horizontal */
+  .h-section { height: 320vh; margin-top: 120px; position: relative; }
+  .h-sticky { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; justify-content: center; gap: 48px; overflow: hidden; }
+  .h-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; width: 100%; }
+  .h-progress { width: 200px; height: 4px; border-radius: 4px; background: var(--card); overflow: hidden; }
+  .h-progress span { display: block; height: 100%; background: var(--orange); transform: scaleX(0); transform-origin: left; }
+  .h-viewport { overflow: hidden; padding-left: max(40px, calc((100vw - 1280px) / 2 + 40px)); }
+  .h-track { display: flex; gap: 24px; width: max-content; padding-right: 40px; will-change: transform; }
+  .step { width: min(520px, 80vw); min-height: 380px; border-radius: 32px; padding: 40px; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; position: relative; }
+  .step-1 { background: var(--orange); color: #111; }
+  .step-2 { background: var(--card); }
+  .step-3 { background: var(--green); color: #04200f; }
+  .step-4 { background: var(--ink); color: var(--ink-fg); }
+  .step-n { position: absolute; top: 28px; left: 40px; font-size: 96px; font-weight: 700; letter-spacing: -0.05em; opacity: .25; line-height: 1; }
+  .step h3 { margin: 0; font-size: 40px; letter-spacing: -0.04em; }
+  .step p { margin: 0; font-size: 18px; line-height: 1.5; max-width: 400px; }
+
+  /* Terrain de jeu */
+  .playground { margin-top: 120px; display: flex; flex-wrap: wrap; gap: 48px; align-items: center; background: var(--card); border-radius: 36px; padding: 56px; }
+  .pg-text { flex: 1 1 380px; min-width: 0; }
+  .pg-lead { font-size: 18px; line-height: 1.55; color: var(--muted); margin: 20px 0 28px; max-width: 460px; }
+  .sliders { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 24px; }
+  .slider label { display: flex; justify-content: space-between; font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+  .slider output { font-family: ui-monospace, monospace; color: var(--muted); }
+  input[type=range] { width: 100%; accent-color: var(--orange); height: 28px; }
+  .reset { margin-top: 24px; padding: 12px 20px; font-size: 14px; background: transparent; color: var(--fg); }
+  .pg-stage { flex: 1 1 320px; min-height: 360px; display: grid; place-items: center; }
+  .pg-shape { width: 240px; height: 240px; background: var(--orange); border-radius: 28%; transition: border-radius .2s, transform .2s, background .2s; box-shadow: 0 30px 60px -20px color-mix(in srgb, var(--orange) 60%, transparent); }
+
+  /* Aperçu projets */
+  .teaser { padding-top: 120px; }
+  .teaser-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; margin-bottom: 32px; }
+  .cats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .cat { position: relative; overflow: hidden; border-radius: 28px; padding: 28px; min-height: 240px; display: flex; flex-direction: column; justify-content: space-between; }
+  .cat-0 { background: var(--orange); color: #111; }
+  .cat-1 { background: var(--green); color: #04200f; }
+  .cat-2 { background: var(--ink); color: var(--ink-fg); }
+  .cat-3 { background: var(--card); }
+  .cat-n { font-size: 56px; font-weight: 700; letter-spacing: -0.05em; line-height: 1; }
+  .cat-name { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
+  .cat-arrow { position: absolute; right: 24px; top: 22px; font-size: 24px; transition: transform .3s; }
+  .cat:hover .cat-arrow { transform: translate(4px, -4px); }
+
+  /* CTA */
+  .cta { margin-top: 120px; border-radius: 32px; background: var(--ink); color: var(--ink-fg); padding: 56px; display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-end; justify-content: space-between; }
+  .cta h2 { margin: 0; font-size: clamp(40px, 5vw, 64px); letter-spacing: -0.045em; line-height: 1; max-width: 640px; }
+  .cta p { margin: 20px 0 0; font-size: 18px; line-height: 1.55; opacity: .75; max-width: 460px; }
+
+  @media (max-width: 900px) {
+    .bento, .cats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 32px; }
+    .h-section { height: auto; margin-top: 96px; }
+    .h-sticky { position: static; height: auto; overflow: visible; }
+    .h-progress { display: none; }
+    .h-viewport { padding: 0 20px; }
+    .h-track { flex-direction: column; width: auto; padding: 0; }
+    .step { width: auto; min-height: 320px; padding-top: 130px; }
+    .playground { padding: 32px 22px; }
+  }
+  @media (max-width: 560px) {
+    .bento, .cats, .sliders { grid-template-columns: minmax(0, 1fr); }
+    .big { grid-column: auto; grid-row: auto; }
+    .cta { padding: 36px 24px; }
+    .statement-wrap { padding-block: 80px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .h-section { height: auto; }
+    .h-sticky { position: static; height: auto; }
+    .h-track { flex-wrap: wrap; width: auto; }
+  }
+</style>

@@ -1,0 +1,63 @@
+---
+import Base from '../layouts/Base.astro';
+import { t } from '../i18n/dict.js';
+import { existsSync } from 'node:fs';
+// Le bouton CV n'apparaît que si site/public/cv.pdf existe.
+const hasCv = existsSync('public/cv.pdf');
+
+// ↓ Remplace par le contenu de ton CV (une entrée par ligne).
+const experiences = [
+  { when: '[2024 — aujourd’hui]', what: '[Poste]', where: '[Entreprise]', desc: '[Une ou deux réalisations concrètes.]' },
+  { when: '[2022 — 2024]', what: '[Poste]', where: '[Entreprise]', desc: '[Une ou deux réalisations concrètes.]' },
+];
+const education = [
+  { when: '[2021 — 2024]', what: '[Diplôme]', where: '[École]' },
+];
+const skills = ['HTML / CSS', 'JavaScript', 'Astro', 'Python', 'Machine learning', 'Data analyse', 'SQL', 'Git'];
+---
+<Base title="À propos" page="about">
+  <section class="wrap">
+    <h1 class="g page-title" data-i18n="about.title">{t('about.title')}</h1>
+    <p class="lead" data-i18n="about.lead">{t('about.lead')}</p>
+    <!-- Dépose ton CV dans site/public/cv.pdf -->
+    {hasCv && <a class="btn btn-orange cv" data-magnetic href={import.meta.env.BASE_URL.replace(/\/?$/, '/') + 'cv.pdf'} data-i18n="about.cv">{t('about.cv')}</a>}
+  </section>
+
+  <section class="wrap cols">
+    <div>
+      <h2 class="g" data-i18n="about.exp">{t('about.exp')}</h2>
+      <ol class="timeline">
+        {experiences.map((e) => (
+          <li class="reveal"><span class="when">{e.when}</span><h3 class="g">{e.what} · {e.where}</h3><p>{e.desc}</p></li>
+        ))}
+      </ol>
+      <h2 class="g" data-i18n="about.edu">{t('about.edu')}</h2>
+      <ol class="timeline">
+        {education.map((e) => (
+          <li class="reveal"><span class="when">{e.when}</span><h3 class="g">{e.what} · {e.where}</h3></li>
+        ))}
+      </ol>
+    </div>
+    <aside>
+      <h2 class="g" data-i18n="about.skills">{t('about.skills')}</h2>
+      <ul class="skills">{skills.map((s) => <li>{s}</li>)}</ul>
+    </aside>
+  </section>
+</Base>
+
+<style>
+  .cv { margin-top: 32px; }
+  .cols { display: flex; flex-wrap: wrap; gap: 48px; padding-top: 72px; }
+  .cols > div { flex: 999 1 520px; min-width: 0; }
+  .cols > aside { flex: 1 1 280px; }
+  h2 { font-size: 28px; letter-spacing: -0.03em; margin: 0 0 16px; }
+  .timeline { list-style: none; padding: 0; margin: 0 0 48px; border-left: 2px solid var(--card); }
+  .timeline li { padding: 0 0 28px 24px; position: relative; }
+  .timeline li::before { content: ''; position: absolute; left: -8px; top: 4px; width: 14px; height: 14px; border-radius: 50%; background: var(--orange); }
+  .when { font-size: 13px; font-weight: 600; color: var(--muted); }
+  h3 { margin: 4px 0 6px; font-size: 22px; letter-spacing: -0.02em; }
+  .timeline p { margin: 0; color: var(--muted); line-height: 1.5; }
+  .skills { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .skills li { padding: 10px 16px; border-radius: 999px; background: var(--card); font-weight: 600; font-size: 14px; transition: background .25s, color .25s; }
+  .skills li:hover { background: var(--green); color: #04200f; }
+</style>

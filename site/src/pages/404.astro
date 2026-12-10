@@ -1,0 +1,20 @@
+---
+import Base from '../layouts/Base.astro';
+import { t } from '../i18n/dict.js';
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+<Base title="404">
+  <section class="wrap nf">
+    <p class="g code" aria-hidden="true"><span>4</span><span class="o"></span><span>4</span></p>
+    <h1 class="g" data-i18n="nf.title">{t('nf.title')}</h1>
+    <p class="lead" data-i18n="nf.text">{t('nf.text')}</p>
+    <a class="btn btn-orange" data-magnetic href={base} data-i18n="nf.back">{t('nf.back')}</a>
+  </section>
+</Base>
+
+<style>
+  .nf { padding-block: 80px 120px; display: flex; flex-direction: column; align-items: flex-start; gap: 24px; }
+  .code { margin: 0; display: flex; align-items: center; gap: 12px; font-size: clamp(120px, 22vw, 260px); font-weight: 700; letter-spacing: -0.06em; line-height: 1; }
+  .o { width: .7em; height: .7em; border-radius: 50%; background: var(--green); animation: pop 2s ease-in-out infinite; }
+  h1 { margin: 0; font-size: 48px; letter-spacing: -0.04em; }
+</style>
