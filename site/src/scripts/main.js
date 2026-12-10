@@ -151,24 +151,73 @@ export function initScrollWords() {
   update();
 }
 
-/* ---------- Défilement horizontal piloté par le scroll ---------- */
-export function initHorizontal() {
-  const sec = document.querySelector('[data-horizontal]');
+/* ---------- Méthode : ligne qui se trace au fil du scroll ---------- */
+export function initSteps() {
+  const sec = document.querySelector('[data-steps]');
   if (!sec) return;
-  const track = sec.querySelector('.h-track');
-  const bar = sec.querySelector('.h-progress span');
   const update = () => {
-    if (matchMedia('(max-width: 900px)').matches || reduceMotion()) { track.style.transform = ''; return; }
     const r = sec.getBoundingClientRect();
-    const total = sec.offsetHeight - innerHeight;
-    const p = Math.min(1, Math.max(0, -r.top / total));
-    const max = track.scrollWidth - track.parentElement.clientWidth;
-    track.style.transform = `translateX(${-p * max}px)`;
-    if (bar) bar.style.transform = `scaleX(${p})`;
+    const p = reduceMotion() ? 1 : Math.min(1, Math.max(0, (innerHeight - r.top) / (r.height + innerHeight * 0.3)));
+    sec.style.setProperty('--p', p.toFixed(3));
   };
   addEventListener('scroll', update, { passive: true });
-  addEventListener('resize', update);
   update();
+}
+
+/* ---------- Section musique : visualiseur + pads ---------- */
+export function initMusicSection() {
+  const box = document.querySelector('[data-music-section]');
+  const m = window.__music;
+  if (!box || !m) return;
+  const canvas = box.querySelector('.mu-viz');
+  const g = canvas.getContext('2d');
+  const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+  const setPlaying = (on) => box.classList.toggle('playing', on);
+  m.onChange(setPlaying);
+  setPlaying(m.isPlaying());
+  box.querySelector('[data-music-play]').addEventListener('click', () => {
+    if (m.isPlaying()) { m.stop(); localStorage.setItem('music', 'off'); }
+    else { m.start(); localStorage.setItem('music', 'on'); }
+  });
+
+  box.querySelectorAll('.pad').forEach((pad) => {
+    pad.addEventListener('pointerdown', () => {
+      m.playNote(Number(pad.dataset.note));
+      pad.classList.add('hit');
+      setTimeout(() => pad.classList.remove('hit'), 160);
+    });
+    pad.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pad.dispatchEvent(new Event('pointerdown')); } });
+  });
+
+  // Dessin : barres de fréquences (ou une onde calme au repos)
+  let visible = false, raf = 0;
+  const data = new Uint8Array(128);
+  const draw = (t) => {
+    const W = canvas.width = canvas.clientWidth * devicePixelRatio;
+    const H = canvas.height = canvas.clientHeight * devicePixelRatio;
+    g.clearRect(0, 0, W, H);
+    const an = m.getAnalyser();
+    if (an) an.getByteFrequencyData(data);
+    const n = 48, gap = 4 * devicePixelRatio, bw = (W - gap * (n - 1)) / n;
+    const orange = css('--orange'), green = css('--green');
+    for (let i = 0; i < n; i++) {
+      const v = an ? data[Math.floor(i * 1.6)] / 255 : 0;
+      const idle = (Math.sin(t / 600 + i * 0.35) + 1) * 0.06 + 0.03;
+      const h = Math.max(idle, v) * H * 0.9;
+      g.fillStyle = i % 2 ? green : orange;
+      g.beginPath();
+      g.roundRect(i * (bw + gap), (H - h) / 2, bw, h, bw / 2);
+      g.fill();
+    }
+    if (visible && !reduceMotion()) raf = requestAnimationFrame(draw);
+  };
+  new IntersectionObserver(([e]) => {
+    visible = e.isIntersecting;
+    cancelAnimationFrame(raf);
+    if (visible) raf = requestAnimationFrame(draw); 
+  }).observe(canvas);
+  draw(0);
 }
 
 /* ---------- Terrain de jeu (curseurs) ---------- */
@@ -205,5 +254,5 @@ export function initProgress() {
 
 export function initAll() {
   initTheme(); initLang(); initReveal(); initCursor(); initMagnetic();
-  initTilt(); initCounters(); initScrollWords(); initHorizontal(); initPlayground(); initProgress();
+  initTilt(); initCounters(); initScrollWords(); initSteps(); initPlayground(); initMusicSection(); initProgress();
 }

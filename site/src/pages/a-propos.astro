@@ -1,63 +1,168 @@
 ---
 import Base from '../layouts/Base.astro';
+import L from '../components/L.astro';
 import { t } from '../i18n/dict.js';
 import { existsSync } from 'node:fs';
+import { NAME } from '../config.js';
+import { facets, profile, experiences, personal, education, skills, extras } from '../data/cv.js';
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 // Le bouton CV n'apparaît que si site/public/cv.pdf existe.
 const hasCv = existsSync('public/cv.pdf');
-
-// ↓ Remplace par le contenu de ton CV (une entrée par ligne).
-const experiences = [
-  { when: '[2024 — aujourd’hui]', what: '[Poste]', where: '[Entreprise]', desc: '[Une ou deux réalisations concrètes.]' },
-  { when: '[2022 — 2024]', what: '[Poste]', where: '[Entreprise]', desc: '[Une ou deux réalisations concrètes.]' },
-];
-const education = [
-  { when: '[2021 — 2024]', what: '[Diplôme]', where: '[École]' },
-];
-const skills = ['HTML / CSS', 'JavaScript', 'Astro', 'Python', 'Machine learning', 'Data analyse', 'SQL', 'Git'];
+const colors = ['var(--orange)', 'var(--green)', 'var(--fg)', 'var(--orange)', 'var(--green)'];
 ---
-<Base title="À propos" page="about">
-  <section class="wrap">
-    <h1 class="g page-title" data-i18n="about.title">{t('about.title')}</h1>
-    <p class="lead" data-i18n="about.lead">{t('about.lead')}</p>
-    <!-- Dépose ton CV dans site/public/cv.pdf -->
-    {hasCv && <a class="btn btn-orange cv" data-magnetic href={import.meta.env.BASE_URL.replace(/\/?$/, '/') + 'cv.pdf'} data-i18n="about.cv">{t('about.cv')}</a>}
+<Base title="À propos" page="about" description="Aymeric Petit — ingénieur full stack, IA & data à Lille. Parcours, expériences et compétences.">
+  <!-- En-tête -->
+  <section class="wrap intro">
+    <p class="kick"><L t={{ fr: 'Me présenter', en: 'About me' }} /></p>
+    <h1 class="g">{NAME}</h1>
+    <p class="g role"><L t={{ fr: 'Ingénieur Full Stack, IA & Data', en: 'Full-Stack, AI & Data Engineer' }} /></p>
+    <p class="place">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>
+      <L t={{ fr: 'Lille, France · Diplômé ingénieur CESI', en: 'Lille, France · CESI engineering graduate' }} />
+    </p>
+    <ul class="facets">
+      {facets.map((f, i) => <li class="reveal" style={`--c:${colors[i]}; transition-delay:${i * 80}ms`}><span class="fdot"></span><L t={f} /></li>)}
+    </ul>
+    <p class="profile reveal"><L t={profile} /></p>
+    <div class="intro-ctas">
+      <a class="btn btn-orange" data-magnetic href={base + 'contact/'} data-i18n="nav.contact">{t('nav.contact')}</a>
+      {hasCv && <a class="btn btn-outline" data-magnetic href={base + 'cv.pdf'} data-i18n="about.cv">{t('about.cv')}</a>}
+    </div>
   </section>
 
-  <section class="wrap cols">
+  <!-- Expériences -->
+  <section class="wrap block">
+    <h2 class="g h2" data-i18n="about.exp">{t('about.exp')}</h2>
+    <ol class="timeline">
+      {experiences.map((e) => (
+        <li class="exp reveal">
+          <div class="exp-when g">{e.when}</div>
+          <div class="exp-body">
+            <h3 class="g"><L t={e.role} /></h3>
+            <p class="exp-co">{e.company} · <L t={e.place} /></p>
+            <ul class="points">{e.points.map((p) => <li><L t={p} /></li>)}</ul>
+            <div class="tags">{e.tags.map((tg) => <span class="tag"><L t={tg} /></span>)}</div>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <!-- Projets personnels -->
+  <section class="wrap block">
+    <h2 class="g h2"><L t={{ fr: 'Projets personnels', en: 'Personal projects' }} /></h2>
+    <div class="cards">
+      {personal.map((p, i) => (
+        <article class={`pcard pc-${i} reveal`} data-tilt>
+          <h3 class="g"><L t={p.title} /></h3>
+          <p><L t={p.text} /></p>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <!-- Compétences -->
+  <section class="wrap block">
+    <h2 class="g h2" data-i18n="about.skills">{t('about.skills')}</h2>
+    <div class="skills">
+      {skills.map((g) => (
+        <div class="sgroup reveal">
+          <h3 class="g"><L t={g.title} /></h3>
+          <ul>{g.items.map((it) => <li><L t={it} /></li>)}</ul>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <!-- Formation + atouts -->
+  <section class="wrap block two">
     <div>
-      <h2 class="g" data-i18n="about.exp">{t('about.exp')}</h2>
-      <ol class="timeline">
-        {experiences.map((e) => (
-          <li class="reveal"><span class="when">{e.when}</span><h3 class="g">{e.what} · {e.where}</h3><p>{e.desc}</p></li>
-        ))}
-      </ol>
-      <h2 class="g" data-i18n="about.edu">{t('about.edu')}</h2>
-      <ol class="timeline">
+      <h2 class="g h2" data-i18n="about.edu">{t('about.edu')}</h2>
+      <ol class="edu">
         {education.map((e) => (
-          <li class="reveal"><span class="when">{e.when}</span><h3 class="g">{e.what} · {e.where}</h3></li>
+          <li class="reveal"><span class="g when">{e.when}</span><h3 class="g"><L t={e.what} /></h3><p><L t={e.where} /></p></li>
         ))}
       </ol>
     </div>
-    <aside>
-      <h2 class="g" data-i18n="about.skills">{t('about.skills')}</h2>
-      <ul class="skills">{skills.map((s) => <li>{s}</li>)}</ul>
-    </aside>
+    <div>
+      <h2 class="g h2"><L t={{ fr: 'Et aussi', en: 'Also' }} /></h2>
+      <dl class="extras">
+        <div class="reveal"><dt><L t={{ fr: 'Langues', en: 'Languages' }} /></dt><dd><L t={extras.languages} /></dd></div>
+        <div class="reveal"><dt><L t={{ fr: 'Qualités', en: 'Strengths' }} /></dt><dd><L t={extras.qualities} /></dd></div>
+        <div class="reveal"><dt><L t={{ fr: 'Centres d’intérêt', en: 'Interests' }} /></dt><dd><L t={extras.interests} /></dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <div class="cta reveal">
+      <h2 class="g"><L t={{ fr: 'Un poste, une mission, un projet ?', en: 'A job, a mission, a project?' }} /></h2>
+      <a class="btn btn-green" data-magnetic href={base + 'contact/'} data-i18n="nav.contact">{t('nav.contact')}</a>
+    </div>
   </section>
 </Base>
 
 <style>
-  .cv { margin-top: 32px; }
-  .cols { display: flex; flex-wrap: wrap; gap: 48px; padding-top: 72px; }
-  .cols > div { flex: 999 1 520px; min-width: 0; }
-  .cols > aside { flex: 1 1 280px; }
-  h2 { font-size: 28px; letter-spacing: -0.03em; margin: 0 0 16px; }
-  .timeline { list-style: none; padding: 0; margin: 0 0 48px; border-left: 2px solid var(--card); }
-  .timeline li { padding: 0 0 28px 24px; position: relative; }
-  .timeline li::before { content: ''; position: absolute; left: -8px; top: 4px; width: 14px; height: 14px; border-radius: 50%; background: var(--orange); }
-  .when { font-size: 13px; font-weight: 600; color: var(--muted); }
-  h3 { margin: 4px 0 6px; font-size: 22px; letter-spacing: -0.02em; }
-  .timeline p { margin: 0; color: var(--muted); line-height: 1.5; }
-  .skills { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-  .skills li { padding: 10px 16px; border-radius: 999px; background: var(--card); font-weight: 600; font-size: 14px; transition: background .25s, color .25s; }
-  .skills li:hover { background: var(--green); color: #04200f; }
+  .intro { padding-top: 48px; }
+  h1 { margin: 0; font-size: clamp(56px, 10vw, 128px); line-height: .95; letter-spacing: -0.055em; }
+  .role { margin: 16px 0 0; font-size: clamp(24px, 3vw, 36px); font-weight: 600; letter-spacing: -0.03em; color: var(--orange); }
+  .place { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; color: var(--muted); font-weight: 500; }
+  .facets { list-style: none; padding: 0; margin: 32px 0 0; display: flex; flex-wrap: wrap; gap: 10px; }
+  .facets li { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 999px; background: var(--card); font-weight: 600; font-size: 15px; }
+  .fdot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+  .profile { margin: 40px 0 0; max-width: 820px; font-size: 21px; line-height: 1.6; }
+  .intro-ctas { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 32px; }
+
+  .block { padding-top: 112px; }
+  .h2 { margin-bottom: 40px; }
+
+  .timeline { list-style: none; padding: 0; margin: 0; }
+  .exp { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 32px; padding: 32px 0; border-top: 1px solid color-mix(in srgb, var(--fg) 12%, transparent); }
+  .exp-when { font-size: 22px; font-weight: 700; color: var(--orange); letter-spacing: -0.02em; }
+  .exp h3 { margin: 0; font-size: 26px; letter-spacing: -0.03em; line-height: 1.2; }
+  .exp-co { margin: 6px 0 0; color: var(--muted); font-weight: 600; }
+  .points { margin: 16px 0 0; padding-left: 20px; display: grid; gap: 8px; line-height: 1.55; }
+  .points li::marker { color: var(--green); }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+  .tag { font: 600 12px ui-monospace, SFMono-Regular, Menlo, monospace; padding: 6px 10px; border-radius: 999px; background: var(--card); }
+
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .pcard { position: relative; overflow: hidden; border-radius: 28px; padding: 32px; min-height: 260px; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; }
+  .pcard h3 { margin: 0; font-size: 26px; letter-spacing: -0.03em; }
+  .pcard p { margin: 0; line-height: 1.55; }
+  .pc-0 { background: var(--orange); color: #111; }
+  .pc-1 { background: var(--ink); color: var(--ink-fg); }
+  .pc-2 { background: var(--green); color: #04200f; }
+
+  .skills { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .sgroup { background: var(--card); border-radius: 24px; padding: 24px; }
+  .sgroup h3 { margin: 0 0 14px; font-size: 20px; letter-spacing: -0.02em; }
+  .sgroup ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .sgroup li { padding: 8px 12px; border-radius: 999px; background: var(--bg); font-size: 14px; font-weight: 500; transition: background .25s, color .25s; }
+  .sgroup li:hover { background: var(--orange); color: #111; }
+
+  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px; }
+  .edu { list-style: none; padding: 0; margin: 0; border-left: 2px solid var(--card); }
+  .edu li { padding: 0 0 28px 24px; position: relative; }
+  .edu li::before { content: ''; position: absolute; left: -8px; top: 4px; width: 14px; height: 14px; border-radius: 50%; background: var(--green); }
+  .when { font-size: 14px; font-weight: 700; color: var(--muted); }
+  .edu h3 { margin: 4px 0 4px; font-size: 20px; letter-spacing: -0.02em; }
+  .edu p { margin: 0; color: var(--muted); }
+  .extras { margin: 0; display: grid; gap: 20px; }
+  .extras dt { font: 700 14px var(--font-display); text-transform: uppercase; letter-spacing: .06em; color: var(--orange); }
+  .extras dd { margin: 6px 0 0; font-size: 17px; line-height: 1.55; }
+
+  .cta { margin-top: 112px; border-radius: 32px; background: var(--ink); color: var(--ink-fg); padding: 48px 56px; display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between; }
+  .cta h2 { margin: 0; font-size: clamp(32px, 4vw, 52px); letter-spacing: -0.04em; line-height: 1.05; }
+
+  @media (max-width: 900px) {
+    .cards, .skills { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .two { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 620px) {
+    .cards, .skills { grid-template-columns: minmax(0, 1fr); }
+    .exp { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .cta { padding: 32px 24px; }
+  }
 </style>

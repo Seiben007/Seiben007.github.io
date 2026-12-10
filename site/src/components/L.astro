@@ -1,0 +1,8 @@
+---
+// Texte bilingue : affiche FR ou EN selon la langue choisie (CSS, sans JavaScript).
+// Usage : <L t={{ fr: 'Bonjour', en: 'Hello' }} />  ou  <L t="Texte identique" />
+const { t } = Astro.props;
+const fr = typeof t === 'string' ? t : t.fr;
+const en = typeof t === 'string' ? t : t.en;
+---
+{fr === en ? <Fragment>{fr}</Fragment> : <Fragment><span class="l-fr">{fr}</span><span class="l-en" lang="en">{en}</span></Fragment>}

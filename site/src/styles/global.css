@@ -121,3 +121,17 @@ a { color: inherit; text-decoration: none; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .reveal { opacity: 1; transform: none; }
 }
+
+/* Textes bilingues longs (composant L.astro) */
+html:not([lang='en']) .l-en, html[lang='en'] .l-fr { display: none; }
+
+/* Bouton musique */
+.ctl.music { position: relative; }
+.ctl.music .i-on, .ctl.music.on .i-off { display: none; }
+.ctl.music.on .i-on { display: inline; }
+.ctl.music.on { background: var(--orange); border-color: var(--orange); color: #111; }
+.eq { position: absolute; right: 5px; bottom: 5px; display: none; gap: 1px; align-items: flex-end; height: 8px; }
+.ctl.music.on .eq { display: flex; }
+.eq i { width: 2px; background: currentColor; border-radius: 1px; animation: eq .9s ease-in-out infinite; }
+.eq i:nth-child(2) { animation-delay: .2s; } .eq i:nth-child(3) { animation-delay: .4s; }
+@keyframes eq { 0%,100% { height: 2px } 50% { height: 8px } }
