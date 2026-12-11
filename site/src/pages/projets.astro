@@ -19,6 +19,7 @@ import { GITHUB_REPO } from '../config.js';
             <div class="top">
               <span class="host">{p.host}</span>
               {p.status !== 'live' && <span class="soon" data-i18n="projects.soon">{t('projects.soon')}</span>}
+              {p.status === 'live' && <span class="live" data-i18n="projects.live">{t('projects.live')}</span>}
             </div>
             <h3 class="g" data-i18n={`p.${p.folder}.title`}>{t(`p.${p.folder}.title`)}</h3>
             <p data-i18n={`p.${p.folder}.desc`}>{t(`p.${p.folder}.desc`)}</p>
@@ -38,6 +39,7 @@ import { GITHUB_REPO } from '../config.js';
   .card { background: var(--card); display: flex; flex-direction: column; gap: 10px; min-height: 220px; position: relative; }
   .top { display: flex; gap: 8px; flex-wrap: wrap; padding-right: 32px; }
   .host { font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 999px; background: var(--bg); }
+  .live { font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 999px; background: var(--green); color: #04200f; }
   .soon { font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 999px; background: var(--orange); color: #111; }
   h3 { margin: 8px 0 0; font-size: 26px; letter-spacing: -0.03em; }
   p { margin: 0; line-height: 1.5; color: var(--muted); }

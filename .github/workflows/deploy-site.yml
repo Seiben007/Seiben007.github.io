@@ -4,7 +4,7 @@ name: Déployer le site
 on:
   push:
     branches: [main]
-    paths: ['site/**', '.github/workflows/deploy-site.yml']
+    paths: ['site/**', 'projects/jeux-musique/formidable/**', '.github/workflows/deploy-site.yml']
   workflow_dispatch:
 
 permissions:
@@ -28,7 +28,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: site/package-lock.json
+          cache-dependency-path: |
+            site/package-lock.json
+            projects/jeux-musique/formidable/package-lock.json
       - id: pages
         uses: actions/configure-pages@v5
       - run: npm ci
@@ -37,6 +39,12 @@ jobs:
           SITE_URL: ${{ steps.pages.outputs.origin }}
           BASE_PATH: ${{ steps.pages.outputs.base_path }}/
           PUBLIC_WEB3FORMS_KEY: ${{ secrets.WEB3FORMS_KEY }}
+      # Le jeu Formidable est servi sous /formidable/ sur le même site
+      - name: Construire le jeu Formidable
+        working-directory: projects/jeux-musique/formidable
+        run: npm ci && npm run build && cp -r dist ../../../site/dist/formidable
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}/formidable/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site/dist

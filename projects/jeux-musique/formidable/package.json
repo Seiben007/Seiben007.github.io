@@ -1,0 +1,21 @@
+{
+  "name": "formidable",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^8.4.2"
+  },
+  "dependencies": {
+    "@fontsource/pixelify-sans": "^5.3.1",
+    "@fontsource/press-start-2p": "^5.3.1",
+    "@fontsource/rubik-spray-paint": "^5.3.1",
+    "three": "^0.187.0",
+    "trystero": "^0.27.0"
+  }
+}

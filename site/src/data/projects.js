@@ -39,6 +39,9 @@ export const projects = [
     fr: { title: 'Étude exploratoire', desc: 'Analyse complète d’un jeu de données : nettoyage, visualisations, conclusions.' },
     en: { title: 'Exploratory study', desc: 'Full analysis of a dataset: cleaning, visualizations, conclusions.' } },
   // Jeux & musique
+  { cat: 'game', folder: 'jeux-musique/formidable', status: 'live', url: '/formidable/', host: 'GitHub Pages + WebRTC (pair-à-pair)',
+    fr: { title: 'Formidable, le jeu', desc: 'Jeu multijoueur de devinettes : à son tour, on sculpte le mot secret en 3D (formes collées, peinture, relief) et les autres devinent. Rooms par lien, sans serveur.' },
+    en: { title: 'Formidable, the game', desc: 'Multiplayer guessing game: on your turn, sculpt the secret word in 3D (stacked shapes, paint, relief) while the others guess. Link-based rooms, no server.' } },
   { cat: 'game', folder: 'jeux-musique/jeu-rythme', status: 'idea', host: 'GitHub Pages',
     fr: { title: 'Jeu de rythme accessible', desc: 'Un petit jeu musical jouable au clavier ou à une seule touche, pensé pour être inclusif.' },
     en: { title: 'Accessible rhythm game', desc: 'A small music game playable with the keyboard or a single button, designed to be inclusive.' } },
