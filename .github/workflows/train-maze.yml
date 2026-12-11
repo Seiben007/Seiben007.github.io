@@ -1,0 +1,49 @@
+# Entraîne l'IA de « The Way of the Maze » sur un runner GitHub gratuit (CPU),
+# puis commite le modèle exporté et relance le déploiement du site.
+name: Entraîner l'IA du labyrinthe
+
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "Budget d'entraînement (minutes)"
+        default: '150'
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: train-maze
+  cancel-in-progress: false
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    defaults:
+      run:
+        working-directory: projects/machine-learning/the-way-of-the-maze/training
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Installer PyTorch (version CPU)
+        run: pip install numpy && pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Tester le générateur et les labels
+        run: python test_maze.py
+      - name: Entraîner
+        run: python -u train.py --minutes ${{ inputs.minutes }} 2>&1 | tee ../web/public/model/train-log.txt
+      - name: Commiter le modèle
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ../web/public/model checkpoint.pt
+          git commit -m "Entraîne le modèle du labyrinthe (${{ inputs.minutes }} min)"
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - name: Redéployer le site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy-site.yml --ref main

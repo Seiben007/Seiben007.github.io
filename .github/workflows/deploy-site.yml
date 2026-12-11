@@ -4,7 +4,7 @@ name: Déployer le site
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'projects/jeux-musique/formidable/**', 'projects/apps/budget-pwa/**', 'projects/apps/tableau-kanban/**', '.github/workflows/deploy-site.yml']
+    paths: ['site/**', 'projects/jeux-musique/formidable/**', 'projects/apps/budget-pwa/**', 'projects/apps/tableau-kanban/**', 'projects/machine-learning/the-way-of-the-maze/web/**', '.github/workflows/deploy-site.yml']
   workflow_dispatch:
 
 permissions:
@@ -33,6 +33,7 @@ jobs:
             projects/jeux-musique/formidable/package-lock.json
             projects/apps/budget-pwa/package-lock.json
             projects/apps/tableau-kanban/package-lock.json
+            projects/machine-learning/the-way-of-the-maze/web/package-lock.json
       - id: pages
         uses: actions/configure-pages@v5
       - run: npm ci
@@ -57,6 +58,11 @@ jobs:
         run: npm ci && npm run build && cp -r dist ../../../site/dist/kanban
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}/kanban/
+      - name: Construire The Way of the Maze
+        working-directory: projects/machine-learning/the-way-of-the-maze/web
+        run: npm ci && npm run build && cp -r dist ../../../../site/dist/maze
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}/maze/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site/dist
