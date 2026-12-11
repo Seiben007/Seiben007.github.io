@@ -176,7 +176,15 @@ function setup(root, THREE, RoundedBoxGeometry) {
     let dx = fx - cx, dy = cy - fy; // y vers le haut
     // Coin ou arête vu de face (projeté près du centre) : on prend la direction centre → souris
     if (Math.hypot(dx, dy) < 0.35 * Math.hypot(e.clientX - cx, e.clientY - cy)) { dx = e.clientX - cx; dy = cy - e.clientY; }
-    if (h.zone === 'edge') return Math.abs(dx) >= Math.abs(dy) ? 'ew-resize' : 'ns-resize';
+    if (h.zone === 'edge') {
+      if (Math.abs(dx) >= Math.abs(dy)) return 'ew-resize';
+      // Cas particulier : arête qui paraît verticale à l'écran, au milieu de la forme
+      // (devant ou derrière le centre) → on la tire sur le côté, donc ↔.
+      const axis = ['x', 'y', 'z'].find((a) => h.feature[a] === 0);
+      const end = (s) => { const p = h.feature.clone().multiplyScalar(0.9); p[axis] = s; return screenOf(mesh.localToWorld(p)); };
+      const [ax, ay] = end(-1), [bx, by] = end(1);
+      return Math.abs(by - ay) > 2 * Math.abs(bx - ax) ? 'ew-resize' : 'ns-resize';
+    }
     // Coin en haut à droite / en bas à gauche → ⤢ ; en haut à gauche / en bas à droite → ⤡
     return dx * dy >= 0 ? 'nesw-resize' : 'nwse-resize';
   };
