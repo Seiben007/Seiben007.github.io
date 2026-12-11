@@ -11,12 +11,12 @@ export const categories = [
 
 export const projects = [
   // Applications
-  { cat: 'apps', folder: 'apps/budget-pwa', status: 'idea', host: 'GitHub Pages',
-    fr: { title: 'Budget de poche', desc: 'Appli installable (PWA) de suivi de dépenses, fonctionne hors-ligne, graphiques animés.' },
-    en: { title: 'Pocket budget', desc: 'Installable app (PWA) to track spending, works offline, animated charts.' } },
-  { cat: 'apps', folder: 'apps/tableau-kanban', status: 'idea', host: 'GitHub Pages + Supabase (gratuit)',
-    fr: { title: 'Kanban collaboratif', desc: 'Tableau de tâches en temps réel avec connexion et glisser-déposer.' },
-    en: { title: 'Collaborative Kanban', desc: 'Real-time task board with sign-in and drag and drop.' } },
+  { cat: 'apps', folder: 'apps/budget-pwa', status: 'live', url: '/budget/', host: 'GitHub Pages (PWA)',
+    fr: { title: 'Budget de poche', desc: 'Petite appli installable, comme une extension : on note une dépense en 3 secondes et on voit le mois d’un coup d’œil. Hors-ligne, données sur l’appareil.' },
+    en: { title: 'Pocket budget', desc: 'A tiny installable app, like an extension: log an expense in 3 seconds and see the month at a glance. Works offline, data stays on the device.' } },
+  { cat: 'apps', folder: 'apps/tableau-kanban', status: 'live', url: '/kanban/', host: 'GitHub Pages + P2P',
+    fr: { title: 'Kanban collaboratif', desc: 'Tableaux colorés à plusieurs et en direct : emojis, étiquettes, checklists, glisser-déposer, confettis. Sans compte ni serveur.' },
+    en: { title: 'Collaborative Kanban', desc: 'Colourful boards, together and live: emojis, labels, checklists, drag and drop, confetti. No account, no server.' } },
   // Automatisation & IA
   { cat: 'ia', folder: 'ia-automatisation/veille-auto', status: 'idea', host: 'GitHub Actions',
     fr: { title: 'Veille automatique', desc: 'Chaque matin, un robot lit des flux d’actualité, les résume avec une IA et publie un digest.' },

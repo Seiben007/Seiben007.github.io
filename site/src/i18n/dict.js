@@ -81,7 +81,7 @@ export const dict = {
     'cat.data': 'Analyse de données',
     'cat.game': 'Jeux & musique',
     'projects.soon': 'Bientôt',
-    'projects.live': 'Jouable en ligne',
+    'projects.live': 'Essayer en ligne',
 
     'contact.title': 'Me contacter',
     'contact.lead': 'Votre message arrive directement dans ma boîte mail. Je réponds en général sous 48 h.',
@@ -172,7 +172,7 @@ export const dict = {
     'cat.data': 'Data analysis',
     'cat.game': 'Games & music',
     'projects.soon': 'Coming soon',
-    'projects.live': 'Play online',
+    'projects.live': 'Try it online',
 
     'contact.title': 'Contact me',
     'contact.lead': 'Your message lands straight in my inbox. I usually reply within 48 hours.',

@@ -4,7 +4,7 @@ name: Déployer le site
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'projects/jeux-musique/formidable/**', '.github/workflows/deploy-site.yml']
+    paths: ['site/**', 'projects/jeux-musique/formidable/**', 'projects/apps/budget-pwa/**', 'projects/apps/tableau-kanban/**', '.github/workflows/deploy-site.yml']
   workflow_dispatch:
 
 permissions:
@@ -31,6 +31,8 @@ jobs:
           cache-dependency-path: |
             site/package-lock.json
             projects/jeux-musique/formidable/package-lock.json
+            projects/apps/budget-pwa/package-lock.json
+            projects/apps/tableau-kanban/package-lock.json
       - id: pages
         uses: actions/configure-pages@v5
       - run: npm ci
@@ -45,6 +47,16 @@ jobs:
         run: npm ci && npm run build && cp -r dist ../../../site/dist/formidable
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}/formidable/
+      - name: Construire l'appli Budget de poche
+        working-directory: projects/apps/budget-pwa
+        run: npm ci && npm run build && cp -r dist ../../../site/dist/budget
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}/budget/
+      - name: Construire l'appli Kanban
+        working-directory: projects/apps/tableau-kanban
+        run: npm ci && npm run build && cp -r dist ../../../site/dist/kanban
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}/kanban/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site/dist
