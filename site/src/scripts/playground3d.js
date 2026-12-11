@@ -164,9 +164,11 @@ function setup(root, THREE, RoundedBoxGeometry) {
   const center = () => screenOf(mesh.getWorldPosition(new THREE.Vector3()));
   const distTo = (e) => { const [cx, cy] = center(); return Math.hypot(e.clientX - cx, e.clientY - cy); };
 
-  // Curseur : la flèche suit la direction « centre de l'objet → coin / arête » telle qu'on la voit
-  // à l'écran, car arrondir et redimensionner se font en rapprochant ou en éloignant du centre.
-  const ARROWS = ['ew-resize', 'nesw-resize', 'ns-resize', 'nwse-resize'];
+  // Curseur : une seule logique pour l'utilisateur, sans jamais confondre coin et arête.
+  //  - arête : toujours horizontal ↔ ou vertical ↕ ;
+  //  - coin  : toujours en diagonale ⤢ ou ⤡.
+  // Le choix suit la direction « centre de l'objet → coin / arête » vue à l'écran, car arrondir
+  // et redimensionner se font en rapprochant ou en éloignant la souris du centre.
   const cursorFor = (h, e) => {
     if (h.zone === 'face') return 'grab';
     const [cx, cy] = center();
@@ -174,9 +176,9 @@ function setup(root, THREE, RoundedBoxGeometry) {
     let dx = fx - cx, dy = cy - fy; // y vers le haut
     // Coin ou arête vu de face (projeté près du centre) : on prend la direction centre → souris
     if (Math.hypot(dx, dy) < 0.35 * Math.hypot(e.clientX - cx, e.clientY - cy)) { dx = e.clientX - cx; dy = cy - e.clientY; }
-    if (Math.hypot(dx, dy) < 6) return 'move';
-    const deg = THREE.MathUtils.euclideanModulo(THREE.MathUtils.radToDeg(Math.atan2(dy, dx)), 180);
-    return ARROWS[Math.round(deg / 45) % 4];
+    if (h.zone === 'edge') return Math.abs(dx) >= Math.abs(dy) ? 'ew-resize' : 'ns-resize';
+    // Coin en haut à droite / en bas à gauche → ⤢ ; en haut à gauche / en bas à droite → ⤡
+    return dx * dy >= 0 ? 'nesw-resize' : 'nwse-resize';
   };
   const HINT = { corner: 'home.pg.h.corner', edge: 'home.pg.h.edge', face: 'home.pg.h.face' };
 
