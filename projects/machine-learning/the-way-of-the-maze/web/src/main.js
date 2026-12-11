@@ -95,7 +95,9 @@ app.innerHTML = `
         <div class="stage">
           <div class="board-wrap"><svg id="board" role="application" aria-label="Plateau"></svg><div class="stamp" hidden></div></div>
           <p class="status" id="status" aria-live="polite"></p>
+          <p class="legend-run" aria-hidden="true"><span><i class="lg-heat"></i><span data-t="lgHeat"></span></span><span><i class="lg-pen"></i><span data-t="lgPen"></span></span><span><i class="lg-back"></i><span data-t="lgBack"></span></span></p>
           <p class="note n-board" data-t="notes.board"></p>
+          <p class="note n-heat" data-t="notes.heat"></p>
         </div>
         <aside class="panel" id="panel"></aside>
       </div>
@@ -305,6 +307,8 @@ async function run() {
   const B = cur(), n = iters();
   S.running = true; S.result = null; board.clearRun(); stamp(null); panel();
   document.body.classList.add('running');
+  const r = $('.board-wrap').getBoundingClientRect();
+  if (r.top < 0 || r.bottom > innerHeight) $('.board-wrap').scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' });
   if (!netReady) { status(t('loading')); await ready; }
   // 1. Réflexion : on affiche la sortie du réseau à chaque tour
   const frames = [];
@@ -336,7 +340,7 @@ async function run() {
   document.body.classList.remove('running');
   status(); panel();
   stamp((S.lang === 'fr' ? ['FACILE', 'HÉSITANTE', 'PERDUE !', 'PIÉGÉE !'] : ['EASY', 'HESITANT', 'LOST!', 'TRAPPED!'])[tier], tier);
-  $('#result')?.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
+  if (innerWidth > 900) $('#result')?.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
 }
 
 // ---------- Mode « Résoudre » ----------

@@ -49,13 +49,20 @@ button { cursor: pointer; }
 .tabs button { border: 3px solid var(--ink); border-radius: 14px 14px 0 0; border-bottom: 0; background: #f3d98a; padding: 9px 18px 10px; font-weight: 900; font-size: 16px; }
 .tabs button[aria-selected='true'] { background: var(--card); transform: translateY(3px); }
 .play { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 22px; padding: 0 28px 20px; position: relative; }
-.stage { background: var(--card); border: 3px solid var(--ink); border-radius: 0 18px 18px 18px; padding: 14px; }
+.stage { align-self: start; background: var(--card); border: 3px solid var(--ink); border-radius: 0 18px 18px 18px; padding: 14px; }
 .board-wrap { position: relative; }
 #board { display: block; width: 100%; height: auto; max-height: 72vh; touch-action: none; user-select: none; -webkit-user-select: none; }
 #board:focus { outline: none; }
 #board:focus-visible { outline: 3px solid var(--crayon); outline-offset: 4px; border-radius: 12px; }
 .status { min-height: 1.5em; margin: 10px 4px 0; font-weight: 800; font-size: 15px; }
 .status[data-ok='false'] { color: var(--red); }
+.legend-run { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 4px 4px 0; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+body[data-mode='solve'] .legend-run { display: none; }
+.legend-run > span { display: inline-flex; align-items: center; gap: 6px; }
+.legend-run i { display: inline-block; width: 18px; height: 8px; border-radius: 4px; }
+.lg-heat { background: var(--heat); box-shadow: 0 0 6px var(--heat); }
+.lg-pen { background: var(--crayon); }
+.lg-back { background: repeating-linear-gradient(90deg, var(--pencil-back) 0 3px, transparent 3px 7px); }
 
 .L-heat { transition: opacity .3s; mix-blend-mode: multiply; }
 .L-heat.dim { opacity: .45; }
@@ -67,7 +74,7 @@ button { cursor: pointer; }
 .userhead { fill: var(--crayon); stroke: var(--ink); stroke-width: 3; }
 .tok-start, .tok-goal { pointer-events: none; }
 
-.stamp { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-12deg); pointer-events: none; font: 400 clamp(34px, 7vw, 64px)/1 var(--display); padding: 8px 22px; border: 6px solid currentColor; border-radius: 14px; color: var(--red); background: rgba(255, 250, 240, .82); letter-spacing: .03em; }
+.stamp { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-12deg); pointer-events: none; font: 400 clamp(34px, 7vw, 64px)/1 var(--display); padding: 8px 22px; border: 6px solid currentColor; border-radius: 14px; color: var(--red); background: rgba(255, 250, 240, .82); letter-spacing: .03em; white-space: nowrap; }
 .stamp[data-tier='0'] { color: #5c6b2a; } .stamp[data-tier='1'] { color: #c07a00; }
 
 /* Panneau */

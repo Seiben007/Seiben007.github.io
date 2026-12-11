@@ -17,13 +17,14 @@ export const T = {
     solveIntro: 'Trace le chemin du camp à la cabane, comme au dos d’une boîte de céréales.',
     size: 'Taille', dense: 'Forêt dense', newForest: 'Nouvelle forêt', giveUp: 'Voir la solution',
     solved: 'Bravo ! {t} s, {n} cases (parfait : {b}).', scoutTry: 'Et Scout ? {s} pas sur la même forêt.', drawHere: 'Pars du camp ⛺',
+    lgHeat: 'ce que pense Scout', lgPen: 'son trajet', lgBack: 'demi-tours',
     how: 'Comment ça marche ?', hideHow: 'Cacher les coulisses', flip: 'Retourner la boîte', flipBack: 'Revenir au jeu',
     notes: {
       board: 'Ta forêt est traduite en image : 1 pixel par case et 1 par passage. Chemin = 1, arbres = 0.',
       think: 'Scout est un réseau de neurones récurrent : le même bloc est réappliqué à chaque « tour ». Plus de tours = l’info voyage plus loin.',
       heat: 'La lueur jaune = la sortie brute du réseau : sa certitude que le chemin passe là, tour après tour.',
       walk: 'Puis Scout marche : elle suit sa lueur, dans le doute file vers la sortie à vol d’oiseau, et fait demi-tour dans les impasses.',
-      badge: 'Aucune donnée humaine : 600 000 labyrinthes générés, résolus par un algorithme exact (BFS) qui sert de prof.',
+      badge: 'Aucune donnée humaine : des centaines de milliers de labyrinthes générés, résolus par un algorithme exact (BFS) qui sert de prof.',
       trap: 'Le piège : des impasses longues et des leurres qui « regardent » vers la sortie. Le réseau a besoin de plus de tours qu’il n’en a.',
     },
     back: {
@@ -73,13 +74,14 @@ export const T = {
     solveIntro: 'Draw the path from the camp to the cabin, like on the back of a cereal box.',
     size: 'Size', dense: 'Dense forest', newForest: 'New forest', giveUp: 'Show solution',
     solved: 'Well done! {t} s, {n} cells (perfect: {b}).', scoutTry: 'And Scout? {s} steps on the same forest.', drawHere: 'Start from the camp ⛺',
+    lgHeat: 'what Scout thinks', lgPen: 'her route', lgBack: 'turning back',
     how: 'How does it work?', hideHow: 'Hide behind the scenes', flip: 'Flip the box', flipBack: 'Back to the game',
     notes: {
       board: 'Your forest is turned into an image: 1 pixel per cell and 1 per passage. Path = 1, trees = 0.',
       think: 'Scout is a recurrent neural network: the same block is applied again every “turn”. More turns = information travels further.',
       heat: 'The yellow glow = the network’s raw output: how sure it is that the path goes there, turn after turn.',
       walk: 'Then Scout walks: she follows her glow, heads straight for the exit when in doubt, and turns back at dead ends.',
-      badge: 'No human data: 600,000 generated mazes, solved by an exact algorithm (BFS) acting as the teacher.',
+      badge: 'No human data: hundreds of thousands of generated mazes, solved by an exact algorithm (BFS) acting as the teacher.',
       trap: 'The trick: long dead ends and decoys “facing” the exit. The network needs more turns than it gets.',
     },
     back: {
