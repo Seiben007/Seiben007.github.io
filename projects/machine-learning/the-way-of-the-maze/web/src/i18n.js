@@ -17,6 +17,8 @@ export const T = {
     solveIntro: 'Trace le chemin du camp à la cabane, comme au dos d’une boîte de céréales.',
     size: 'Taille', dense: 'Forêt dense', newForest: 'Nouvelle forêt', giveUp: 'Voir la solution',
     solved: 'Bravo ! {t} s, {n} cases (parfait : {b}).', scoutTry: 'Et Scout ? {s} pas sur la même forêt.', drawHere: 'Pars du camp ⛺',
+    boardLabel: 'Plateau : flèches pour se déplacer, Entrée pour poser, R pour tourner, Suppr pour enlever',
+    hintBtn: 'Indice : un piège trouvé par une machine', hintLoaded: 'Forêt trouvée par recherche adverse (recuit simulé) : Scout y faisait ×{r}. Les étoiles comptent dès que tu la modifies.',
     lgHeat: 'ce que pense Scout', lgPen: 'son trajet', lgBack: 'demi-tours',
     how: 'Comment ça marche ?', hideHow: 'Cacher les coulisses', flip: 'Retourner la boîte', flipBack: 'Revenir au jeu',
     notes: {
@@ -39,8 +41,9 @@ export const T = {
         ['Étiqueter', 'Un BFS trouve TOUS les plus courts chemins. Ils deviennent la cible pixel par pixel : pas une seule annotation humaine.'],
         ['Entraîner', 'Un bloc convolutif répété 30 fois, avec rappel de l’entrée et perte « progressive » : le réseau apprend à reprendre son raisonnement en cours, donc à réfléchir plus longtemps qu’à l’entraînement.'],
         ['Servir', 'Les poids sont exportés en binaire et exécutés par un moteur d’inférence de 60 lignes, dans un Web Worker. Pas de serveur, 0 €.'],
+        ['Chercher ses failles', 'Une recherche adverse (recuit simulé) fabrique des forêts qui piègent Scout. Elle a servi à calibrer les défis et fournit les indices du jeu.'],
       ],
-      chartLoss: 'Courbe d’apprentissage', chartLossSub: 'perte (entropie croisée) au fil des pas',
+      chartLoss: 'Courbe d’apprentissage', chartLossSub: 'perte (entropie croisée) au fil des pas, échelle logarithmique',
       chartIters: 'Plus elle réfléchit, mieux elle trouve', chartItersSub: 'labyrinthes résolus sans erreur, selon le nombre de tours',
       sizeLabel: '{n}×{n}', unseen: 'jamais vu', why: 'Pourquoi on peut la piéger',
       whyText: 'Un algorithme classique (BFS) résout tout parfaitement : Scout, elle, a appris une méthode approximative. À chaque tour, l’information ne voyage que de quelques cases. Avec peu de tours, une longue impasse « reste allumée » et Scout s’y engage. C’est exactement ce qu’on attend d’un réseau : il généralise, mais on peut trouver ses limites.',
@@ -49,8 +52,8 @@ export const T = {
     },
     challenges: [
       { name: 'La clairière', desc: 'Camp et cabane sont fixés. Scout réfléchit 8 tours.' },
-      { name: 'Peu de bois', desc: '18 tuiles maximum. Scout réfléchit 12 tours.' },
-      { name: 'Sans carrefour', desc: 'Aucun carrefour, 4 T. Scout réfléchit 16 tours.' },
+      { name: 'Peu de bois', desc: '20 tuiles maximum. Scout réfléchit 4 tours.' },
+      { name: 'Sans carrefour', desc: 'Aucun carrefour, 5 T. Scout réfléchit 6 tours.' },
       { name: 'Voisins', desc: 'La cabane est à 2 cases du camp. Scout réfléchit 16 tours.' },
       { name: 'Scout la sage', desc: 'Scout réfléchit 40 tours, plus qu’à l’entraînement.' },
     ],
@@ -74,6 +77,8 @@ export const T = {
     solveIntro: 'Draw the path from the camp to the cabin, like on the back of a cereal box.',
     size: 'Size', dense: 'Dense forest', newForest: 'New forest', giveUp: 'Show solution',
     solved: 'Well done! {t} s, {n} cells (perfect: {b}).', scoutTry: 'And Scout? {s} steps on the same forest.', drawHere: 'Start from the camp ⛺',
+    boardLabel: 'Board: arrows to move, Enter to place, R to rotate, Delete to remove',
+    hintBtn: 'Hint: a trap found by a machine', hintLoaded: 'Forest found by adversarial search (simulated annealing): Scout scored ×{r} here. Stars count once you change it.',
     lgHeat: 'what Scout thinks', lgPen: 'her route', lgBack: 'turning back',
     how: 'How does it work?', hideHow: 'Hide behind the scenes', flip: 'Flip the box', flipBack: 'Back to the game',
     notes: {
@@ -96,8 +101,9 @@ export const T = {
         ['Label', 'A BFS finds ALL shortest paths. They become the pixel-by-pixel target: not a single human annotation.'],
         ['Train', 'One convolutional block repeated 30 times, with input recall and a “progressive” loss: the network learns to resume its own reasoning, so it can think longer than during training.'],
         ['Serve', 'Weights are exported as binary and run by a 60-line inference engine in a Web Worker. No server, $0.'],
+        ['Find her weak spots', 'An adversarial search (simulated annealing) builds forests that trap Scout. It was used to calibrate the challenges and provides the in-game hints.'],
       ],
-      chartLoss: 'Learning curve', chartLossSub: 'loss (cross-entropy) over training steps',
+      chartLoss: 'Learning curve', chartLossSub: 'loss (cross-entropy) over training steps, log scale',
       chartIters: 'The longer she thinks, the better she does', chartItersSub: 'mazes solved without a single error, by number of turns',
       sizeLabel: '{n}×{n}', unseen: 'never seen', why: 'Why she can be trapped',
       whyText: 'A classic algorithm (BFS) solves everything perfectly: Scout learned an approximate method instead. Each turn, information only travels a few cells. With few turns, a long dead end “stays lit” and Scout walks into it. That is exactly what you expect from a network: it generalises, but you can find its limits.',
@@ -106,8 +112,8 @@ export const T = {
     },
     challenges: [
       { name: 'The clearing', desc: 'Camp and cabin are fixed. Scout thinks for 8 turns.' },
-      { name: 'Short on wood', desc: '18 tiles at most. Scout thinks for 12 turns.' },
-      { name: 'No crossroads', desc: 'No cross tiles, 4 T tiles. Scout thinks for 16 turns.' },
+      { name: 'Short on wood', desc: '20 tiles at most. Scout thinks for 4 turns.' },
+      { name: 'No crossroads', desc: 'No cross tiles, 5 T tiles. Scout thinks for 6 turns.' },
       { name: 'Neighbours', desc: 'The cabin is 2 cells from the camp. Scout thinks for 16 turns.' },
       { name: 'Wise Scout', desc: 'Scout thinks for 40 turns, more than in training.' },
     ],
@@ -118,8 +124,8 @@ export const T = {
 // Défis : tours de réflexion, limites de tuiles, jetons imposés
 export const CHALLENGES = [
   { iters: 8, start: [3, 0], goal: [3, 6], lock: true },
-  { iters: 12, total: 18 },
-  { iters: 16, max: { carrefour: 0, te: 4 } },
+  { iters: 4, total: 20 },
+  { iters: 6, max: { carrefour: 0, te: 5 } },
   { iters: 16, start: [3, 2], goal: [3, 4], lock: true },
   { iters: 40 },
 ];

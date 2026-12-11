@@ -1,5 +1,6 @@
 # Machine learning
 
+- [The Way of the Maze](./the-way-of-the-maze/) : https://seiben007.github.io/maze/
 - [Estimateur immobilier](./prix-immobilier/)
 - [Analyse de sentiment](./sentiment-avis/)
 

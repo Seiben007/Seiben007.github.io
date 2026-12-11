@@ -25,6 +25,9 @@ export const projects = [
     fr: { title: 'Chatbot « Mon CV »', desc: 'Posez une question sur mon parcours, une IA répond à partir de mon CV.' },
     en: { title: '“My resume” chatbot', desc: 'Ask about my background, an AI answers from my resume.' } },
   // Machine learning
+  { cat: 'ml', folder: 'machine-learning/the-way-of-the-maze', status: 'live', url: '/maze/', host: 'GitHub Pages + GitHub Actions',
+    fr: { title: 'The Way of the Maze', desc: 'Jeu inversé : construis une forêt-labyrinthe pour piéger une IA. Réseau de neurones récurrent entraîné de zéro (PyTorch), exécuté dans le navigateur par un moteur maison.' },
+    en: { title: 'The Way of the Maze', desc: 'A reverse game: build a forest maze to trap an AI. Recurrent neural network trained from scratch (PyTorch), run in the browser by a home-made engine.' } },
   { cat: 'ml', folder: 'machine-learning/prix-immobilier', status: 'idea', host: 'Streamlit Community Cloud',
     fr: { title: 'Estimateur immobilier', desc: 'Modèle de prédiction de prix entraîné sur les données publiques DVF.' },
     en: { title: 'Property price estimator', desc: 'Price prediction model trained on French public DVF data.' } },

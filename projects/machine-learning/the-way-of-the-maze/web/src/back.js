@@ -57,12 +57,14 @@ export async function renderBack(el, { t, lang, base, meta, onClose }) {
 }
 
 // Graphique en ligne générique : axes discrets, survol avec réticule + infobulle, table accessible
-function lineChart(fig, { title, sub, xs, series, yMax, yFmt, xLabel, legend }) {
+function lineChart(fig, { title, sub, xs, series, yMax, yFmt, xLabel, legend, yTicks }) {
   const W = 520, H = 250, m = { l: 44, r: 14, t: 12, b: 34 };
   const pw = W - m.l - m.r, ph = H - m.t - m.b;
   const x0 = xs[0], x1 = xs.at(-1);
-  const X = (v) => m.l + ((v - x0) / (x1 - x0)) * pw, Y = (v) => m.t + ph - (v / yMax) * ph;
-  const ticksY = [0, 0.25, 0.5, 0.75, 1].map((f) => f * yMax);
+  const X = (v) => m.l + ((v - x0) / (x1 - x0)) * pw, Y = yTicks
+    ? (v) => { const lo = Math.log10(yTicks[0]), hi = Math.log10(yTicks.at(-1)); return m.t + ph - ((Math.log10(Math.max(v, yTicks[0])) - lo) / (hi - lo)) * ph; }
+    : (v) => m.t + ph - (v / yMax) * ph;
+  const ticksY = yTicks || [0, 0.25, 0.5, 0.75, 1].map((f) => f * yMax);
   const ticksX = niceTicks(x0, x1, 5);
   const svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}">
     ${ticksY.map((v) => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" class="grid"/><text x="${m.l - 6}" y="${Y(v) + 4}" class="ax" text-anchor="end">${yFmt(v)}</text>`).join('')}
@@ -111,10 +113,13 @@ function itersChart(fig, ev, t, lang) {
   });
 }
 function lossChart(fig, hist, t, lang) {
+  // Échelle logarithmique : le pic du début écraserait sinon toute la suite de la courbe.
   const ys = hist.map((h) => h[2]);
+  const lo = Math.floor(Math.log10(Math.min(...ys))), hi = Math.ceil(Math.log10(Math.max(...ys)));
+  const yTicks = Array.from({ length: hi - lo + 1 }, (_, i) => 10 ** (lo + i));
   lineChart(fig, {
-    title: t('back.chartLoss'), sub: t('back.chartLossSub'), xs: hist.map((h) => h[0]), yMax: Math.ceil(Math.max(...ys) * 10) / 10, xLabel: t('back.step'),
-    yFmt: (v, full) => nf(lang, v, full ? 3 : 2),
+    title: t('back.chartLoss'), sub: t('back.chartLossSub'), xs: hist.map((h) => h[0]), yTicks, xLabel: t('back.step'),
+    yFmt: (v, full) => nf(lang, v, full ? 4 : Math.max(0, -Math.floor(Math.log10(v)))),
     series: [{ name: t('back.loss'), color: RAMP[2], ys }],
   });
 }

@@ -117,6 +117,7 @@ body[data-mode='solve'] .legend-run { display: none; }
 .stars { font-size: 26px; color: #f0a500; letter-spacing: 2px; -webkit-text-stroke: 1px var(--ink); }
 .stars span { color: #e6dfc6; }
 .small-print { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.hint-note { margin: 0; font-size: 13px; font-weight: 700; color: #7a4b00; background: #fff3c4; border: 2px dashed #d9a400; border-radius: 10px; padding: 7px 9px; }
 .rules { margin: 0; font-size: 12.5px; color: var(--muted); font-weight: 700; }
 .seg[role] { }
 .seg[role='radiogroup'] { display: flex; gap: 6px; }

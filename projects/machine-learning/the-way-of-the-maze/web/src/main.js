@@ -53,6 +53,7 @@ const cur = () => (S.boards[S.chall] ||= defaultBoard(S.chall));
 const chall = () => CHALLENGES[S.chall] || null;
 const iters = () => chall()?.iters ?? S.iters;
 
+let traps = null;
 // ---------- Réseau (Web Worker) ----------
 const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
 let netReady = false, meta = null, reqId = 0;
@@ -120,6 +121,7 @@ function texts() {
   document.documentElement.lang = S.lang;
   $$('[data-t]').forEach((e) => { e.textContent = t(e.dataset.t); });
   $('#lang').textContent = S.lang === 'fr' ? 'EN' : 'FR';
+  $('#board').setAttribute('aria-label', t('boardLabel'));
   $('#lang').setAttribute('aria-label', S.lang === 'fr' ? 'English' : 'Français');
   $('#how').textContent = `🔍 ${S.notes ? t('hideHow') : t('how')}`;
   $('#flip').textContent = `↻ ${t('flip')}`;
@@ -195,7 +197,7 @@ function onCell(r, c, o) {
       tmp[o.from[0]][o.from[1]] |= bit; tmp[r][c] |= opp;
       if (!fits(tmp)) { flash(); return; }
       g[o.from[0]][o.from[1]] = tmp[o.from[0]][o.from[1]]; g[r][c] = tmp[r][c];
-      save(); draw(); return;
+      delete B.hint; save(); draw(); return;
     }
   }
   if (o.erase || S.tool === 'eraser') {
@@ -215,14 +217,14 @@ function onCell(r, c, o) {
     if (typeOf(m) === S.tool) g[r][c] = rot(m);
     else { if (!canPlace(S.tool, typeOf(m))) { flash(); return; } g[r][c] = bestRotation(g, r, c, TILES[S.tool]); }
   } else return;
-  save(); draw();
+  delete B.hint; save(); draw();
 }
 function onDragToken(tok, p, final) {
   const B = cur();
   if (!B.g[p[0]][p[1]]) return;
   if (tok === 'start' && !same(p, B.goal)) B.start = p;
   if (tok === 'goal' && !same(p, B.start)) B.goal = p;
-  resetRun(); draw(); if (final) save();
+  delete B.hint; resetRun(); draw(); if (final) save();
 }
 function flash() { const p = $('.palette'); p?.classList.remove('shake'); void p?.offsetWidth; p?.classList.add('shake'); }
 
@@ -276,7 +278,9 @@ function panel() {
     <div class="row">
       ${c ? '' : `<button type="button" class="small" id="rand">🎲 ${t('random')}</button>`}
       <button type="button" class="small" id="clear">🪓 ${t('clear')}</button>
+      <button type="button" class="small" id="hint">💡 ${t('hintBtn')}</button>
     </div>
+    ${cur().hint ? `<p class="hint-note">${t('hintLoaded', { r: fmt(cur().hint) })}</p>` : ''}
     <div id="result">${resultHtml()}</div>
     <p class="note n-trap">${t('notes.trap')}</p>
     <p class="rules">${t('rules')}</p>`;
@@ -289,6 +293,13 @@ function panel() {
   $('#rand', P)?.addEventListener('click', () => { const g = perfectMaze(SIZE, SIZE, 2 + Math.floor(Math.random() * 4)); const [s, gl] = farPair(g); S.boards[-1] = { g, start: s, goal: gl }; resetRun(); save(); draw(); });
   $('#clear', P).onclick = () => { S.boards[S.chall] = defaultBoard(S.chall); if (S.chall < 0) { const B = S.boards[-1]; B.g = empty(); B.g[B.start[0]][B.start[1]] = bestRotation(B.g, ...B.start, TILES.impasse); B.g[B.goal[0]][B.goal[1]] = bestRotation(B.g, ...B.goal, TILES.impasse); } resetRun(); save(); draw(); };
   $('#best', P)?.addEventListener('click', () => board.optimal(check().path));
+  $('#hint', P).onclick = async () => {
+    traps ||= await fetch(BASE + 'model/traps.json').then((r) => r.json()).catch(() => ({}));
+    const tr = traps[S.chall]; if (!tr) return;
+    S.boards[S.chall] = { g: tr.g.map((r) => r.slice()), start: tr.start, goal: tr.goal, hint: tr.ratio };
+    if (S.chall < 0) S.iters = tr.iters;
+    resetRun(); save(); draw();
+  };
 }
 function resultHtml() {
   const R = S.result; if (!R) return '';
@@ -335,7 +346,7 @@ async function run() {
   const ratio = w.steps / D;
   const tier = !w.ok ? 3 : ratio >= 2.5 ? 2 : ratio >= 1.5 ? 1 : 0;
   S.result = { steps: w.steps, D, ok: w.ok, limit, tier };
-  if (S.chall >= 0 && tier > (S.stars[S.chall] || 0)) S.stars[S.chall] = tier;
+  if (S.chall >= 0 && !B.hint && tier > (S.stars[S.chall] || 0)) S.stars[S.chall] = tier;
   S.running = false; save();
   document.body.classList.remove('running');
   status(); panel();

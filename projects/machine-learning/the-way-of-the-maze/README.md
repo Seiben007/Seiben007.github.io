@@ -73,11 +73,44 @@ Le réseau donne une « carte de chaleur ». Scout fait alors un parcours en pro
 - dans le doute, elle file vers la sortie à vol d'oiseau ;
 - dans une impasse, elle fait demi-tour.
 
+### 7. Chercher ses failles : la recherche adverse
+`training/adversarial.py` fait chercher les pièges par une machine. C'est un recuit simulé : à chaque pas, il ouvre ou ferme des passages et garde les forêts solvables qui respectent les contraintes du défi. Chaque candidate est notée en faisant **réellement** marcher Scout.
+
+Deux points de départ alternent : un simple chemin en L, ou un arbre couvrant aléatoire élagué jusqu'à respecter les contraintes (plein de fausses pistes).
+
+Le script a servi à vérifier que chaque défi est gagnable. Il a aussi forcé un recalibrage : avec le modèle final, « Peu de bois » et « Sans carrefour » restaient imbattables à 8–10 tours. Une forêt pauvre en tuiles est presque un tunnel. Scout y réfléchit donc moins (4 et 6 tours), et un piège existe à nouveau : ×3,75 pour l'un, abandon de Scout pour l'autre. Ses meilleures trouvailles sont les **indices** du jeu (bouton 💡), exportés dans `web/public/model/traps.json`.
+
 **Pourquoi on peut la piéger :** avec peu de tours, l'information n'a pas eu le temps de voyager. Une longue impasse reste « allumée » et Scout s'y engage. Les leurres qui pointent vers la sortie trompent son instinct.
 
 ## Résultats
 
-<!-- RESULTS -->
+Modèle final : **122 473 paramètres** (478 Ko), entraîné **3 h** sur un runner GitHub Actions gratuit (4 cœurs CPU). Il a vu **357 696 labyrinthes**, en 11 178 pas de 32.
+
+Évaluation sur 200 labyrinthes neufs par taille. Le 11×11 n'a **jamais** été vu à l'entraînement (4×4 à 9×9).
+
+| Taille | Solution parfaite (30 tours) | Solution parfaite (60 tours) | Pas de Scout / chemin optimal (30 tours) |
+|---|---|---|---|
+| 5×5 | 97,5 % | 98,0 % | ×1,001 |
+| 7×7 | 92,5 % | 94,5 % | ×1,003 |
+| 9×9 | 89,0 % | 90,0 % | ×1,025 |
+| 11×11 (jamais vu) | 84,5 % | 88,0 % | ×1,024 |
+
+« Solution parfaite » signifie que **chaque pixel** est bien classé, chemin compris. La métrique est volontairement stricte.
+
+**L'effet du temps de réflexion** (7×7) :
+
+| Tours | 1 | 4 | 8 | 12 | 20 | 30 |
+|---|---|---|---|---|---|---|
+| Solution parfaite | 0 % | 11,5 % | 53 % | 84 % | 90,5 % | 92,5 % |
+| Pas en trop | +145 % | +44 % | +13,5 % | +1,4 % | +0,3 % | +0,3 % |
+
+Deux comportements typiques d'un réseau récurrent ressortent :
+- on gagne en précision en le laissant réfléchir plus longtemps, **même au-delà des 30 tours d'entraînement**, grâce à la perte progressive ;
+- il généralise aux labyrinthes plus grands que ceux de l'entraînement.
+
+Sur des forêts aléatoires, Scout est presque parfaite. Il faut une forêt **construite contre elle** (longues impasses, leurres) pour la piéger : c'est le jeu.
+
+Le journal complet de l'entraînement est dans `web/public/model/train-log.txt`, les métriques dans `metrics.json`.
 
 ## Lancer en local
 
@@ -87,6 +120,7 @@ cd training
 pip install -r requirements.txt
 python test_maze.py
 python train.py --minutes 10        # exporte dans ../web/public/model/
+python adversarial.py                # pièges pour les indices (traps.json)
 
 # Jeu
 cd ../web
@@ -97,7 +131,7 @@ npm run dev
 ## Structure
 
 ```
-training/   maze.py (tuiles, BFS, générateurs, marche), model.py, train.py, test_maze.py
+training/   maze.py (tuiles, BFS, générateurs, marche), model.py, train.py, adversarial.py, test_maze.py
 web/        jeu Vite sans framework : board.js (forêt SVG), net.js + worker.js (inférence),
             maze.js (même logique qu'en Python), back.js (dos de la boîte, graphiques)
 ```
