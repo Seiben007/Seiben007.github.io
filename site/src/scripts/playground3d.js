@@ -106,7 +106,9 @@ function setup(root, THREE, RoundedBoxGeometry) {
   const brushDiameter = (dist) => {
     // pixels écran par unité 3D, à la distance du point visé
     const ppu = (stage.clientHeight / 2) / (dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
-    const worldRadius = (state.brush / TEX) * 2 * (state.size / 100); // une face fait 2 unités
+    const rad = radius();
+    const faceLength = (2 - 2 * rad) + Math.PI * rad / 2; // partie plate + arrondis couverts par une texture
+    const worldRadius = (state.brush / TEX) * faceLength * (state.size / 100);
     return 2 * worldRadius * ppu;
   };
   const showBrush = (e, h) => {
@@ -143,43 +145,123 @@ function setup(root, THREE, RoundedBoxGeometry) {
     // Point projeté sur un cube unité : fonctionne quel que soit l'arrondi
     const p = mesh.worldToLocal(hit.point.clone());
     const m = Math.max(Math.abs(p.x), Math.abs(p.y), Math.abs(p.z));
-    const [, b, c] = [Math.abs(p.x), Math.abs(p.y), Math.abs(p.z)].map((v) => v / m).sort((x, y) => y - x);
-    const zone = c > 0.72 ? 'corner' : b > 0.72 ? 'edge' : 'face';
-    return { zone, uv: hit.uv, face: hit.face.materialIndex, dist: hit.distance };
+    const q = { x: p.x / m, y: p.y / m, z: p.z / m };
+    const axes = ['x', 'y', 'z'].sort((a, b) => Math.abs(q[b]) - Math.abs(q[a]));
+    const zone = Math.abs(q[axes[2]]) > 0.72 ? 'corner' : Math.abs(q[axes[1]]) > 0.72 ? 'edge' : 'face';
+    // Point de référence de l'élément attrapé : le coin, ou le milieu de l'arête
+    const feature = new THREE.Vector3();
+    const keep = zone === 'corner' ? axes : zone === 'edge' ? axes.slice(0, 2) : [];
+    keep.forEach((a) => { feature[a] = Math.sign(q[a]); });
+    return { zone, feature, uv: hit.uv, face: hit.face.materialIndex, dist: hit.distance };
   };
-  const CURSOR = { corner: 'nesw-resize', edge: 'ns-resize', face: 'grab' };
-  const HINT = { corner: 'home.pg.h.corner', edge: 'home.pg.h.edge', face: 'home.pg.h.face' };
 
-  const center = () => { const r = canvas.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+  // Centre de l'objet à l'écran (en pixels)
+  const screenOf = (v) => {
+    const r = canvas.getBoundingClientRect();
+    const pr = v.clone().project(camera);
+    return [r.left + (pr.x + 1) / 2 * r.width, r.top + (1 - pr.y) / 2 * r.height];
+  };
+  const center = () => screenOf(mesh.getWorldPosition(new THREE.Vector3()));
   const distTo = (e) => { const [cx, cy] = center(); return Math.hypot(e.clientX - cx, e.clientY - cy); };
+
+  // Curseur : la flèche suit la direction « centre de l'objet → coin / arête » telle qu'on la voit
+  // à l'écran, car arrondir et redimensionner se font en rapprochant ou en éloignant du centre.
+  const ARROWS = ['ew-resize', 'nesw-resize', 'ns-resize', 'nwse-resize'];
+  const cursorFor = (h, e) => {
+    if (h.zone === 'face') return 'grab';
+    const [cx, cy] = center();
+    const [fx, fy] = screenOf(mesh.localToWorld(h.feature.clone().multiplyScalar(0.9)));
+    let dx = fx - cx, dy = cy - fy; // y vers le haut
+    // Coin ou arête vu de face (projeté près du centre) : on prend la direction centre → souris
+    if (Math.hypot(dx, dy) < 0.35 * Math.hypot(e.clientX - cx, e.clientY - cy)) { dx = e.clientX - cx; dy = cy - e.clientY; }
+    if (Math.hypot(dx, dy) < 6) return 'move';
+    const deg = THREE.MathUtils.euclideanModulo(THREE.MathUtils.radToDeg(Math.atan2(dy, dx)), 180);
+    return ARROWS[Math.round(deg / 45) % 4];
+  };
+  const HINT = { corner: 'home.pg.h.corner', edge: 'home.pg.h.edge', face: 'home.pg.h.face' };
 
   let drag = null, idle = true, lastPaint = null;
 
+  /* ---------- Pinceau continu d'une face à l'autre ----------
+     Chaque face a sa texture. Ses coordonnées (u, v) suivent la longueur de la surface,
+     arrondis compris : on peut donc « déplier » une face voisine à plat à côté de la face
+     touchée, et une tache qui déborde d'une arête se prolonge sur la face d'à côté. */
+  const FRAMES = [
+    { n: ['x', 1], u: ['z', -1], v: ['y', 1] },
+    { n: ['x', -1], u: ['z', 1], v: ['y', 1] },
+    { n: ['y', 1], u: ['x', 1], v: ['z', -1] },
+    { n: ['y', -1], u: ['x', 1], v: ['z', 1] },
+    { n: ['z', 1], u: ['x', 1], v: ['y', 1] },
+    { n: ['z', -1], u: ['x', -1], v: ['y', 1] },
+  ];
+  // Coordonnées « surface » centrées (-0.5 → 0.5) d'un point (u, v) de la face g
+  const toSurface = (g, u, v) => {
+    const F = FRAMES[g], c = {};
+    c[F.u[0]] = (u - 0.5) * F.u[1];
+    c[F.v[0]] = (v - 0.5) * F.v[1];
+    return c;
+  };
+  // Le même point exprimé dans le repère déplié de la face f (voisine de g)
+  const unfold = (g, c, f) => {
+    const G = FRAMES[g], F = FRAMES[f];
+    const a = F.n[0];
+    const d = 0.5 - F.n[1] * c[a]; // distance au bord commun, côté g
+    const cf = { ...c };
+    delete cf[a];
+    cf[G.n[0]] = G.n[1] * (0.5 + d);
+    return { u: 0.5 + F.u[1] * cf[F.u[0]], v: 0.5 + F.v[1] * cf[F.v[0]], d };
+  };
+  const neighbours = (g) => FRAMES.map((F, i) => i).filter((i) => FRAMES[i].n[0] !== FRAMES[g].n[0]);
+  const touched = new Set();
+  const disc = (f, u, v) => {
+    const fc = faces[f];
+    for (const ctx of [fc.pctx, fc.vctx]) {
+      ctx.fillStyle = state.brushColor;
+      ctx.beginPath(); ctx.arc(u * TEX, (1 - v) * TEX, state.brush, 0, Math.PI * 2); ctx.fill();
+    }
+    touched.add(f);
+  };
+  // Une touche de pinceau en (u, v) dans le repère de la face g, débordements compris
+  const dab = (g, u, v) => {
+    const r = state.brush / TEX;
+    if (u > -r && u < 1 + r && v > -r && v < 1 + r) disc(g, u, v);
+    const c = toSurface(g, u, v);
+    for (const f of neighbours(g)) {
+      const w = unfold(g, c, f);
+      if (w.d < r && w.u > -r && w.u < 1 + r && w.v > -r && w.v < 1 + r) disc(f, w.u, w.v);
+    }
+  };
+
   const paintAt = (h) => {
     if (!h || !h.uv) { lastPaint = null; return; }
-    const f = faces[h.face];
-    const x = h.uv.x * TEX, y = (1 - h.uv.y) * TEX;
-    for (const ctx of [f.pctx, f.vctx]) {
-      ctx.strokeStyle = ctx.fillStyle = state.brushColor;
-      ctx.lineWidth = state.brush * 2; ctx.lineCap = 'round';
-      if (lastPaint && lastPaint.face === h.face && Math.hypot(lastPaint.x - x, lastPaint.y - y) < TEX / 3) {
-        ctx.beginPath(); ctx.moveTo(lastPaint.x, lastPaint.y); ctx.lineTo(x, y); ctx.stroke();
-      } else {
-        ctx.beginPath(); ctx.arc(x, y, state.brush, 0, Math.PI * 2); ctx.fill();
-      }
+    const g = h.face, u = h.uv.x, v = h.uv.y;
+    // Point précédent ramené dans le repère de la face actuelle, pour tracer un trait continu
+    let from = null;
+    if (lastPaint) {
+      if (lastPaint.face === g) from = lastPaint;
+      else if (FRAMES[lastPaint.face].n[0] !== FRAMES[g].n[0]) from = unfold(lastPaint.face, toSurface(lastPaint.face, lastPaint.u, lastPaint.v), g);
     }
-    f.tex.needsUpdate = true;
-    lastPaint = { face: h.face, x, y };
+    const len = from ? Math.hypot(u - from.u, v - from.v) : 0;
+    if (from && len < 0.6) {
+      const step = Math.max(state.brush / TEX * 0.3, 1 / TEX);
+      const n = Math.min(200, Math.ceil(len / step));
+      for (let i = 1; i <= n; i++) dab(g, from.u + (u - from.u) * i / n, from.v + (v - from.v) * i / n);
+    } else dab(g, u, v);
+    touched.forEach((f) => { faces[f].tex.needsUpdate = true; });
+    touched.clear();
+    lastPaint = { face: g, u, v };
   };
 
   canvas.addEventListener('pointerdown', (e) => {
     const h = pick(e);
+    // En mode pinceau, un trait peut commencer à côté de l'objet
+    if (state.mode === 'paint') { idle = false; canvas.setPointerCapture(e.pointerId); drag = { type: 'paint' }; lastPaint = null; paintAt(h); return; }
     if (!h) return;
     idle = false;
     canvas.setPointerCapture(e.pointerId);
-    if (state.mode === 'paint') { drag = { type: 'paint' }; lastPaint = null; paintAt(h); return; }
     drag = { type: h.zone, x: e.clientX, y: e.clientY, d0: distTo(e), s: { ...state } };
-    canvas.style.cursor = h.zone === 'face' ? 'grabbing' : CURSOR[h.zone];
+    canvas.style.cursor = h.zone === 'face' ? 'grabbing' : cursorFor(h, e);
+    drag.cursor = canvas.style.cursor;
   });
 
   canvas.addEventListener('pointermove', (e) => {
@@ -187,7 +269,7 @@ function setup(root, THREE, RoundedBoxGeometry) {
     if (!drag) {
       if (state.mode === 'paint') return;
       const h = pick(e);
-      canvas.style.cursor = h ? CURSOR[h.zone] : 'default';
+      canvas.style.cursor = h ? cursorFor(h, e) : 'default';
       if (h) {
         hint.textContent = tr(HINT[h.zone]);
         const r = stage.getBoundingClientRect();
