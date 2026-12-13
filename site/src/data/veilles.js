@@ -12,9 +12,12 @@
 //   { t: 'quote', fr, en }              phrase mise en avant
 //   { t: 'sources', groups: [{ title: { fr, en }, links: [url] }] }
 
+import musiqueSante from './veille-musique-sante.js';
+
 const UE = 'veilles/unreal-engine/';
 
 export const veilles = [
+  musiqueSante,
   {
     slug: 'ia-generative-son',
     date: '2024-11-15',

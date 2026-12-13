@@ -11,6 +11,40 @@ const bars = Array.from({ length: 64 }, (_, i) => {
   return { x: 40 + i * 14.4, h: h * 150 };
 });
 const nodes = [[0, 3], [1, 4], [2, 3]];
+
+// Cœur -> musique : tracé ECG qui devient une onde.
+const ecg = (() => {
+  const pts = [];
+  for (let x = 40; x <= 500; x += 4) {
+    const k = (x - 40) % 115;
+    let y = 0;
+    if (k > 40 && k < 48) y = -14 * Math.sin(((k - 40) / 8) * Math.PI);
+    else if (k >= 56 && k < 60) y = 14;
+    else if (k >= 60 && k < 66) y = -90 + (k - 60) * 0;
+    else if (k >= 66 && k < 70) y = 30;
+    else if (k > 80 && k < 96) y = -22 * Math.sin(((k - 80) / 16) * Math.PI);
+    pts.push([x, 190 + y]);
+  }
+  for (let x = 504; x <= 960; x += 4) {
+    const t = (x - 500) / 460;
+    pts.push([x, 190 - Math.sin(t * Math.PI * 6) * 70 * Math.sin(t * Math.PI) ** 0.6]);
+  }
+  return 'M' + pts.map((q) => q.join(' ')).join(' L');
+})();
+// 40 Hz : 40 oscillations sur une seconde.
+const gammaPath = 'M' + Array.from({ length: 401 }, (_, i) => `${60 + i * 2} ${150 - Math.sin((i / 400) * 40 * 2 * Math.PI) * 50}`).join(' L');
+const evidence = [
+  ['Anxiété avant une opération', 'Anxiety before surgery', 3],
+  ['Douleur et anxiété après une opération', 'Pain and anxiety after surgery', 3],
+  ['Prématurés : rythme cardiaque', 'Preterm babies: heart rate', 3],
+  ['Parkinson : vitesse de marche', 'Parkinson’s: walking speed', 2],
+  ['Dépression (en plus du traitement)', 'Depression (on top of treatment)', 2],
+  ['Démence : humeur', 'Dementia: mood', 2],
+  ['Cancer : anxiété et douleur', 'Cancer: anxiety and pain', 1],
+  ['Aphasie après un AVC', 'Aphasia after stroke', 1],
+  ['Alzheimer : stimulation à 40 Hz', 'Alzheimer’s: 40 Hz stimulation', 1],
+  ['Démence : agitation', 'Dementia: agitation', 0],
+];
 ---
 <figure class={`art art-${name}${compact ? ' compact' : ''}`}>
   {name === 'wave' && (
@@ -102,6 +136,105 @@ const nodes = [[0, 3], [1, 4], [2, 3]];
       <path class="link" d="M300 130 L360 145 M670 130 L630 145" />
     </svg>
   )}
+
+  {name === 'heartbeat' && (
+    <svg viewBox="0 0 1000 360" aria-hidden="true">
+      <rect class="bgc" width="1000" height="360" rx="28" />
+      <path class="line-f" style="stroke-width:6" d={ecg} />
+      <circle class="o" cx="500" cy="190" r="12" />
+      <text class="t mut caps" x="270" y="320" text-anchor="middle"><tspan class="l-fr">Le corps</tspan><tspan class="l-en">The body</tspan></text>
+      <text class="t mut caps" x="730" y="320" text-anchor="middle"><tspan class="l-fr">La musique</tspan><tspan class="l-en">Music</tspan></text>
+      <g class="o"><ellipse cx="880" cy="86" rx="16" ry="12" /><rect x="892" y="30" width="5" height="56" /><path d="M892 30 q 24 6 24 26 q -6 -14 -24 -14z" /></g>
+      <g class="gr"><ellipse cx="800" cy="300" rx="13" ry="10" /><rect x="809" y="252" width="4" height="48" /></g>
+    </svg>
+  )}
+
+  {name === 'body' && (
+    <svg viewBox="0 0 1000 440" aria-hidden="true">
+      <rect class="bgc" width="1000" height="440" rx="28" />
+      {[[250, 110], [750, 110], [250, 330], [750, 330]].map(([x, y]) => <path class="link" d={`M500 220 L ${x} ${y}`} />)}
+      <circle class="o" cx="500" cy="220" r="78" />
+      <g class="dkf"><ellipse cx="488" cy="248" rx="20" ry="15" /><rect x="503" y="180" width="6" height="68" /><path d="M503 180 q 30 8 30 32 q -8 -18 -30 -18z" /></g>
+      {[
+        [60, 50, 'Cerveau', 'Brain', 'Dopamine, émotions,', 'Dopamine, emotions,', 'mémoire', 'memory', 'o'],
+        [560, 50, 'Cœur', 'Heart', 'Rythme cardiaque et', 'Heart rate and', 'tension en baisse', 'blood pressure down', 'gr'],
+        [60, 270, 'Hormones', 'Hormones', 'Moins de cortisol', 'Less cortisol', '(hormone du stress)', '(stress hormone)', 'gr'],
+        [560, 270, 'Mouvement', 'Movement', 'Le corps se cale', 'The body locks', 'sur le rythme', 'onto the beat', 'o'],
+      ].map(([x, y, a, ae, b, be, c, ce, col]) => (
+        <g>
+          <rect class="card-s" x={x} y={y} width="380" height="120" rx="22" />
+          <circle class={col} cx={x + 40} cy={y + 40} r="12" />
+          <text class="t big" x={x + 64} y={y + 49}><tspan class="l-fr">{a}</tspan><tspan class="l-en">{ae}</tspan></text>
+          <text class="t mut" x={x + 28} y={y + 84}><tspan class="l-fr">{b}</tspan><tspan class="l-en">{be}</tspan></text>
+          <text class="t mut" x={x + 28} y={y + 107}><tspan class="l-fr">{c}</tspan><tspan class="l-en">{ce}</tspan></text>
+        </g>
+      ))}
+    </svg>
+  )}
+
+  {name === 'approaches' && (
+    <svg viewBox="0 0 1000 330" aria-hidden="true">
+      {[
+        [0, 'Musicothérapie', 'Music therapy', 'o', [['Un musicothérapeute formé', 'A trained music therapist'], ['Une relation, des objectifs de soin', 'A relationship, care goals'], ['Jouer, chanter, improviser, écouter', 'Playing, singing, improvising, listening']]],
+        [510, 'Musique-médicament', 'Music medicine', 'gr', [['Des soignants proposent la musique', 'Care staff offer the music'], ['Écoute de musique enregistrée', 'Listening to recorded music'], ['Souvent choisie par le patient', 'Often chosen by the patient']]],
+      ].map(([x, a, ae, col, rows]) => (
+        <g>
+          <rect class="bgc" x={x} y="0" width="490" height="330" rx="28" />
+          <rect class={col} x={x + 30} y="30" width="64" height="64" rx="18" />
+          <text class="t big" x={x + 114} y="72"><tspan class="l-fr">{a}</tspan><tspan class="l-en">{ae}</tspan></text>
+          {rows.map(([f, e], i) => (
+            <g>
+              <circle class={col} cx={x + 44} cy={150 + i * 60} r="7" />
+              <text class="t mut" x={x + 66} y={156 + i * 60}><tspan class="l-fr">{f}</tspan><tspan class="l-en">{e}</tspan></text>
+            </g>
+          ))}
+        </g>
+      ))}
+    </svg>
+  )}
+
+  {name === 'evidence' && (
+    <svg viewBox="0 0 1000 560" aria-hidden="true">
+      <rect class="bgc" width="1000" height="560" rx="28" />
+      <text class="t mut caps" x="40" y="50"><tspan class="l-fr">Situation</tspan><tspan class="l-en">Situation</tspan></text>
+      <text class="t mut caps" x="960" y="50" text-anchor="end"><tspan class="l-fr">Niveau de preuve</tspan><tspan class="l-en">Strength of evidence</tspan></text>
+      {evidence.map(([f, e, n], i) => (
+        <g>
+          <line class="sep" x1="40" x2="960" y1={78 + i * 46} y2={78 + i * 46} />
+          <text class="t row" x="40" y={108 + i * 46}><tspan class="l-fr">{f}</tspan><tspan class="l-en">{e}</tspan></text>
+          {[0, 1, 2].map((k) => <circle class={k < n ? (n === 3 ? 'gr' : n === 2 ? 'o' : 'fgf') : 'ring-e'} cx={700 + k * 30} cy={101 + i * 46} r="10" />)}
+          <text class="t mut" x="960" y={108 + i * 46} text-anchor="end">
+            <tspan class="l-fr">{['Pas d’effet', 'À confirmer', 'Encourageant', 'Solide'][n]}</tspan><tspan class="l-en">{['No effect', 'Unconfirmed', 'Promising', 'Solid'][n]}</tspan>
+          </text>
+        </g>
+      ))}
+    </svg>
+  )}
+
+  {name === 'rhythm' && (
+    <svg viewBox="0 0 1000 330" aria-hidden="true">
+      <rect class="bgc" width="1000" height="330" rx="28" />
+      <text class="t mut caps" x="40" y="60"><tspan class="l-fr">Sans repère</tspan><tspan class="l-en">No cue</tspan></text>
+      {[250, 300, 390, 420, 520, 590, 640, 760, 800, 900].map((x, i) => <ellipse class="fgf" cx={x} cy={i % 2 ? 72 : 100} rx="16" ry="9" />)}
+      <line class="sep" x1="40" x2="960" y1="150" y2="150" />
+      <text class="t mut caps" x="40" y="210"><tspan class="l-fr">Avec un rythme</tspan><tspan class="l-en">With a beat</tspan></text>
+      {Array.from({ length: 9 }, (_, i) => 250 + i * 82).map((x) => <line class="beat" x1={x} x2={x} y1="250" y2="300" />)}
+      {Array.from({ length: 9 }, (_, i) => 250 + i * 82).map((x, i) => <ellipse class="gr" cx={x} cy={i % 2 ? 214 : 238} rx="16" ry="9" />)}
+      <text class="t mut" x="40" y="292"><tspan class="l-fr">métronome</tspan><tspan class="l-en">metronome</tspan></text>
+    </svg>
+  )}
+
+  {name === 'gamma' && (
+    <svg viewBox="0 0 1000 300" aria-hidden="true">
+      <rect class="bgc" width="1000" height="300" rx="28" />
+      <path class="line-o" style="stroke-width:3" d={gammaPath} />
+      <line class="sep" x1="60" x2="860" y1="250" y2="250" />
+      <text class="t mut" x="60" y="280">0 s</text>
+      <text class="t mut" x="860" y="280" text-anchor="end">1 s</text>
+      <text class="t big" x="930" y="140" text-anchor="middle">40</text>
+      <text class="t mut" x="930" y="170" text-anchor="middle">Hz</text>
+    </svg>
+  )}
   {alt.fr && <figcaption><span class="l-fr">{alt.fr}</span><span class="l-en" lang="en">{alt.en}</span></figcaption>}
 </figure>
 
@@ -130,4 +263,10 @@ const nodes = [[0, 3], [1, 4], [2, 3]];
   .t.caps { font: 700 16px var(--font-display); letter-spacing: .1em; text-transform: uppercase; }
   .t.on, .dk-t { fill: #111; }
   .art-players .t.big.on { font-size: 20px; }
+  .dkf { fill: #111; }
+  .t.row { font: 500 23px var(--font-body); }
+  .art-evidence .t.mut:not(.caps) { font-size: 20px; }
+  .art-approaches .t.mut, .art-body .t.mut { font-size: 21px; }
+  .ring-e { fill: none; stroke: var(--muted); stroke-width: 2; opacity: .45; }
+  .beat { stroke: var(--orange); stroke-width: 4; stroke-linecap: round; }
 </style>
