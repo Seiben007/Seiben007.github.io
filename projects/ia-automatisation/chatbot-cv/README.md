@@ -19,8 +19,7 @@ Tout est gratuit, sans serveur à moi et sans clé d'API dans le code :
   fiche tirée de `knowledge.js`, répond en JSON (notes, thème, liens entre notes,
   question d'entretien) et a pour consigne de ne jamais rien inventer.
 - Limite de l'offre sans compte : environ 1 réponse toutes les 45 s par visiteur.
-  Pendant cette pause, ou si le service ne répond pas, le moteur local prend le relais.
-- `web/engine.js` : ce moteur local de secours (mots-clés FR / EN).
+  Une question posée pendant cette pause attend son tour : toutes les réponses sont générées.
 - `web/knowledge.js` : la fiche (courtes notes FR / EN + mots-clés).
 - `web/app.js` : le tableau (placement libre, liens, zoom, son, langue, thème).
 

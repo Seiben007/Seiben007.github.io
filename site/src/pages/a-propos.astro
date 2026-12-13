@@ -3,12 +3,13 @@ import Base from '../layouts/Base.astro';
 import L from '../components/L.astro';
 import { t } from '../i18n/dict.js';
 import { existsSync } from 'node:fs';
-import { NAME } from '../config.js';
+import { NAME, LINKEDIN, ageOn } from '../config.js';
 import { facets, profile, experiences, personal, education, skills, extras } from '../data/cv.js';
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 // Le bouton CV n'apparaît que si site/public/cv.pdf existe.
 const hasCv = existsSync('public/cv.pdf');
+const age = ageOn();
 const colors = ['var(--orange)', 'var(--green)', 'var(--fg)', 'var(--orange)', 'var(--green)'];
 ---
 <Base title="À propos" page="about" description="Aymeric Petit — ingénieur full stack, IA & data à Lille. Parcours, expériences et compétences.">
@@ -19,8 +20,9 @@ const colors = ['var(--orange)', 'var(--green)', 'var(--fg)', 'var(--orange)', '
     <p class="g role"><L t={{ fr: 'Ingénieur Full Stack, IA & Data', en: 'Full-Stack, AI & Data Engineer' }} /></p>
     <p class="place">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>
-      <L t={{ fr: 'Lille, France · Diplômé ingénieur CESI', en: 'Lille, France · CESI engineering graduate' }} />
+      <L t={{ fr: `Lille, France · ${age} ans · Diplômé ingénieur CESI`, en: `Lille, France · ${age} years old · CESI engineering graduate` }} />
     </p>
+    <p class="avail"><span class="adot" aria-hidden="true"></span><L t={{ fr: 'En recherche d’emploi · disponible immédiatement', en: 'Looking for a job · available immediately' }} /></p>
     <ul class="facets">
       {facets.map((f, i) => <li class="reveal" style={`--c:${colors[i]}; transition-delay:${i * 80}ms`}><span class="fdot"></span><L t={f} /></li>)}
     </ul>
@@ -28,6 +30,7 @@ const colors = ['var(--orange)', 'var(--green)', 'var(--fg)', 'var(--orange)', '
     <div class="intro-ctas">
       <a class="btn btn-orange" data-magnetic href={base + 'contact/'} data-i18n="nav.contact">{t('nav.contact')}</a>
       {hasCv && <a class="btn btn-outline" data-magnetic href={base + 'cv.pdf'} data-i18n="about.cv">{t('about.cv')}</a>}
+      <a class="btn btn-outline" data-magnetic href={LINKEDIN} target="_blank" rel="noopener noreferrer">LinkedIn</a>
     </div>
   </section>
 
@@ -88,6 +91,7 @@ const colors = ['var(--orange)', 'var(--green)', 'var(--fg)', 'var(--orange)', '
     <div>
       <h2 class="g h2"><L t={{ fr: 'Et aussi', en: 'Also' }} /></h2>
       <dl class="extras">
+        <div class="reveal"><dt><L t={{ fr: 'Mobilité', en: 'Mobility' }} /></dt><dd><L t={extras.mobility} /></dd></div>
         <div class="reveal"><dt><L t={{ fr: 'Langues', en: 'Languages' }} /></dt><dd><L t={extras.languages} /></dd></div>
         <div class="reveal"><dt><L t={{ fr: 'Qualités', en: 'Strengths' }} /></dt><dd><L t={extras.qualities} /></dd></div>
         <div class="reveal"><dt><L t={{ fr: 'Centres d’intérêt', en: 'Interests' }} /></dt><dd><L t={extras.interests} /></dd></div>
@@ -112,6 +116,8 @@ const colors = ['var(--orange)', 'var(--green)', 'var(--fg)', 'var(--orange)', '
   .facets li { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 999px; background: var(--card); font-weight: 600; font-size: 15px; }
   .fdot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
   .profile { margin: 40px 0 0; max-width: 820px; font-size: 21px; line-height: 1.6; }
+  .avail { display: inline-flex; align-items: center; gap: 10px; margin: 18px 0 0; padding: 8px 16px; border-radius: 999px; background: color-mix(in srgb, var(--green) 16%, transparent); font-weight: 600; }
+  .adot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); }
   .intro-ctas { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 32px; }
 
   .block { padding-top: 112px; }

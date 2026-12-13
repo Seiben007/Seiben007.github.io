@@ -1,8 +1,7 @@
 // Chatbot « Aymeric ? » : chaque réponse s'écrit à la craie à un endroit libre du
 // tableau, reliée aux notes du même thème. De question en question, une carte
 // mentale se dessine. Les questions sans réponse partent dans la liste « entretien ».
-import { facts, themes } from './knowledge.js';
-import { understand, normalize } from './engine.js';
+import { themes } from './knowledge.js';
 import { askAI } from './ai.js';
 
 const $ = (s) => document.querySelector(s);
@@ -15,45 +14,52 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const UI = {
   fr: {
     placeholder: 'Une question sur Aymeric ?', label: 'Votre question sur Aymeric', send: 'Envoyer',
-    later: 'À lui demander en entretien', back: 'Retour au portfolio', lang: 'Switch to English', theme: 'Changer de thème',
+    later: 'À lui demander en entretien', back: 'Retour au portfolio', theme: 'Changer de thème',
     offtopic: 'Je ne réponds qu’aux questions sur Aymeric.',
     unknown: 'Je ne sais pas. Question gardée pour l’entretien.',
     hello: 'Bonjour ! Demandez-moi ce que vous voulez savoir sur Aymeric.',
-    hints: ['Qui es-tu ?', 'Tes compétences ?', 'Ton expérience ?', 'Tu fais de la musique ?'],
+    down: 'L’IA ne répond pas pour le moment. Réessayez dans un instant.',
+    hints: ['Qui es-tu ?', 'Tes compétences ?', 'Ton expérience ?', 'Tu es disponible ?'],
   },
   en: {
     placeholder: 'A question about Aymeric?', label: 'Your question about Aymeric', send: 'Send',
-    later: 'Ask him in an interview', back: 'Back to the portfolio', lang: 'Passer en français', theme: 'Switch theme',
+    later: 'Ask him in an interview', back: 'Back to the portfolio', theme: 'Switch theme',
     offtopic: 'I only answer questions about Aymeric.',
     unknown: 'I don’t know. Question saved for the interview.',
     hello: 'Hello! Ask me anything you want to know about Aymeric.',
-    hints: ['Who are you?', 'Your skills?', 'Your experience?', 'Do you play music?'],
+    down: 'The AI is not answering right now. Please try again shortly.',
+    hints: ['Who are you?', 'Your skills?', 'Your experience?', 'Are you available?'],
   },
 };
-const lang = () => (root.lang === 'en' ? 'en' : 'fr');
-const tr = (k) => UI[lang()][k];
+// Pas de bouton de langue : on écrit dans la langue de son choix et l'IA répond
+// dans cette langue. Les messages de l'interface suivent la dernière question.
+let ui = root.lang === 'en' ? 'en' : 'fr';
+const tr = (k, l = ui) => UI[l][k];
 
-/* ---------- Langue et thème (partagés avec le portfolio) ---------- */
-function applyLang() {
-  const l = lang();
+function setUi(l) {
+  ui = l; root.lang = l;
   document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = tr(el.dataset.t); });
   document.querySelectorAll('[data-aria]').forEach((el) => el.setAttribute('aria-label', tr(el.dataset.aria)));
-  input.placeholder = tr('placeholder');
-  $('#lang').textContent = l === 'fr' ? 'EN' : 'FR';
+}
+
+// L'invitation alterne entre le français et l'anglais.
+let phLang = ui;
+function showInvite(l) {
+  input.placeholder = tr('placeholder', l);
   hint.textContent = '';
-  tr('hints').forEach((h) => {
+  tr('hints', l).forEach((h) => {
     const b = document.createElement('button');
-    b.type = 'button'; b.textContent = h;
+    b.type = 'button'; b.lang = l; b.textContent = h;
     b.addEventListener('click', () => { input.value = h; ask(h); });
     hint.append(b);
   });
-  notes.forEach((n) => { if (n.fact) writeNote(n.el, n.fact[l], false); });
 }
-$('#lang').addEventListener('click', () => {
-  root.lang = lang() === 'fr' ? 'en' : 'fr';
-  try { localStorage.setItem('lang', root.lang); } catch { /* rien */ }
-  applyLang();
-});
+setInterval(() => {
+  if (document.hidden) return;
+  form.classList.add('swap');
+  setTimeout(() => { phLang = phLang === 'fr' ? 'en' : 'fr'; showInvite(phLang); form.classList.remove('swap'); }, reduce.matches ? 0 : 350);
+}, 4000);
+
 $('#theme').addEventListener('click', () => {
   const dark = root.classList.toggle('dark');
   try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch { /* rien */ }
@@ -88,7 +94,7 @@ function chime(i = 0, low = false) {
 }
 
 /* ---------- Tableau : placement libre et zoom automatique ---------- */
-const notes = []; // { el, id, theme, text, fact?, x, y, w, h }
+const notes = []; // { el, id, theme, text, x, y, w, h }
 let scale = 1, pan = { x: 0, y: 0 };
 const rnd = (a, b) => a + Math.random() * (b - a);
 const area = () => ({ w: board.clientWidth, h: board.clientHeight });
@@ -164,12 +170,11 @@ function pulse(id, i) {
   return true;
 }
 
-// item : { id, theme, text, weight?, link?, fact? }
+// item : { id, theme, text, link? }
 function addNote(item, i) {
   if (pulse(item.id, i)) return;
   const el = document.createElement('p');
   el.className = 'note';
-  if (item.weight >= 2) el.classList.add('k');
   const color = `var(--c${themes[item.theme] ?? 0})`;
   el.style.setProperty('--ink', color);
   el.style.visibility = 'hidden';
@@ -180,7 +185,7 @@ function addNote(item, i) {
   const { x, y } = place(w, h, anchor);
   el.style.left = `${x}px`; el.style.top = `${y}px`;
   el.style.transform = `translate(-50%, -50%) rotate(${rnd(-3.5, 3.5).toFixed(1)}deg)`;
-  notes.push({ el, id: item.id, theme: item.theme, text: item.text, fact: item.fact, x, y, w, h });
+  notes.push({ el, id: item.id, theme: item.theme, text: item.text, x, y, w, h });
   const center = { x: 0, y: 0, w: form.offsetWidth / scale, h: 56 / scale };
   link(anchor || center, { x, y, w, h }, color);
   // Chaque note de la même réponse apparaît un peu après la précédente.
@@ -199,71 +204,66 @@ function say(text) {
 }
 
 const asked = new Set();
-function keepForInterview(q) {
-  const key = normalize(q);
-  if (asked.has(key)) return;
+const simple = (q) => q.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+function keepForInterview(q, l) {
+  const key = simple(q);
+  if (!key || asked.has(key)) return;
   asked.add(key);
   const li = document.createElement('li');
-  const end = lang() === 'fr' ? ' ?' : '?';
-  li.textContent = q.trim().replace(/[\s?]*$/, end).replace(/^./, (c) => c.toUpperCase());
+  li.lang = l;
+  li.textContent = q.trim().replace(/[\s?]*$/, l === 'fr' ? ' ?' : '?').replace(/^./, (c) => c.toUpperCase());
   laterList.append(li);
   later.hidden = false;
   document.body.classList.add('has-later');
   requestAnimationFrame(fit);
 }
 
-let aiCount = 0, busy = false;
+let aiCount = 0;
+const queue = [];
+let running = false;
 
-function showAnswer(items, same = []) {
+function showAnswer(r) {
   pan = { x: 0, y: 0 };
   let i = 0;
-  same.forEach((id) => { if (pulse(id, i)) i++; });
-  items.forEach((it) => addNote(it, i++));
+  r.same.forEach((id) => { if (pulse(id, i)) i++; });
+  r.notes.forEach((n) => addNote({ id: `n${++aiCount}`, theme: n.theme, text: n.text, link: n.link }, i++));
   fit();
-  msg.classList.add('out');
-  live.textContent = items.map((it) => it.text).join('. ');
+  live.textContent = r.notes.map((n) => n.text).join('. ');
 }
 
-function showUnknown(q) {
-  keepForInterview(q);
-  say(tr('unknown'));
-  chime(0, true);
-}
-
-// Secours : le moteur local, si l'IA en ligne ne répond pas.
-function askLocal(q) {
-  const r = understand(q);
-  if (r.type === 'answer') showAnswer(r.facts.map((f) => ({ id: f.id, theme: f.theme, text: f[lang()], weight: f.weight, fact: f })));
-  else if (r.type === 'unknown') showUnknown(q);
-  else say(tr(r.type === 'hello' ? 'hello' : 'offtopic'));
-  return r.type;
-}
-
+// Les questions passent une par une : le service gratuit impose parfois une pause.
 async function ask(q) {
-  if (busy || !q.trim()) return;
-  busy = true;
+  q = q.trim();
+  if (!q) return;
+  input.value = '';
   hint.classList.add('out');
+  queue.push(q);
+  if (running) return;
+  running = true;
   clearTimeout(msgTimer);
   msg.textContent = '…'; msg.className = 'think';
   const fonts = Promise.all([document.fonts.load('400 21px Kalam'), document.fonts.load('700 21px Kalam')]).catch(() => {});
-  let type;
-  try {
-    const r = await askAI(q, notes.map((n) => ({ id: n.id, text: n.text })));
-    await fonts;
-    msg.className = 'out';
-    type = r.type;
-    if (r.type === 'answer') {
-      showAnswer(r.notes.map((n) => ({ id: `n${++aiCount}`, theme: n.theme, text: n.text, link: n.link })), r.same);
-      if (r.question) keepForInterview(r.question);
-    } else if (r.type === 'unknown') showUnknown(r.question || q);
-    else say(tr(r.type));
-  } catch {
-    await fonts;
-    msg.className = '';
-    type = askLocal(q);
+  while (queue.length) {
+    const question = queue.shift();
+    try {
+      const r = await askAI(question, notes.map((n) => ({ id: n.id, text: n.text })));
+      await fonts;
+      setUi(r.lang);
+      if (r.type === 'answer') {
+        showAnswer(r);
+        if (r.question) keepForInterview(r.question, r.lang);
+      } else if (r.type === 'unknown') {
+        keepForInterview(r.question || question, r.lang);
+        if (!queue.length) say(tr('unknown'));
+        chime(0, true);
+      } else if (!queue.length) say(tr(r.type));
+    } catch {
+      say(tr('down'));
+    }
+    if (queue.length) { msg.textContent = '…'; msg.className = 'think'; }
   }
-  busy = false;
-  if (type === 'offtopic') input.select(); else input.value = '';
+  if (msg.classList.contains('think')) msg.className = 'out';
+  running = false;
 }
 form.addEventListener('submit', (e) => { e.preventDefault(); ask(input.value); });
 
@@ -285,6 +285,7 @@ board.addEventListener('pointerup', stop);
 board.addEventListener('pointercancel', stop);
 addEventListener('resize', fit);
 
-applyLang();
+setUi(ui);
+showInvite(phLang);
 fit();
 input.focus({ preventScroll: true });

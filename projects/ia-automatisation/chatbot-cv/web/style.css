@@ -25,8 +25,7 @@ body { font: 400 15px/1.4 Inter, system-ui, sans-serif; -webkit-font-smoothing: 
   text-decoration: none; cursor: pointer; transition: color .2s;
 }
 .back { left: 14px; font-size: 18px; }
-.ctl button:first-child { right: 58px; }
-.ctl button:last-child { right: 14px; }
+.ctl button { right: 14px; }
 .back:hover, .ctl button:hover { color: var(--fg); }
 
 /* Fondu en haut : les notes passent sous les commandes sans les gêner */
@@ -49,7 +48,9 @@ body.has-later #board { right: var(--panel); }
   transition: border-color .3s;
 }
 #q:focus { border-color: var(--fg); }
-#q::placeholder { color: var(--muted); }
+#q::placeholder { color: var(--muted); transition: opacity .35s; }
+#ask.swap #q::placeholder, #ask.swap #hint button { opacity: 0; }
+#hint button { transition: opacity .35s, color .2s; }
 #msg { position: absolute; left: 0; right: 0; margin: 12px 0 0; min-height: 1.4em; color: var(--muted); font-size: 14px; transition: opacity .4s; }
 #msg.out { opacity: 0; }
 #msg.think { font-size: 22px; letter-spacing: .2em; animation: think 1.2s ease-in-out infinite; }
