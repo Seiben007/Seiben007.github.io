@@ -19,8 +19,8 @@ const list = [...veilles].sort((a, b) => b.date.localeCompare(a.date));
     {list.map((v, i) => (
       <a class={`vcard reveal ${i % 2 ? 'flip' : ''}`} href={`${base}veilles/${v.slug}/`} style={`--c:${v.color}`}>
         <div class="vmedia">
-          {v.cover.src
-            ? <img src={base + v.cover.src} alt="" loading={i ? 'lazy' : 'eager'} width={v.cover.w ?? 1652} height={v.cover.h ?? 668} />
+          {(v.card ?? v.cover).src
+            ? <img src={base + (v.card ?? v.cover).src} alt="" loading={i ? 'lazy' : 'eager'} width={(v.card ?? v.cover).w ?? 1652} height={(v.card ?? v.cover).h ?? 668} />
             : <VeilleArt name={v.cover.svg} compact />}
         </div>
         <div class="vbody">

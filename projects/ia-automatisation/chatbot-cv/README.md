@@ -12,10 +12,16 @@ accompagne chaque info.
 - Question sur moi sans réponse connue → elle rejoint la liste « À lui demander en entretien ».
 
 ## Comment ça marche
-Tout tourne dans le navigateur, sans serveur, sans IA payante et sans clé d'API :
+Tout est gratuit, sans serveur à moi et sans clé d'API dans le code :
 
-- `web/knowledge.js` : la base de connaissances (courtes notes FR / EN + mots-clés).
-- `web/engine.js` : le moteur qui classe la question (réponse, inconnue, hors sujet, salutation).
+- `web/ai.js` : les réponses sont rédigées par une IA générative via
+  [Pollinations.AI](https://pollinations.ai) (gratuit, sans compte). L'IA ne voit que la
+  fiche tirée de `knowledge.js`, répond en JSON (notes, thème, liens entre notes,
+  question d'entretien) et a pour consigne de ne jamais rien inventer.
+- Limite de l'offre sans compte : environ 1 réponse toutes les 45 s par visiteur.
+  Pendant cette pause, ou si le service ne répond pas, le moteur local prend le relais.
+- `web/engine.js` : ce moteur local de secours (mots-clés FR / EN).
+- `web/knowledge.js` : la fiche (courtes notes FR / EN + mots-clés).
 - `web/app.js` : le tableau (placement libre, liens, zoom, son, langue, thème).
 
 Pour enrichir le chatbot, il suffit d'ajouter des entrées dans `knowledge.js`.

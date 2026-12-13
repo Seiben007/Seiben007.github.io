@@ -3,6 +3,7 @@
 // mentale se dessine. Les questions sans réponse partent dans la liste « entretien ».
 import { facts, themes } from './knowledge.js';
 import { understand, normalize } from './engine.js';
+import { askAI } from './ai.js';
 
 const $ = (s) => document.querySelector(s);
 const root = document.documentElement;
@@ -46,7 +47,7 @@ function applyLang() {
     b.addEventListener('click', () => { input.value = h; ask(h); });
     hint.append(b);
   });
-  notes.forEach((n) => writeNote(n.el, n.fact[l], false));
+  notes.forEach((n) => { if (n.fact) writeNote(n.el, n.fact[l], false); });
 }
 $('#lang').addEventListener('click', () => {
   root.lang = lang() === 'fr' ? 'en' : 'fr';
@@ -87,7 +88,7 @@ function chime(i = 0, low = false) {
 }
 
 /* ---------- Tableau : placement libre et zoom automatique ---------- */
-const notes = []; // { el, fact, x, y, w, h }
+const notes = []; // { el, id, theme, text, fact?, x, y, w, h }
 let scale = 1, pan = { x: 0, y: 0 };
 const rnd = (a, b) => a + Math.random() * (b - a);
 const area = () => ({ w: board.clientWidth, h: board.clientHeight });
@@ -154,28 +155,32 @@ function link(a, b, color) {
   links.append(p);
 }
 
-function addNote(fact, i) {
-  const l = lang();
-  const done = notes.find((n) => n.fact.id === fact.id);
-  if (done) {
-    done.el.classList.remove('again'); void done.el.offsetWidth; done.el.classList.add('again');
-    setTimeout(() => chime(i), i * 380);
-    return;
-  }
+// Une note déjà au tableau : elle « rebondit » au lieu d'être réécrite.
+function pulse(id, i) {
+  const done = notes.find((n) => n.id === id);
+  if (!done) return false;
+  done.el.classList.remove('again'); void done.el.offsetWidth; done.el.classList.add('again');
+  setTimeout(() => chime(i), reduce.matches ? 0 : i * 380);
+  return true;
+}
+
+// item : { id, theme, text, weight?, link?, fact? }
+function addNote(item, i) {
+  if (pulse(item.id, i)) return;
   const el = document.createElement('p');
   el.className = 'note';
-  if (fact.weight >= 2) el.classList.add('k');
-  const color = `var(--c${themes[fact.theme] ?? 0})`;
+  if (item.weight >= 2) el.classList.add('k');
+  const color = `var(--c${themes[item.theme] ?? 0})`;
   el.style.setProperty('--ink', color);
   el.style.visibility = 'hidden';
-  writeNote(el, fact[l], !reduce.matches);
+  writeNote(el, item.text, !reduce.matches);
   world.append(el);
   const w = el.offsetWidth, h = el.offsetHeight;
-  const anchor = [...notes].reverse().find((n) => n.fact.theme === fact.theme);
+  const anchor = notes.find((n) => n.id === item.link) || [...notes].reverse().find((n) => n.theme === item.theme);
   const { x, y } = place(w, h, anchor);
   el.style.left = `${x}px`; el.style.top = `${y}px`;
   el.style.transform = `translate(-50%, -50%) rotate(${rnd(-3.5, 3.5).toFixed(1)}deg)`;
-  notes.push({ el, fact, x, y, w, h });
+  notes.push({ el, id: item.id, theme: item.theme, text: item.text, fact: item.fact, x, y, w, h });
   const center = { x: 0, y: 0, w: form.offsetWidth / scale, h: 56 / scale };
   link(anchor || center, { x, y, w, h }, color);
   // Chaque note de la même réponse apparaît un peu après la précédente.
@@ -207,30 +212,58 @@ function keepForInterview(q) {
   requestAnimationFrame(fit);
 }
 
-async function ask(q) {
+let aiCount = 0, busy = false;
+
+function showAnswer(items, same = []) {
+  pan = { x: 0, y: 0 };
+  let i = 0;
+  same.forEach((id) => { if (pulse(id, i)) i++; });
+  items.forEach((it) => addNote(it, i++));
+  fit();
+  msg.classList.add('out');
+  live.textContent = items.map((it) => it.text).join('. ');
+}
+
+function showUnknown(q) {
+  keepForInterview(q);
+  say(tr('unknown'));
+  chime(0, true);
+}
+
+// Secours : le moteur local, si l'IA en ligne ne répond pas.
+function askLocal(q) {
   const r = understand(q);
-  try { await Promise.all([document.fonts.load('400 21px Kalam'), document.fonts.load('700 21px Kalam')]); } catch { /* police indisponible : on mesure avec celle de secours */ }
-  if (r.type === 'empty') return;
+  if (r.type === 'answer') showAnswer(r.facts.map((f) => ({ id: f.id, theme: f.theme, text: f[lang()], weight: f.weight, fact: f })));
+  else if (r.type === 'unknown') showUnknown(q);
+  else say(tr(r.type === 'hello' ? 'hello' : 'offtopic'));
+  return r.type;
+}
+
+async function ask(q) {
+  if (busy || !q.trim()) return;
+  busy = true;
   hint.classList.add('out');
-  if (r.type === 'answer') {
-    pan = { x: 0, y: 0 };
-    r.facts.forEach((f, i) => addNote(f, i));
-    fit();
-    msg.classList.add('out');
-    live.textContent = r.facts.map((f) => f[lang()]).join('. ');
-    input.value = '';
-  } else if (r.type === 'unknown') {
-    keepForInterview(q);
-    say(tr('unknown'));
-    chime(0, true);
-    input.value = '';
-  } else if (r.type === 'hello') {
-    say(tr('hello'));
-    input.value = '';
-  } else {
-    say(tr('offtopic'));
-    input.select();
+  clearTimeout(msgTimer);
+  msg.textContent = '…'; msg.className = 'think';
+  const fonts = Promise.all([document.fonts.load('400 21px Kalam'), document.fonts.load('700 21px Kalam')]).catch(() => {});
+  let type;
+  try {
+    const r = await askAI(q, notes.map((n) => ({ id: n.id, text: n.text })));
+    await fonts;
+    msg.className = 'out';
+    type = r.type;
+    if (r.type === 'answer') {
+      showAnswer(r.notes.map((n) => ({ id: `n${++aiCount}`, theme: n.theme, text: n.text, link: n.link })), r.same);
+      if (r.question) keepForInterview(r.question);
+    } else if (r.type === 'unknown') showUnknown(r.question || q);
+    else say(tr(r.type));
+  } catch {
+    await fonts;
+    msg.className = '';
+    type = askLocal(q);
   }
+  busy = false;
+  if (type === 'offtopic') input.select(); else input.value = '';
 }
 form.addEventListener('submit', (e) => { e.preventDefault(); ask(input.value); });
 
