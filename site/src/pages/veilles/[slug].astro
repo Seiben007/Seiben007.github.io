@@ -26,7 +26,7 @@ const host = (u) => new URL(u).hostname.replace(/^www\./, '');
     </header>
 
     {v.cover.src && (
-      <div class="wrap"><img class="hero" src={base + v.cover.src} style={v.cover.pos ? `object-position:${v.cover.pos}` : undefined} alt="" width={v.cover.w ?? 1652} height={v.cover.h ?? 668} /></div>
+      <div class="wrap"><figure class="herofig"><img class="hero" src={base + v.cover.src} style={v.cover.pos ? `object-position:${v.cover.pos}` : undefined} alt="" width={v.cover.w ?? 1652} height={v.cover.h ?? 668} />{v.cover.credit && <figcaption class="credit hcred"><a href={v.cover.credit.url} target="_blank" rel="noopener noreferrer">{v.cover.credit.by}</a>, {v.cover.credit.lic}</figcaption>}</figure></div>
     )}
 
     <div class="wrap layout">
@@ -49,7 +49,7 @@ const host = (u) => new URL(u).hostname.replace(/^www\./, '');
           if (b.t === 'fig') return (
             <figure class={`fig ${b.pos}${b.logo ? ' logo' : ''}`}>
               <img src={base + b.src} alt={b.alt.fr} data-alt-en={b.alt.en} loading="lazy" />
-              {!b.logo && <figcaption><L t={b.alt} /></figcaption>}
+              {!b.logo && <figcaption><L t={b.alt} />{b.credit && <span class="credit"> · <a href={b.credit.url} target="_blank" rel="noopener noreferrer">{b.credit.by}</a>, {b.credit.lic}</span>}</figcaption>}
             </figure>
           );
           if (b.t === 'gallery') return (
@@ -108,6 +108,8 @@ const host = (u) => new URL(u).hostname.replace(/^www\./, '');
   .cdot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
   .hero { display: block; width: 100%; height: auto; max-height: 520px; object-fit: cover; border-radius: 32px; margin-top: 48px; }
 
+  .herofig { margin: 0; }
+  .hcred { margin-top: 8px; font-size: 12px; color: var(--muted); text-align: right; }
   .layout { display: grid; grid-template-columns: 240px minmax(0, 760px); gap: 64px; justify-content: center; padding-top: 56px; }
   .toc { position: sticky; top: 24px; align-self: start; max-height: calc(100vh - 48px); overflow: auto; }
   .toc-t { margin: 0 0 12px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
@@ -129,6 +131,8 @@ const host = (u) => new URL(u).hostname.replace(/^www\./, '');
 
   .fig { margin: 8px 0 24px; }
   .fig img { display: block; width: 100%; height: auto; border-radius: 20px; }
+  .credit { opacity: .8; }
+  .credit a { text-decoration: underline; text-underline-offset: 2px; }
   .fig figcaption { margin-top: 8px; font-size: 13px; line-height: 1.4; color: var(--muted); }
   .fig.right { float: right; width: 46%; margin-left: 28px; }
   .fig.left { float: left; width: 46%; margin-right: 28px; }
