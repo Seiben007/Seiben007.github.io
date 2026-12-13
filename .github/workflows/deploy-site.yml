@@ -65,7 +65,7 @@ jobs:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}/maze/
       # Le chatbot « Aymeric ? » est un site statique sans compilation : simple copie.
       - name: Ajouter le chatbot CV
-        run: cp -r projects/ia-automatisation/chatbot-cv/web site/dist/chatbot
+        run: cp -r ../projects/ia-automatisation/chatbot-cv/web dist/chatbot
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site/dist
