@@ -1,0 +1,191 @@
+// Base de connaissances du chatbot : de courtes notes sur Aymeric (FR / EN).
+// Pour ajouter une info : une entrée { id, theme, fr, en, keys }.
+// keys : mots-clés sans accents, en minuscules. Un mot de 4 lettres ou plus
+// compte aussi pour ses dérivés (« compet » attrape « compétences »). Les
+// expressions de plusieurs mots sont cherchées telles quelles. weight (facultatif)
+// renforce une note quand la question est générale.
+
+export const themes = {
+  profil: 0, // blanc / noir
+  parcours: 1, // jaune
+  experience: 2, // bleu
+  competences: 3, // vert
+  ia: 4, // rose
+  musique: 5, // orange
+};
+
+export const facts = [
+  // ---------- Profil ----------
+  { id: 'qui', theme: 'profil', weight: 2,
+    fr: 'Aymeric Petit, ingénieur informatique : full stack, IA et data',
+    en: 'Aymeric Petit, software engineer: full stack, AI and data',
+    keys: ['qui es tu', 'qui etes vous', 'qui est aymeric', 'qui est il', 'c est qui', 'presente', 'presentation', 'profil', 'aymeric', 'resume toi', 'parle moi', 'who', 'about', 'yourself', 'introduce', 'tell me about', 'metier', 'job', 'fait dans la vie', 'do for a living', 'poste', 'position', 'role'] },
+  { id: 'atout', theme: 'profil', weight: 1,
+    fr: 'Sa force : relier IA, data et dev, et mener un projet seul de A à Z',
+    en: 'His edge: bridging AI, data and dev, and running a project solo end to end',
+    keys: ['force', 'forces', 'atout', 'distingue', 'pourquoi toi', 'pourquoi lui', 'recruter', 'embaucher', 'engager', 'hire', 'recruit', 'valeur', 'point fort', 'strength', 'why you', 'why him', 'why hire', 'stand out', 'unique', 'difference', 'meilleur', 'best'] },
+  { id: 'qualites', theme: 'profil',
+    fr: 'Autonome, curieux, collaboratif, créatif, autodidacte',
+    en: 'Autonomous, curious, collaborative, creative, self-taught',
+    keys: ['qualite', 'caractere', 'personnalite', 'decris', 'adjectif', 'soft skill', 'savoir etre', 'quality', 'qualities', 'personality', 'describe', 'traits', 'autonome', 'curieux', 'equipe', 'team'] },
+  { id: 'langues', theme: 'profil',
+    fr: 'Français natif · Anglais B2 (TOEIC 805/990)',
+    en: 'French native · English B2 (TOEIC 805/990)',
+    keys: ['langue', 'anglais', 'english', 'francais', 'french', 'toeic', 'parles', 'parle t il', 'parle anglais', 'speak', 'language', 'bilingue', 'bilingual', 'allemand', 'german'] },
+  { id: 'contact', theme: 'profil',
+    fr: 'aymeric.petit7@gmail.com · 06 52 88 15 32',
+    en: 'aymeric.petit7@gmail.com · +33 6 52 88 15 32',
+    keys: ['contact', 'joindre', 'mail', 'email', 'telephone', 'numero', 'appeler', 'ecrire', 'phone', 'number', 'reach', 'call', 'coordonnee', 'linkedin'] },
+  { id: 'loisirs', theme: 'profil',
+    fr: 'Musique, jeux vidéo, BD, cinéma, séries et course à pied',
+    en: 'Music, video games, comics, films, TV shows and running',
+    keys: ['loisir', 'passion', 'hobby', 'hobbies', 'interet', 'temps libre', 'week end', 'aime faire', 'il aime', 'tu aimes', 'kiffe', 'free time', 'interest', 'enjoy', 'sport', 'courir', 'course a pied', 'running', 'jeux video', 'video game', 'cinema', 'film', 'serie', 'bd', 'comics'] },
+
+  // ---------- Parcours ----------
+  { id: 'diplome', theme: 'parcours', weight: 2,
+    fr: 'Ingénieur diplômé du CESI (Arras), spécialité informatique, 2025',
+    en: 'Engineering degree from CESI (Arras), computer science, 2025',
+    keys: ['diplome', 'diplomes', 'ecole', 'etude', 'etudie', 'formation', 'cesi', 'ingenieur', 'degree', 'school', 'study', 'studied', 'education', 'universite', 'university', 'cursus', 'bac', 'master', 'arras', 'graduate'] },
+  { id: 'prepa', theme: 'parcours',
+    fr: 'Prépa intégrée au CESI de 2019 à 2022',
+    en: 'Integrated prep years at CESI, 2019 to 2022',
+    keys: ['prepa', 'preparatoire', 'cesi', 'etude', 'formation', 'cursus', 'prep', '2019', 'education'] },
+  { id: 'alternance', theme: 'parcours',
+    fr: '3 ans d’alternance pendant le cycle ingénieur',
+    en: '3 years of work-study during the engineering degree',
+    keys: ['alternance', 'alternant', 'apprentissage', 'apprenti', 'work study', 'apprentice', 'cursus', 'formation'] },
+  { id: 'solfege', theme: 'parcours',
+    fr: '8 ans de solfège et de guitare à l’école de musique de Brebières',
+    en: '8 years of music theory and guitar at Brebières music school',
+    keys: ['solfege', 'conservatoire', 'ecole de musique', 'brebieres', 'appris la musique', 'music school', 'music theory', 'theorie musicale', 'formation musicale'] },
+
+  // ---------- Expériences ----------
+  { id: 'gexia', theme: 'experience', weight: 1,
+    fr: '2026 · Gexia, Toulouse : appli Android (Kotlin) reliée en Bluetooth à un chariot de mesure ferroviaire',
+    en: '2026 · Gexia, Toulouse: Android app (Kotlin) linked over Bluetooth to a railway measuring trolley',
+    keys: ['gexia', 'toulouse', 'experience', 'travaille', 'travail', 'poste', 'mission', 'dernier', 'actuel', 'recent', 'emploi', 'entreprise', 'boite', 'work', 'worked', 'job', 'company', 'latest', 'current', 'ferroviaire', 'railway', 'train', 'chantier', 'bluetooth', 'kotlin', 'android', 'mobile'] },
+  { id: 'gexia-solo', theme: 'experience',
+    fr: 'Chez Gexia, il a piloté le projet seul, du besoin à la livraison',
+    en: 'At Gexia he ran the project alone, from requirements to delivery',
+    keys: ['gexia', 'seul', 'autonomie', 'autonome', 'piloter', 'pilote', 'gestion de projet', 'chef de projet', 'alone', 'on his own', 'independent', 'lead', 'project management'] },
+  { id: 'worldline', theme: 'experience', weight: 1,
+    fr: '2022–2025 · Worldline (Seclin) : appli web Java de commandes drive, utilisée par des centaines de magasins',
+    en: '2022–2025 · Worldline (Seclin): Java web app for click-and-collect orders, used by hundreds of stores',
+    keys: ['worldline', 'seclin', 'alternance', 'experience', 'travaille', 'travail', 'entreprise', 'boite', 'emploi', 'work', 'worked', 'company', 'java', 'drive', 'magasin', 'store', 'paiement', 'payment'] },
+  { id: 'worldline-data', theme: 'experience',
+    fr: 'Chez Worldline : requêtes SQL, pipelines et tableaux de bord sur GCP',
+    en: 'At Worldline: SQL queries, pipelines and dashboards on GCP',
+    keys: ['worldline', 'sql', 'gcp', 'google cloud', 'pipeline', 'dashboard', 'tableau de bord', 'data', 'donnee', 'bigquery'] },
+  { id: 'worldline-monitoring', theme: 'experience',
+    fr: 'Monitoring Grafana / Kibana et tests automatisés pour repérer les incidents plus tôt',
+    en: 'Grafana / Kibana monitoring and automated tests to catch incidents earlier',
+    keys: ['monitoring', 'grafana', 'kibana', 'test', 'tests', 'incident', 'supervision', 'worldline'] },
+  { id: 'constance', theme: 'experience',
+    fr: '2024 · 4 mois en Allemagne (Constance) : réseau et tunnels IPinIP',
+    en: '2024 · 4 months in Germany (Konstanz): networking and IPinIP tunnels',
+    keys: ['allemagne', 'germany', 'constance', 'konstanz', 'etranger', 'abroad', 'international', 'reseau', 'network', 'infra', 'infrastructure', 'stage', 'internship', 'experience'] },
+  { id: 'aperam', theme: 'experience',
+    fr: '2024 · Stage IA chez Aperam : un CNN qui détecte la ferrite sur des coupes de métal',
+    en: '2024 · AI internship at Aperam: a CNN that spots ferrite in metal cross-sections',
+    keys: ['aperam', 'isbergues', 'stage', 'internship', 'vision', 'cnn', 'image', 'metal', 'ferrite', 'deep learning', 'ia', 'experience'] },
+  { id: 'etf', theme: 'experience',
+    fr: '2022 · ETF (groupe Vinci) : deux applis de chantier',
+    en: '2022 · ETF (Vinci group): two worksite apps',
+    keys: ['etf', 'vinci', 'stage', 'internship', 'chantier', 'worksite', 'experience', 'premier stage', 'first'] },
+  { id: 'lycee', theme: 'experience',
+    fr: '2021 · 970 ordinateurs mis à jour au lycée Gaspard Monge (Chambéry)',
+    en: '2021 · 970 computers upgraded at Gaspard Monge high school (Chambéry)',
+    keys: ['lycee', 'monge', 'chambery', 'stage', 'internship', 'windows', 'mdt', 'parc', 'support', 'experience', 'premier'] },
+  { id: 'nb-xp', theme: 'experience',
+    fr: 'Environ 4 ans d’expérience pro, alternance comprise',
+    en: 'About 4 years of professional experience, work-study included',
+    keys: ['combien d annees', 'combien d ans', 'annees d experience', 'ans d experience', 'how many years', 'years of experience', 'experimente', 'senior', 'junior', 'niveau'] },
+
+  // ---------- Compétences ----------
+  { id: 'front', theme: 'competences', weight: 1,
+    fr: 'Front : React, Next.js, Vue, Nuxt, TypeScript',
+    en: 'Front end: React, Next.js, Vue, Nuxt, TypeScript',
+    keys: ['competence', 'skill', 'stack', 'techno', 'technologie', 'langage', 'language', 'outil', 'tool', 'sait faire', 'can he', 'front', 'frontend', 'react', 'next', 'vue', 'nuxt', 'typescript', 'javascript', 'html', 'css', 'web', 'interface'] },
+  { id: 'back', theme: 'competences', weight: 1,
+    fr: 'Back : Node.js, NestJS, FastAPI, Django, Java, PHP',
+    en: 'Back end: Node.js, NestJS, FastAPI, Django, Java, PHP',
+    keys: ['competence', 'skill', 'stack', 'techno', 'technologie', 'langage', 'language', 'back', 'backend', 'serveur', 'server', 'api', 'node', 'nest', 'fastapi', 'django', 'java', 'php', 'python', 'full stack', 'fullstack'] },
+  { id: 'data', theme: 'competences', weight: 1,
+    fr: 'Data : SQL, BigQuery, Looker, dbt, Airflow',
+    en: 'Data: SQL, BigQuery, Looker, dbt, Airflow',
+    keys: ['competence', 'skill', 'stack', 'data', 'donnee', 'sql', 'bigquery', 'looker', 'dbt', 'airflow', 'etl', 'bi', 'base de donnee', 'database', 'postgres', 'mongo', 'analyse'] },
+  { id: 'devops', theme: 'competences',
+    fr: 'DevOps : Docker, Kubernetes, CI/CD, GCP, Vercel',
+    en: 'DevOps: Docker, Kubernetes, CI/CD, GCP, Vercel',
+    keys: ['competence', 'skill', 'stack', 'devops', 'docker', 'kubernetes', 'ci', 'cd', 'cloud', 'gcp', 'vercel', 'deploiement', 'deploy', 'git'] },
+  { id: 'mobile', theme: 'competences',
+    fr: 'Mobile : Kotlin, Android, Bluetooth',
+    en: 'Mobile: Kotlin, Android, Bluetooth',
+    keys: ['competence', 'skill', 'mobile', 'android', 'kotlin', 'smartphone', 'application mobile', 'ios', 'bluetooth'] },
+  { id: 'gestion', theme: 'competences',
+    fr: 'Gestion de projet : cadrage, planning, risques, suivi, documentation',
+    en: 'Project management: scoping, planning, risk, tracking, documentation',
+    keys: ['gestion de projet', 'chef de projet', 'project management', 'manager', 'pilotage', 'planning', 'cadrage', 'agile', 'scrum', 'organisation', 'organise', 'risque'] },
+  { id: 'game', theme: 'competences',
+    fr: 'Game design : Unity, core loop, UX',
+    en: 'Game design: Unity, core loop, UX',
+    keys: ['game', 'jeu', 'jeux', 'unity', 'game design', 'gamedesign', 'ux', 'ludique'] },
+
+  // ---------- IA ----------
+  { id: 'ia', theme: 'ia', weight: 1,
+    fr: 'IA : machine learning, deep learning, CNN, PyTorch, TensorFlow',
+    en: 'AI: machine learning, deep learning, CNN, PyTorch, TensorFlow',
+    keys: ['ia', 'ai', 'intelligence artificielle', 'artificial intelligence', 'machine learning', 'ml', 'deep learning', 'reseau de neurone', 'neural', 'pytorch', 'tensorflow', 'cnn', 'modele', 'model', 'competence', 'skill'] },
+  { id: 'llm', theme: 'ia',
+    fr: 'LLM et prompt engineering, intégrés dans de vraies applis',
+    en: 'LLMs and prompt engineering, built into real apps',
+    keys: ['llm', 'gpt', 'chatgpt', 'claude', 'prompt', 'ia generative', 'generative', 'genai', 'langage', 'agent', 'ia'] },
+  { id: 'n8n', theme: 'ia',
+    fr: 'Automates n8n / Make : e-mails générés et envoyés tout seuls, chaîne créative musicale',
+    en: 'n8n / Make automations: self-written, self-sent emails and a creative music pipeline',
+    keys: ['n8n', 'make', 'automatisation', 'automation', 'automate', 'workflow', 'agent', 'no code', 'nocode', 'zapier'] },
+  { id: 'maze', theme: 'ia',
+    fr: 'The Way of the Maze : un jeu où l’on piège une IA qu’il a entraînée lui-même (PyTorch)',
+    en: 'The Way of the Maze: a game where you trap an AI he trained himself (PyTorch)',
+    keys: ['projet', 'project', 'realisation', 'portfolio', 'maze', 'labyrinthe', 'jeu', 'game', 'reseau de neurone', 'entraine', 'trained', 'pytorch', 'side project', 'perso'] },
+
+  // ---------- Musique & projets créatifs ----------
+  { id: 'guitare', theme: 'musique', weight: 1,
+    fr: 'Guitariste depuis l’enfance, il compose presque tous les jours sous Ableton',
+    en: 'A guitarist since childhood, he composes almost every day in Ableton',
+    keys: ['musique', 'music', 'musicien', 'musician', 'guitare', 'guitar', 'instrument', 'joue de', 'play the', 'plays', 'compose', 'composition', 'ableton', 'mao', 'production', 'chante', 'sing'] },
+  { id: 'musique-site', theme: 'musique',
+    fr: 'La musique de son portfolio est composée en code, dans le navigateur',
+    en: 'The music on his portfolio is composed in code, right in the browser',
+    keys: ['musique du site', 'son du site', 'musique de ton site', 'music on', 'web audio', 'musique en code'] },
+  { id: 'shapes', theme: 'musique',
+    fr: 'The Master of the Shapes : jeu multijoueur où l’on sculpte un mot en 3D',
+    en: 'The Master of the Shapes: a multiplayer game where you sculpt a word in 3D',
+    keys: ['projet', 'project', 'realisation', 'portfolio', 'shapes', 'multijoueur', 'multiplayer', '3d', 'jeu', 'game', 'side project', 'perso'] },
+  { id: 'apps', theme: 'musique',
+    fr: 'Appli de budget hors-ligne et Kanban collaboratif sans serveur',
+    en: 'An offline budget app and a serverless collaborative Kanban',
+    keys: ['projet', 'project', 'realisation', 'portfolio', 'budget', 'kanban', 'appli', 'application', 'app', 'side project', 'perso', 'pwa'] },
+  { id: 'veilles', theme: 'musique',
+    fr: 'Veilles écrites par lui : Unreal Engine, IA et son, musique qui soigne',
+    en: 'Tech watches he wrote: Unreal Engine, AI and sound, music that heals',
+    keys: ['veille', 'tech watch', 'unreal', 'ecrit', 'article', 'blog', 'curiosite', 'se tenir au courant', 'keep up', 'sante', 'health'] },
+  { id: 'chatbot', theme: 'musique',
+    fr: 'Ce chatbot : fait main, il tourne entièrement dans votre navigateur',
+    en: 'This chatbot: hand-made, it runs entirely in your browser',
+    keys: ['chatbot', 'ce bot', 'ce site', 'this bot', 'comment tu marche', 'comment ca marche', 'how do you work', 'how does this work', 'qui t a fait', 'who made you', 'who built'] },
+];
+
+// Mots qui montrent que la question parle d'Aymeric (ou s'adresse à lui).
+export const aboutMe = [
+  'tu', 'toi', 'ton', 'ta', 'tes', 't', 'te', 'vous', 'votre', 'vos', 'aymeric', 'petit', 'il', 'lui', 'son', 'sa', 'ses',
+  'you', 'your', 'yours', 'yourself', 'he', 'him', 'his', 'candidat', 'candidate', 'profil', 'profile',
+];
+
+// Sujets clairement hors de propos : la question ne porte pas sur Aymeric.
+export const offTopic = [
+  'meteo', 'weather', 'capitale', 'capital', 'recette', 'recipe', 'blague', 'joke', 'poeme', 'poem', 'traduis', 'translate',
+  'president', 'calcule', 'calculate', 'combien font', 'equation', 'definition', 'definis', 'define', 'quelle heure', 'what time',
+  'bitcoin', 'bourse', 'stock', 'actualite', 'news', 'football', 'foot', 'match', 'film recommande', 'raconte une histoire', 'tell me a story',
+  'ecris moi', 'write me', 'redige', 'genere', 'generate', 'code moi', 'resous', 'solve', 'quel temps', 'fait il beau', 'histoire de france',
+];

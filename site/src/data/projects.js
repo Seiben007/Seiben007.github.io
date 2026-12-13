@@ -4,7 +4,6 @@
 export const categories = [
   { id: 'apps', key: 'cat.apps', color: 'var(--orange)' },
   { id: 'ia', key: 'cat.ia', color: 'var(--green)' },
-  { id: 'ml', key: 'cat.ml', color: 'var(--fg)' },
   { id: 'data', key: 'cat.data', color: 'var(--orange)' },
   { id: 'game', key: 'cat.game', color: 'var(--green)' },
 ];
@@ -17,23 +16,13 @@ export const projects = [
   { cat: 'apps', folder: 'apps/tableau-kanban', status: 'live', url: '/kanban/', host: 'GitHub Pages + P2P',
     fr: { title: 'Kanban collaboratif', desc: 'Tableaux colorés à plusieurs et en direct : emojis, étiquettes, checklists, glisser-déposer, confettis. Sans compte ni serveur.' },
     en: { title: 'Collaborative Kanban', desc: 'Colourful boards, together and live: emojis, labels, checklists, drag and drop, confetti. No account, no server.' } },
-  // Automatisation & IA
-  { cat: 'ia', folder: 'ia-automatisation/veille-auto', status: 'idea', host: 'GitHub Actions',
-    fr: { title: 'Veille automatique', desc: 'Chaque matin, un robot lit des flux d’actualité, les résume avec une IA et publie un digest.' },
-    en: { title: 'Automated news digest', desc: 'Every morning, a bot reads news feeds, summarizes them with AI and publishes a digest.' } },
-  { cat: 'ia', folder: 'ia-automatisation/chatbot-cv', status: 'idea', host: 'Streamlit Community Cloud',
-    fr: { title: 'Chatbot « Mon CV »', desc: 'Posez une question sur mon parcours, une IA répond à partir de mon CV.' },
-    en: { title: '“My resume” chatbot', desc: 'Ask about my background, an AI answers from my resume.' } },
-  // Machine learning
-  { cat: 'ml', folder: 'machine-learning/the-way-of-the-maze', status: 'live', url: '/maze/', host: 'GitHub Pages + GitHub Actions',
+  // IA, machine learning & automatisation
+  { cat: 'ia', folder: 'ia-automatisation/chatbot-cv', status: 'live', url: '/chatbot/', host: 'GitHub Pages (100 % navigateur)',
+    fr: { title: 'Aymeric ?', desc: 'Chatbot sur mon CV, ultra minimaliste : chaque réponse s’écrit à la craie sur le tableau et, question après question, dessine une carte mentale. Les questions sans réponse deviennent des questions d’entretien.' },
+    en: { title: 'Aymeric?', desc: 'An ultra-minimal chatbot about my resume: each answer is chalked onto the board and, question after question, draws a mind map. Unanswered questions become interview questions.' } },
+  { cat: 'ia', folder: 'machine-learning/the-way-of-the-maze', status: 'live', url: '/maze/', host: 'GitHub Pages + GitHub Actions',
     fr: { title: 'The Way of the Maze', desc: 'Jeu inversé : construis une forêt-labyrinthe pour piéger une IA. Réseau de neurones récurrent entraîné de zéro (PyTorch), exécuté dans le navigateur par un moteur maison.' },
     en: { title: 'The Way of the Maze', desc: 'A reverse game: build a forest maze to trap an AI. Recurrent neural network trained from scratch (PyTorch), run in the browser by a home-made engine.' } },
-  { cat: 'ml', folder: 'machine-learning/prix-immobilier', status: 'idea', host: 'Streamlit Community Cloud',
-    fr: { title: 'Estimateur immobilier', desc: 'Modèle de prédiction de prix entraîné sur les données publiques DVF.' },
-    en: { title: 'Property price estimator', desc: 'Price prediction model trained on French public DVF data.' } },
-  { cat: 'ml', folder: 'machine-learning/sentiment-avis', status: 'idea', host: 'Streamlit Community Cloud',
-    fr: { title: 'Analyse de sentiment', desc: 'Collez un avis client, le modèle dit s’il est positif, négatif ou neutre.' },
-    en: { title: 'Sentiment analysis', desc: 'Paste a customer review, the model tells if it is positive, negative or neutral.' } },
   // Data
   { cat: 'data', folder: 'data-analyse/dashboard-open-data', status: 'idea', host: 'Streamlit Community Cloud',
     fr: { title: 'Dashboard open data', desc: 'Tableau de bord interactif sur un jeu de données de data.gouv.fr.' },

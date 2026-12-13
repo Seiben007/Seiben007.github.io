@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Aymeric ?</title>
+  <meta name="description" content="Posez une question sur Aymeric Petit : les réponses s'écrivent à la craie et dessinent une carte mentale." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23161616' stroke-width='3'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Inter:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script>
+    // Même réglages que le portfolio (thème et langue partagés).
+    try {
+      if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark');
+      if (localStorage.getItem('lang') === 'en') document.documentElement.lang = 'en';
+    } catch { /* stockage indisponible : valeurs par défaut */ }
+  </script>
+</head>
+<body>
+  <a class="back" href="../" aria-label="Retour au portfolio" data-aria="back">←</a>
+  <div class="ctl">
+    <button id="lang" type="button" aria-label="Switch to English" data-aria="lang">EN</button>
+    <button id="theme" type="button" aria-label="Changer de thème" data-aria="theme">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg>
+    </button>
+  </div>
+
+  <main id="board">
+    <div id="world">
+      <svg id="links" aria-hidden="true"></svg>
+    </div>
+    <form id="ask" autocomplete="off">
+      <label for="q" class="sr" data-t="label">Votre question sur Aymeric</label>
+      <input id="q" name="q" type="text" maxlength="160" placeholder="Une question sur Aymeric ?" data-ph="placeholder" />
+      <button type="submit" class="sr" data-t="send">Envoyer</button>
+      <p id="msg" aria-live="polite"></p>
+      <p id="hint"></p>
+    </form>
+  </main>
+
+  <aside id="later" hidden>
+    <h2 data-t="later">À lui demander en entretien</h2>
+    <ol id="later-list"></ol>
+  </aside>
+
+  <p id="live" class="sr" aria-live="polite"></p>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <filter id="chalk" x="-5%" y="-10%" width="110%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="3" result="n" />
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G" result="d" />
+      <feTurbulence type="fractalNoise" baseFrequency="1.7" numOctaves="1" seed="9" result="g" />
+      <feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.6 1.45" result="grain" />
+      <feComposite in="d" in2="grain" operator="in" />
+    </filter>
+    <filter id="chalk-light" x="-5%" y="-10%" width="110%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="3" result="n" />
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G" result="d" />
+      <feTurbulence type="fractalNoise" baseFrequency="1.7" numOctaves="1" seed="9" result="g" />
+      <feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1 1.5" result="grain" />
+      <feComposite in="d" in2="grain" operator="in" />
+    </filter>
+  </svg>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

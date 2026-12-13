@@ -1,0 +1,98 @@
+/* Chatbot « Aymeric ? » : blanc ou noir, une question au centre, des notes à la craie. */
+:root {
+  --bg: #ffffff; --fg: #161616; --muted: #8b8b88; --line: color-mix(in srgb, var(--fg) 18%, transparent);
+  /* Couleurs de craie, sobres (une par thème) */
+  --c0: #262626; --c1: #a87400; --c2: #2b6aa3; --c3: #2d8650; --c4: #b9476f; --c5: #c95f17;
+  --panel: 300px; --chalk: url(#chalk-light); --nw: 700;
+  color-scheme: light;
+}
+.dark {
+  --bg: #0f0f0f; --fg: #f2f2ef; --muted: #8a8a86;
+  --chalk: url(#chalk); --nw: 400;
+  --c0: #f1efe8; --c1: #f2da86; --c2: #9ccbea; --c3: #a6dca9; --c4: #f2a7c3; --c5: #f6b382;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--fg); }
+body { font: 400 15px/1.4 Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+:focus-visible { outline: 2px solid var(--fg); outline-offset: 4px; border-radius: 4px; }
+
+/* Commandes : retour, langue, thème */
+.back, .ctl button {
+  position: fixed; z-index: 5; top: 18px; min-width: 40px; height: 40px; display: grid; place-items: center;
+  border: 0; background: none; color: var(--muted); font: 500 13px Inter, sans-serif; letter-spacing: .06em;
+  text-decoration: none; cursor: pointer; transition: color .2s;
+}
+.back { left: 14px; font-size: 18px; }
+.ctl button:first-child { right: 58px; }
+.ctl button:last-child { right: 14px; }
+.back:hover, .ctl button:hover { color: var(--fg); }
+
+/* Fondu en haut : les notes passent sous les commandes sans les gêner */
+body::before { content: ''; position: fixed; z-index: 4; top: 0; left: 0; right: 0; height: 76px; background: linear-gradient(var(--bg) 55%, transparent); pointer-events: none; }
+
+/* Tableau */
+#board { position: fixed; inset: 0; overflow: hidden; touch-action: none; cursor: default; }
+body.has-later #board { right: var(--panel); }
+#board.drag { cursor: grabbing; }
+#world { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transition: transform .7s cubic-bezier(.2, .7, .2, 1); }
+#board.drag #world { transition: none; }
+#links { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; }
+#links path { fill: none; stroke-width: 1.6; stroke-linecap: round; opacity: 0; filter: var(--chalk); animation: show .9s ease forwards; }
+
+/* Question au centre */
+#ask { position: absolute; left: 50%; top: 50%; z-index: 3; width: min(440px, 84vw); transform: translate(-50%, -50%); text-align: center; }
+#q {
+  width: 100%; padding: 12px 4px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0;
+  background: var(--bg); color: var(--fg); font: 400 18px Inter, sans-serif; text-align: center; outline: none;
+  transition: border-color .3s;
+}
+#q:focus { border-color: var(--fg); }
+#q::placeholder { color: var(--muted); }
+#msg { position: absolute; left: 0; right: 0; margin: 12px 0 0; min-height: 1.4em; color: var(--muted); font-size: 14px; transition: opacity .4s; }
+#msg.out { opacity: 0; }
+#hint { position: absolute; left: -40px; right: -40px; top: 100%; margin: 44px 0 0; display: flex; flex-wrap: wrap; gap: 4px 18px; justify-content: center; transition: opacity .4s; }
+#hint.out { opacity: 0; pointer-events: none; }
+#hint button { border: 0; background: none; padding: 6px 2px; color: var(--muted); font: 400 14px Inter, sans-serif; cursor: pointer; }
+#hint button:hover { color: var(--fg); }
+
+/* Notes à la craie */
+.note {
+  position: absolute; left: 0; top: 0; width: max-content; max-width: 270px; margin: 0;
+  font: var(--nw) 21px/1.22 Kalam, 'Segoe Print', cursive; color: var(--ink);
+  filter: var(--chalk); white-space: normal; pointer-events: none;
+}
+.note.k { font-size: 24px; font-weight: 700; }
+.note span { display: inline-block; opacity: 0; transform: translateY(3px); animation: write .5s ease forwards; }
+.note.again { animation: again .9s ease; }
+@keyframes write { to { opacity: 1; transform: none; } }
+@keyframes show { to { opacity: .5; } }
+@keyframes again { 0%, 100% { scale: 1; } 35% { scale: 1.12; } }
+
+/* Questions à poser en entretien */
+#later {
+  position: fixed; z-index: 4; top: 0; right: 0; bottom: 0; width: var(--panel); padding: 84px 28px 28px;
+  border-left: 1px solid var(--line); background: var(--bg); overflow-y: auto;
+}
+#later h2 { margin: 0 0 18px; color: var(--muted); font: 500 12px Inter, sans-serif; letter-spacing: .12em; text-transform: uppercase; }
+#later ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 12px; }
+#later li { padding-left: 4px; font-size: 15px; animation: show-li .6s ease both; }
+#later li::marker { color: var(--muted); font-size: 13px; }
+@keyframes show-li { from { opacity: 0; transform: translateY(4px); } }
+
+@media (max-width: 760px) {
+  :root { --panel: 0px; }
+  .note { max-width: 190px; font-size: 18px; }
+  .note.k { font-size: 20px; }
+  body.has-later #board { right: 0; bottom: 28vh; }
+  #later { top: auto; left: 0; width: auto; height: 28vh; padding: 18px 22px; border-left: 0; border-top: 1px solid var(--line); }
+  #hint { left: 0; right: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #world { transition: none; }
+  .note span, #links path, #later li { animation: none; opacity: 1; transform: none; }
+  #links path { opacity: .5; }
+  .note.again { animation: none; }
+}

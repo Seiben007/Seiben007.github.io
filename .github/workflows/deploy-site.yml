@@ -4,7 +4,7 @@ name: Déployer le site
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'projects/jeux-musique/the-master-of-the-shapes/**', 'projects/apps/budget-pwa/**', 'projects/apps/tableau-kanban/**', 'projects/machine-learning/the-way-of-the-maze/web/**', '.github/workflows/deploy-site.yml']
+    paths: ['site/**', 'projects/jeux-musique/the-master-of-the-shapes/**', 'projects/apps/budget-pwa/**', 'projects/apps/tableau-kanban/**', 'projects/machine-learning/the-way-of-the-maze/web/**', 'projects/ia-automatisation/chatbot-cv/web/**', '.github/workflows/deploy-site.yml']
   workflow_dispatch:
 
 permissions:
@@ -63,6 +63,9 @@ jobs:
         run: npm ci && npm run build && cp -r dist ../../../../site/dist/maze
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}/maze/
+      # Le chatbot « Aymeric ? » est un site statique sans compilation : simple copie.
+      - name: Ajouter le chatbot CV
+        run: cp -r projects/ia-automatisation/chatbot-cv/web site/dist/chatbot
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site/dist

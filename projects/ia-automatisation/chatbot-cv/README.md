@@ -1,20 +1,25 @@
-# Chatbot « Mon CV »
+# Aymeric ? — chatbot sur mon CV
 
-> Statut : 💡 idée — pas encore commencé
+> Statut : ✅ en ligne sur https://seiben007.github.io/chatbot/
 
-## Le projet
-Le visiteur pose une question sur ton parcours, une IA répond uniquement à partir de ton CV.
+## Le principe
+Une seule question au centre d'une page blanche (ou noire). Chaque réponse s'écrit
+à la craie à un endroit libre du tableau, reliée aux notes du même thème : de
+question en question, une carte mentale se dessine. Une petite note de musique
+accompagne chaque info.
 
-## Ce que ça démontre
-IA générative, RAG (recherche dans un document), conception de prompts, interface de chat.
+- Question hors sujet → un simple message : je ne réponds qu'aux questions sur Aymeric.
+- Question sur moi sans réponse connue → elle rejoint la liste « À lui demander en entretien ».
 
-## Stack prévue
-Python, Streamlit, API IA gratuite (Gemini ou Groq)
+## Comment ça marche
+Tout tourne dans le navigateur, sans serveur, sans IA payante et sans clé d'API :
+
+- `web/knowledge.js` : la base de connaissances (courtes notes FR / EN + mots-clés).
+- `web/engine.js` : le moteur qui classe la question (réponse, inconnue, hors sujet, salutation).
+- `web/app.js` : le tableau (placement libre, liens, zoom, son, langue, thème).
+
+Pour enrichir le chatbot, il suffit d'ajouter des entrées dans `knowledge.js`.
 
 ## Hébergement (0 €)
-Streamlit Community Cloud (gratuit). Clé d’API stockée dans les « secrets » Streamlit, jamais dans le code.
-
-## Étapes
-- [ ] Créer la première version minimale
-- [ ] La mettre en ligne
-- [ ] Mettre `status: 'live'` et `url` dans `site/src/data/projects.js`
+GitHub Pages : le dossier `web/` est copié tel quel dans `/chatbot/` par le workflow
+« Déployer le site ».

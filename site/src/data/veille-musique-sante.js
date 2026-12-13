@@ -11,7 +11,7 @@ export default {
     fr: 'Ce que la musique fait vraiment au corps, et où en est la recherche sur ses usages à l’hôpital : chirurgie, prématurés, Parkinson, AVC, démences, dépression, cancer… Ce qui est prouvé, ce qui est prometteur et ce qui reste à démontrer.',
     en: 'What music really does to the body, and where research stands on its use in hospitals: surgery, preterm babies, Parkinson’s, stroke, dementia, depression, cancer… What is proven, what is promising and what is still unproven.',
   },
-  cover: { svg: 'heartbeat' },
+  cover: { src: IMG + 'ecoute-casque.webp', w: 960, h: 641, pos: 'center 38%', alt: { fr: 'Une femme écoute de la musique au casque', en: 'A woman listens to music on headphones' }, credit: { by: 'Vu Hoang', lic: 'CC BY 2.0', url: 'https://commons.wikimedia.org/wiki/File:Woman_listening_music_on_her_smartphone_(50810304846).jpg' } },
   tags: ['Santé', 'Neurosciences', 'Musicothérapie', 'Son'],
   body: [
     { t: 'svg', name: 'heartbeat', alt: { fr: 'Un tracé de battements de cœur qui se transforme en onde musicale', en: 'A heartbeat trace turning into a musical wave' } },
@@ -23,7 +23,6 @@ export default {
 
     { t: 'h2', fr: 'Deux façons de soigner avec la musique', en: 'Two ways to care with music' },
     { t: 'p', fr: 'Les chercheurs distinguent deux familles d’interventions, et la différence compte beaucoup quand on lit les résultats.', en: 'Researchers distinguish two families of interventions, and the difference matters a lot when reading results.' },
-    { t: 'fig', pos: 'right', src: IMG + 'ecoute-casque.webp', alt: { fr: 'Une femme écoute de la musique au casque', en: 'A woman listens to music on headphones' }, credit: { by: 'Vu Hoang', lic: 'CC BY 2.0', url: 'https://commons.wikimedia.org/wiki/File:Woman_listening_music_on_her_smartphone_(50810304846).jpg' } },
     { t: 'svg', name: 'approaches', alt: { fr: 'Comparaison : musicothérapie et musique-médicament', en: 'Comparison: music therapy and music medicine' } },
     { t: 'ul', items: [
       { fr: '**La musicothérapie** : un professionnel formé construit une relation avec le patient autour de la musique, avec des objectifs de soin précis. Elle peut être **active** (jouer d’un instrument, chanter, improviser) ou **réceptive** (écouter et en parler).', en: '**Music therapy**: a trained professional builds a relationship with the patient through music, with precise care goals. It can be **active** (playing an instrument, singing, improvising) or **receptive** (listening and talking about it).' },
