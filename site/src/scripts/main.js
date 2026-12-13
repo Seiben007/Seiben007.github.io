@@ -32,6 +32,10 @@ export function applyLang(lang) {
     const v = d[el.dataset.i18nAria];
     if (v != null) el.setAttribute('aria-label', v);
   });
+  document.querySelectorAll('img[data-alt-en]').forEach((el) => {
+    if (el.dataset.altFr == null) el.dataset.altFr = el.alt;
+    el.alt = lang === 'en' ? el.dataset.altEn : el.dataset.altFr;
+  });
   const btn = document.getElementById('lang-toggle');
   if (btn) {
     btn.textContent = lang === 'en' ? 'FR' : 'EN';
@@ -233,7 +237,22 @@ export function initProgress() {
   update();
 }
 
+/* ---------- Sommaire des veilles : surligne la section lue ---------- */
+export function initVeilleToc() {
+  const links = [...document.querySelectorAll('.toc a[href^="#"]')];
+  if (!links.length || !('IntersectionObserver' in window)) return;
+  const byId = new Map(links.map((a) => [decodeURIComponent(a.hash.slice(1)), a]));
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      links.forEach((a) => a.classList.remove('on'));
+      byId.get(e.target.id)?.classList.add('on');
+    });
+  }, { rootMargin: '0px 0px -70% 0px' });
+  byId.forEach((_, id) => { const h = document.getElementById(id); if (h) io.observe(h); });
+}
+
 export function initAll() {
   initTheme(); initLang(); initReveal(); initCursor(); initMagnetic();
-  initTilt(); initCounters(); initScrollWords(); initSteps(); initPlayground3D(); initMusicSection(); initProgress();
+  initTilt(); initCounters(); initScrollWords(); initSteps(); initPlayground3D(); initMusicSection(); initProgress(); initVeilleToc();
 }

@@ -1,0 +1,133 @@
+---
+// Illustrations dessinées pour les veilles (SVG, couleurs du thème, clair/sombre).
+// Usage : <VeilleArt name="wave" alt={{ fr, en }} />
+const { name, alt = { fr: '', en: '' }, compact = false } = Astro.props;
+
+// Onde : barres d'amplitude pseudo-aléatoires mais stables (pas de Math.random).
+const bars = Array.from({ length: 64 }, (_, i) => {
+  const x = i / 63;
+  const env = Math.sin(Math.PI * x) ** 0.8;
+  const h = 0.18 + env * (0.55 + 0.45 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * 0.43)));
+  return { x: 40 + i * 14.4, h: h * 150 };
+});
+const nodes = [[0, 3], [1, 4], [2, 3]];
+---
+<figure class={`art art-${name}${compact ? ' compact' : ''}`}>
+  {name === 'wave' && (
+    <svg viewBox="0 0 1000 360" aria-hidden="true">
+      <rect class="bgc" x="0" y="0" width="1000" height="360" rx="28" />
+      {bars.map((b, i) => <rect class={i % 9 === 4 ? 'o' : i % 5 === 0 ? 'gr' : 'fgf'} x={b.x} y={180 - b.h / 2} width="8" height={b.h} rx="4" />)}
+      <path class="line-o" d="M40 300 C 200 260, 300 330, 500 300 S 800 270, 960 300" />
+      <circle class="o" cx="500" cy="300" r="9" />
+    </svg>
+  )}
+
+  {name === 'pipeline' && (
+    <svg viewBox="0 0 1000 300" aria-hidden="true">
+      <rect class="bgc" width="1000" height="300" rx="28" />
+      {[['Texte', 'Text', 70], ['Audio', 'Audio', 130], ['Vidéo', 'Video', 190]].map(([fr, en, y]) => (
+        <g>
+          <rect class="card-s" x="50" y={y - 24} width="190" height="48" rx="24" />
+          <text class="t" x="145" y={y + 6} text-anchor="middle"><tspan class="l-fr">{fr}</tspan><tspan class="l-en">{en}</tspan></text>
+          <path class="link" d={`M240 ${y} C 320 ${y}, 330 130, 400 130`} />
+        </g>
+      ))}
+      <rect class="o" x="400" y="60" width="220" height="140" rx="28" />
+      {nodes.map(([c, n]) => Array.from({ length: n }, (_, k) => <circle class="dk" cx={450 + c * 60} cy={130 + (k - (n - 1) / 2) * 30} r="9" />))}
+      <text class="t" x="510" y="235" text-anchor="middle"><tspan class="l-fr">Modèle d’IA</tspan><tspan class="l-en">AI model</tspan></text>
+      <path class="link" d="M620 130 L 700 130" />
+      {Array.from({ length: 18 }, (_, i) => <rect class="gr" x={712 + i * 13} y={130 - (12 + 38 * Math.abs(Math.sin(i * 0.9))) } width="7" height={2 * (12 + 38 * Math.abs(Math.sin(i * 0.9)))} rx="3.5" />)}
+      <text class="t" x="830" y="235" text-anchor="middle"><tspan class="l-fr">Son généré</tspan><tspan class="l-en">Generated sound</tspan></text>
+    </svg>
+  )}
+
+  {name === 'models' && (
+    <svg viewBox="0 0 1000 250" aria-hidden="true">
+      {[['GPT · T5', 'Texte → son', 'Text → sound', 'o'], ['GAN', 'Réalisme', 'Realism', 'gr'], ['WaveNet', 'Fluidité', 'Smoothness', 'fgf'], ['Diffusion', 'Précision', 'Precision', 'o'], ['Transformers', 'Morceaux entiers', 'Whole songs', 'gr']].map(([n, fr, en, c], i) => (
+        <g>
+          <rect class="bgc" x={i * 200 + 6} y="10" width="188" height="230" rx="24" />
+          <circle class={c} cx={i * 200 + 100} cy="90" r="42" />
+          <text class="t big" x={i * 200 + 100} y="170" text-anchor="middle">{n}</text>
+          <text class="t mut" x={i * 200 + 100} y="202" text-anchor="middle"><tspan class="l-fr">{fr}</tspan><tspan class="l-en">{en}</tspan></text>
+        </g>
+      ))}
+    </svg>
+  )}
+
+  {name === 'players' && (
+    <svg viewBox="0 0 1000 320" aria-hidden="true">
+      <rect class="bgc" width="1000" height="320" rx="28" />
+      <text class="t mut caps" x="250" y="50" text-anchor="middle"><tspan class="l-fr">Leaders</tspan><tspan class="l-en">Leaders</tspan></text>
+      <text class="t mut caps" x="750" y="50" text-anchor="middle"><tspan class="l-fr">Startups</tspan><tspan class="l-en">Startups</tspan></text>
+      <line class="sep" x1="500" y1="40" x2="500" y2="290" />
+      {[['Google', 'WaveNet', 110, 'o'], ['OpenAI', 'Jukebox', 250, 'o'], ['Adobe', 'Audio + IA', 390, 'o'], ['Amper', 'Bandes-son', 610, 'gr'], ['AIVA', 'Composition', 750, 'gr'], ['HarmonAI', 'Open source', 890, 'gr']].map(([n, s, x, c], i) => (
+        <g>
+          <circle class={c} cx={x} cy={i % 2 ? 190 : 150} r="54" />
+          <text class="t big on" x={x} y={(i % 2 ? 190 : 150) + 7} text-anchor="middle">{n}</text>
+          <text class="t mut" x={x} y={(i % 2 ? 190 : 150) + 90} text-anchor="middle">{s}</text>
+        </g>
+      ))}
+    </svg>
+  )}
+
+  {name === 'balance' && (
+    <svg viewBox="0 0 1000 300" aria-hidden="true">
+      <rect class="bgc" width="1000" height="300" rx="28" />
+      <path class="line-f" d="M500 60 L500 250 M420 250 L580 250" />
+      <path class="line-f" d="M230 90 L770 120" />
+      <circle class="fgf" cx="500" cy="104" r="10" />
+      <path class="line-f thin" d="M230 90 L170 170 M230 90 L290 170 M770 120 L710 200 M770 120 L830 200" />
+      <path class="gr" d="M150 170 h160 a80 40 0 0 1 -160 0z" />
+      <path class="o" d="M690 200 h160 a80 40 0 0 1 -160 0z" />
+      <text class="t big" x="230" y="250" text-anchor="middle"><tspan class="l-fr">Avantages</tspan><tspan class="l-en">Strengths</tspan></text>
+      <text class="t big" x="770" y="275" text-anchor="middle"><tspan class="l-fr">Limites</tspan><tspan class="l-en">Limits</tspan></text>
+      <text class="t mut" x="230" y="60" text-anchor="middle"><tspan class="l-fr">Coût · Personnalisation · Accès</tspan><tspan class="l-en">Cost · Customisation · Access</tspan></text>
+      <text class="t mut" x="770" y="90" text-anchor="middle"><tspan class="l-fr">Qualité · Calcul · Droits</tspan><tspan class="l-en">Quality · Compute · Rights</tspan></text>
+    </svg>
+  )}
+
+  {name === 'law' && (
+    <svg viewBox="0 0 1000 300" aria-hidden="true">
+      <rect class="bgc" width="1000" height="300" rx="28" />
+      <circle class="ring-f" cx="500" cy="150" r="130" />
+      <circle class="ring-o" cx="500" cy="150" r="88" />
+      <circle class="gr" cx="500" cy="150" r="46" />
+      <text class="t on" x="500" y="157" text-anchor="middle">France</text>
+      <text class="t mut caps" x="500" y="92" text-anchor="middle"><tspan class="l-fr">Europe</tspan><tspan class="l-en">Europe</tspan></text>
+      <text class="t mut caps" x="500" y="52" text-anchor="middle">International</text>
+      <text class="t" x="90" y="120"><tspan class="l-fr">AI Act</tspan><tspan class="l-en">AI Act</tspan></text>
+      <text class="t mut" x="90" y="150"><tspan class="l-fr">Directive droit d’auteur 2019</tspan><tspan class="l-en">2019 Copyright Directive</tspan></text>
+      <text class="t" x="680" y="120">CPI · CNIL</text>
+      <text class="t mut" x="680" y="150"><tspan class="l-fr">OMPI · UNESCO 2021</tspan><tspan class="l-en">WIPO · UNESCO 2021</tspan></text>
+      <path class="link" d="M300 130 L360 145 M670 130 L630 145" />
+    </svg>
+  )}
+  {alt.fr && <figcaption><span class="l-fr">{alt.fr}</span><span class="l-en" lang="en">{alt.en}</span></figcaption>}
+</figure>
+
+<style>
+  .art { margin: 32px 0; }
+  .art svg { display: block; width: 100%; height: auto; }
+  figcaption { margin-top: 10px; font-size: 14px; color: var(--muted); text-align: center; }
+  .compact { margin: 0; }
+  .compact figcaption { display: none; }
+  .bgc { fill: var(--card); }
+  .card-s { fill: var(--bg); }
+  .o { fill: var(--orange); }
+  .gr { fill: var(--green); }
+  .fgf, .dk { fill: var(--fg); }
+  .art-pipeline .dk { fill: #111; }
+  .line-o { fill: none; stroke: var(--orange); stroke-width: 4; stroke-linecap: round; }
+  .line-f { fill: none; stroke: var(--fg); stroke-width: 8; stroke-linecap: round; }
+  .line-f.thin { stroke-width: 3; }
+  .link { fill: none; stroke: var(--muted); stroke-width: 3; stroke-dasharray: 6 8; stroke-linecap: round; }
+  .sep { stroke: var(--muted); stroke-width: 2; opacity: .3; }
+  .ring-f { fill: none; stroke: var(--fg); stroke-width: 3; opacity: .25; }
+  .ring-o { fill: color-mix(in srgb, var(--orange) 18%, transparent); stroke: var(--orange); stroke-width: 3; }
+  .t { fill: var(--fg); font: 600 22px var(--font-display); }
+  .t.big { font-size: 26px; font-weight: 700; }
+  .t.mut { fill: var(--muted); font: 500 18px var(--font-body); }
+  .t.caps { font: 700 16px var(--font-display); letter-spacing: .1em; text-transform: uppercase; }
+  .t.on, .dk-t { fill: #111; }
+  .art-players .t.big.on { font-size: 20px; }
+</style>

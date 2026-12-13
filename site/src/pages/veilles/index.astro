@@ -1,0 +1,69 @@
+---
+import Base from '../../layouts/Base.astro';
+import L from '../../components/L.astro';
+import VeilleArt from '../../components/VeilleArt.astro';
+import { t } from '../../i18n/dict.js';
+import { veilles } from '../../data/veilles.js';
+import { fmtDate, readingMinutes } from '../../data/veille-utils.js';
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const list = [...veilles].sort((a, b) => b.date.localeCompare(a.date));
+---
+<Base title="Veilles technologiques" page="veilles" description="Veilles technologiques d’Aymeric Petit : IA générative appliquée au son, Unreal Engine…">
+  <section class="wrap">
+    <h1 class="g page-title" data-i18n="veilles.title">{t('veilles.title')}</h1>
+    <p class="lead" data-i18n="veilles.lead">{t('veilles.lead')}</p>
+  </section>
+
+  <section class="wrap list">
+    {list.map((v, i) => (
+      <a class={`vcard reveal ${i % 2 ? 'flip' : ''}`} href={`${base}veilles/${v.slug}/`} style={`--c:${v.color}`}>
+        <div class="vmedia">
+          {v.cover.src
+            ? <img src={base + v.cover.src} alt="" loading={i ? 'lazy' : 'eager'} width="1652" height="668" />
+            : <VeilleArt name={v.cover.svg} compact />}
+        </div>
+        <div class="vbody">
+          <p class="meta g">
+            <time datetime={v.date}><span class="l-fr">{fmtDate(v.date, 'fr')}</span><span class="l-en" lang="en">{fmtDate(v.date, 'en')}</span></time>
+            <span aria-hidden="true">·</span>
+            <span>{readingMinutes(v)} <span data-i18n="veilles.min">{t('veilles.min')}</span></span>
+          </p>
+          <h2 class="g"><L t={v.title} /></h2>
+          <p class="sum"><L t={v.summary} /></p>
+          <p class="ctx"><L t={v.context} /></p>
+          <div class="tags">{v.tags.map((tg) => <span class="tag">{tg}</span>)}</div>
+          <span class="go g"><span data-i18n="veilles.read">{t('veilles.read')}</span> <span aria-hidden="true">→</span></span>
+        </div>
+      </a>
+    ))}
+  </section>
+</Base>
+
+<style>
+  .list { display: grid; gap: 24px; padding-top: 64px; }
+  .vcard { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); border-radius: 32px; overflow: hidden; background: var(--card); transition: transform .35s cubic-bezier(.2,.7,.2,1); }
+  .vcard:hover { transform: translateY(-4px); }
+  .vcard.flip .vmedia { order: 2; }
+  .vmedia { position: relative; min-height: 320px; background: var(--bg); overflow: hidden; display: grid; place-items: center; }
+  .vmedia img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .6s cubic-bezier(.2,.7,.2,1); }
+  .vcard:hover .vmedia img { transform: scale(1.04); }
+  .vmedia :global(.art) { width: 100%; padding: 24px; }
+  .vbody { padding: 40px; display: flex; flex-direction: column; gap: 14px; }
+  .meta { margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .meta::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+  h2 { margin: 0; font-size: clamp(32px, 4vw, 48px); letter-spacing: -0.04em; line-height: 1.02; }
+  .sum { margin: 0; font-size: 17px; line-height: 1.6; }
+  .ctx { margin: 0; font-size: 14px; color: var(--muted); font-weight: 500; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag { font: 600 12px ui-monospace, SFMono-Regular, Menlo, monospace; padding: 6px 10px; border-radius: 999px; background: var(--bg); }
+  .go { margin-top: auto; padding-top: 8px; font-weight: 700; font-size: 17px; }
+  .go span:last-child { display: inline-block; transition: transform .3s; }
+  .vcard:hover .go span:last-child { transform: translateX(6px); color: var(--orange); }
+  @media (max-width: 860px) {
+    .vcard { grid-template-columns: minmax(0, 1fr); }
+    .vcard.flip .vmedia { order: 0; }
+    .vmedia { min-height: 220px; }
+    .vbody { padding: 28px 24px; }
+  }
+</style>

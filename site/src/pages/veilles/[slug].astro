@@ -1,0 +1,182 @@
+---
+import Base from '../../layouts/Base.astro';
+import L from '../../components/L.astro';
+import VeilleArt from '../../components/VeilleArt.astro';
+import { t } from '../../i18n/dict.js';
+import { veilles } from '../../data/veilles.js';
+import { md, fmtDate, anchor, readingMinutes } from '../../data/veille-utils.js';
+
+export function getStaticPaths() {
+  return veilles.map((v) => ({ params: { slug: v.slug }, props: { v } }));
+}
+const { v } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const toc = v.body.filter((b) => b.t === 'h2').map((b) => ({ id: anchor(b.fr), fr: b.fr, en: b.en }));
+const hasSources = v.body.some((b) => b.t === 'sources');
+const host = (u) => new URL(u).hostname.replace(/^www\./, '');
+---
+<Base title={v.title.fr} page="veilles" description={v.summary.fr}>
+  <article class="veille" style={`--c:${v.color}`}>
+    <header class="wrap vhead">
+      <a class="back" href={base + 'veilles/'}><span aria-hidden="true">←</span> <span data-i18n="veilles.back">{t('veilles.back')}</span></a>
+      <p class="kick"><span data-i18n="veilles.kick">{t('veilles.kick')}</span> · <time datetime={v.date}><span class="l-fr">{fmtDate(v.date, 'fr')}</span><span class="l-en" lang="en">{fmtDate(v.date, 'en')}</span></time></p>
+      <h1 class="g"><L t={v.title} /></h1>
+      <p class="lead"><L t={v.summary} /></p>
+      <p class="ctx"><span class="cdot" aria-hidden="true"></span><L t={v.context} /> · {readingMinutes(v)} <span data-i18n="veilles.min">{t('veilles.min')}</span></p>
+    </header>
+
+    {v.cover.src && (
+      <div class="wrap"><img class="hero" src={base + v.cover.src} alt="" width="1652" height="668" /></div>
+    )}
+
+    <div class="wrap layout">
+      <aside class="toc" aria-label="Sommaire">
+        <p class="toc-t g" data-i18n="veilles.toc">{t('veilles.toc')}</p>
+        <ol>
+          {toc.map((h) => <li><a href={`#${h.id}`}><L t={h} /></a></li>)}
+          {hasSources && <li><a href="#sources" data-i18n="veilles.sources">{t('veilles.sources')}</a></li>}
+        </ol>
+      </aside>
+
+      <div class="prose">
+        {v.body.map((b) => {
+          if (b.t === 'h2') return <h2 class="g" id={anchor(b.fr)}><L t={b} /></h2>;
+          if (b.t === 'h3') return <h3 class="g"><L t={b} /></h3>;
+          if (b.t === 'p') return <p><span class="l-fr" set:html={md(b.fr)} /><span class="l-en" lang="en" set:html={md(b.en)} /></p>;
+          if (b.t === 'quote') return <blockquote class="g"><L t={b} /></blockquote>;
+          if (b.t === 'ul') return <ul>{b.items.map((i) => <li><span class="l-fr" set:html={md(i.fr)} /><span class="l-en" lang="en" set:html={md(i.en)} /></li>)}</ul>;
+          if (b.t === 'svg') return <VeilleArt name={b.name} alt={b.alt} />;
+          if (b.t === 'fig') return (
+            <figure class={`fig ${b.pos}${b.logo ? ' logo' : ''}`}>
+              <img src={base + b.src} alt={b.alt.fr} data-alt-en={b.alt.en} loading="lazy" />
+              {!b.logo && <figcaption><L t={b.alt} /></figcaption>}
+            </figure>
+          );
+          if (b.t === 'gallery') return (
+            <div class="gallery">{b.items.map((g) => <figure class="fig"><img src={base + g.src} alt={g.alt.fr} data-alt-en={g.alt.en} loading="lazy" /></figure>)}</div>
+          );
+          if (b.t === 'chips') return <ul class="chips">{b.items.map((c) => <li>{c}</li>)}</ul>;
+          if (b.t === 'timeline') return (
+            <ol class="tl">{b.items.map((i) => <li><span class="g y">{i.y}</span><span><L t={i} /></span></li>)}</ol>
+          );
+          if (b.t === 'ethics') return (
+            <div class="ethics">{b.items.map((e) => (
+              <section class="eth">
+                <h3 class="g"><L t={e.title} /></h3>
+                <p><b data-i18n="veilles.issue">{t('veilles.issue')}</b> <L t={e.issue} /></p>
+                <p><b data-i18n="veilles.answer">{t('veilles.answer')}</b> <L t={e.answer} /></p>
+              </section>
+            ))}</div>
+          );
+          if (b.t === 'cases') return (
+            <div class="cases">{b.items.map((c) => (
+              <section class="case">
+                <h3 class="g"><L t={c.title} /></h3>
+                <dl>{c.rows.map((r) => <div><dt><L t={r.k} /></dt><dd><L t={r} /></dd></div>)}</dl>
+              </section>
+            ))}</div>
+          );
+          if (b.t === 'sources') return (
+            <section class="sources" id="sources">
+              <h2 class="g" data-i18n="veilles.sources">{t('veilles.sources')}</h2>
+              {b.groups.map((g) => (
+                <div class="sgroup">
+                  <h3 class="g"><L t={g.title} /></h3>
+                  <ul>{g.links.map((u) => <li><a href={u} target="_blank" rel="noopener noreferrer"><span class="host">{host(u)}</span><span class="url">{u.replace(/^https?:\/\/(www\.)?/, '')}</span></a></li>)}</ul>
+                </div>
+              ))}
+            </section>
+          );
+          return null;
+        })}
+      </div>
+    </div>
+
+    <div class="wrap">
+      <a class="btn btn-outline endback" href={base + 'veilles/'} data-i18n="veilles.back">{t('veilles.back')}</a>
+    </div>
+  </article>
+</Base>
+
+<style>
+  .vhead { padding-top: 32px; max-width: 1000px; margin-inline: auto; }
+  .back { display: inline-flex; gap: 8px; font-weight: 600; color: var(--muted); margin-bottom: 32px; }
+  .back:hover { color: var(--fg); }
+  h1 { margin: 0; font-size: clamp(48px, 8vw, 96px); line-height: .98; letter-spacing: -0.05em; }
+  .vhead .lead { margin-top: 20px; max-width: 760px; }
+  .ctx { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 20px 0 0; font-size: 14px; font-weight: 600; color: var(--muted); }
+  .cdot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+  .hero { display: block; width: 100%; height: auto; max-height: 520px; object-fit: cover; border-radius: 32px; margin-top: 48px; }
+
+  .layout { display: grid; grid-template-columns: 240px minmax(0, 760px); gap: 64px; justify-content: center; padding-top: 56px; }
+  .toc { position: sticky; top: 24px; align-self: start; max-height: calc(100vh - 48px); overflow: auto; }
+  .toc-t { margin: 0 0 12px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; border-left: 2px solid var(--card); }
+  .toc a { display: block; padding: 6px 0 6px 14px; margin-left: -2px; border-left: 2px solid transparent; font-size: 14px; line-height: 1.35; color: var(--muted); transition: color .2s, border-color .2s; }
+  .toc a:hover, .toc a.on { color: var(--fg); border-left-color: var(--c); }
+
+  .prose { font-size: 18px; line-height: 1.7; min-width: 0; }
+  .prose::after { content: ''; display: table; clear: both; }
+  .prose h2 { clear: both; margin: 72px 0 20px; font-size: clamp(32px, 4vw, 44px); line-height: 1.05; letter-spacing: -0.04em; scroll-margin-top: 24px; }
+  .prose h2::before { content: ''; display: block; width: 48px; height: 6px; border-radius: 3px; background: var(--c); margin-bottom: 20px; }
+  .prose > h2:first-child, .prose > :first-child + h2 { margin-top: 32px; }
+  .prose h3 { clear: both; margin: 40px 0 12px; font-size: 24px; letter-spacing: -0.02em; line-height: 1.2; }
+  .prose p { margin: 0 0 18px; }
+  .prose ul { margin: 0 0 18px; padding-left: 22px; display: grid; gap: 10px; }
+  .prose ul li::marker { color: var(--c); }
+  .prose :global(strong) { font-weight: 600; }
+  blockquote { margin: 32px 0; padding: 28px 32px; border-radius: 24px; background: var(--ink); color: var(--ink-fg); font-size: clamp(20px, 2.4vw, 26px); line-height: 1.35; font-weight: 600; letter-spacing: -0.02em; }
+
+  .fig { margin: 8px 0 24px; }
+  .fig img { display: block; width: 100%; height: auto; border-radius: 20px; }
+  .fig figcaption { margin-top: 8px; font-size: 13px; line-height: 1.4; color: var(--muted); }
+  .fig.right { float: right; width: 46%; margin-left: 28px; }
+  .fig.left { float: left; width: 46%; margin-right: 28px; }
+  .fig.wide { clear: both; margin: 32px 0; }
+  .fig.logo { width: 150px; }
+  .fig.logo img { background: #fff; padding: 14px; border-radius: 20px; }
+  .gallery { clear: both; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 24px 0 8px; }
+  .gallery .fig { margin: 0; }
+  .gallery img { aspect-ratio: 16 / 10; object-fit: cover; }
+
+  .chips { list-style: none; padding: 0 !important; display: flex !important; flex-wrap: wrap; gap: 8px !important; }
+  .chips li { padding: 8px 14px; border-radius: 999px; background: var(--card); font-size: 15px; font-weight: 500; }
+
+  .tl { clear: both; list-style: none; padding: 0; margin: 24px 0 32px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .tl li { background: var(--card); border-radius: 20px; padding: 18px 20px; display: grid; gap: 6px; font-size: 15px; line-height: 1.45; }
+  .tl .y { font-size: 28px; font-weight: 700; letter-spacing: -0.03em; color: var(--orange); }
+
+  .ethics, .cases { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 24px 0; }
+  .eth, .case { background: var(--card); border-radius: 24px; padding: 24px; font-size: 16px; line-height: 1.55; }
+  .eth h3, .case h3 { margin: 0 0 12px; font-size: 20px; }
+  .eth p { margin: 0 0 10px; }
+  .eth b { display: block; font: 700 12px var(--font-display); text-transform: uppercase; letter-spacing: .08em; color: var(--c); }
+  .eth p:last-child b { color: var(--orange); }
+  .case dl { margin: 0; display: grid; gap: 12px; }
+  .case dt { font: 700 12px var(--font-display); text-transform: uppercase; letter-spacing: .08em; color: var(--c); }
+  .case dd { margin: 2px 0 0; }
+
+  .sources { clear: both; }
+  .sgroup h3 { margin: 28px 0 8px; font-size: 18px; }
+  .sgroup ul { list-style: none; padding: 0; gap: 6px; }
+  .sgroup a { display: flex; flex-direction: column; padding: 10px 14px; border-radius: 14px; background: var(--card); font-size: 14px; line-height: 1.35; transition: transform .2s; }
+  .sgroup a:hover { transform: translateX(4px); }
+  .host { font-weight: 600; }
+  .url { color: var(--muted); overflow-wrap: anywhere; font-size: 13px; }
+  .endback { margin-top: 64px; }
+
+  @media (max-width: 1020px) {
+    .layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .toc { position: static; max-height: none; background: var(--card); border-radius: 24px; padding: 20px 24px; }
+    .toc ol { border: 0; }
+    .toc a { padding-left: 0; border: 0; }
+  }
+  @media (max-width: 620px) {
+    .prose { font-size: 17px; }
+    .fig.right, .fig.left { float: none; width: 100%; margin: 8px 0 24px; }
+    .fig.logo { width: 120px; }
+    .gallery, .tl, .ethics, .cases { grid-template-columns: minmax(0, 1fr); }
+    .hero { border-radius: 20px; margin-top: 32px; }
+    blockquote { padding: 22px; }
+  }
+</style>

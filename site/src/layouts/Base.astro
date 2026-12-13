@@ -49,6 +49,7 @@ const fullTitle = title ? `${title} · ${NAME}` : `${NAME} — Portfolio`;
       <nav class="nav" aria-label="Navigation principale">
         <a href={link('a-propos/')} aria-current={page === 'about' ? 'page' : undefined} data-i18n="nav.about">{t('nav.about')}</a>
         <a href={link('projets/')} aria-current={page === 'projects' ? 'page' : undefined} data-i18n="nav.projects">{t('nav.projects')}</a>
+        <a href={link('veilles/')} aria-current={page === 'veilles' ? 'page' : undefined} data-i18n="nav.veille">{t('nav.veille')}</a>
         <a href={link('contact/')} aria-current={page === 'contact' ? 'page' : undefined} data-i18n="nav.contact">{t('nav.contact')}</a>
       </nav>
       <div class="controls">
@@ -76,6 +77,7 @@ const fullTitle = title ? `${title} · ${NAME}` : `${NAME} — Portfolio`;
       <nav class="foot-nav" aria-label="Pied de page">
         <a href={link('a-propos/')} data-i18n="nav.about">{t('nav.about')}</a>
         <a href={link('projets/')} data-i18n="nav.projects">{t('nav.projects')}</a>
+        <a href={link('veilles/')} data-i18n="nav.veille">{t('nav.veille')}</a>
         <a href={link('contact/')} data-i18n="nav.contact">{t('nav.contact')}</a>
       </nav>
     </footer>
