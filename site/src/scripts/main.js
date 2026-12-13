@@ -260,32 +260,39 @@ const fmtSize = (b) => (b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} 
 export function initContactForm() {
   const form = document.getElementById('contact-form');
   if (!form) return;
+  // FormSubmit plante (erreur 500) avec un champ <input multiple> : le sélecteur
+  // n'a donc pas de « name », et chaque fichier part dans son propre champ caché
+  // (attachment, attachment2, attachment3…) au moment de l'envoi.
   const input = form.querySelector('#c-files');
   const list = form.querySelector('#c-file-list');
   const drop = form.querySelector('.drop');
   const status = form.querySelector('#c-status');
+  const submit = form.querySelector('button[type=submit]');
+  let files = [];
   const setStatus = (key, cls = '') => { status.textContent = key ? tr(key) : ''; status.className = cls; };
-  const total = () => [...input.files].reduce((n, f) => n + f.size, 0);
+  const total = () => files.reduce((n, f) => n + f.size, 0);
   const render = () => {
     list.textContent = '';
-    for (const f of input.files) {
+    files.forEach((f, i) => {
       const li = document.createElement('li');
       const n = document.createElement('span'); n.className = 'fname'; n.textContent = f.name;
       const z = document.createElement('span'); z.className = 'fsize'; z.textContent = fmtSize(f.size);
-      li.append(n, z); list.append(li);
-    }
+      const x = document.createElement('button');
+      x.type = 'button'; x.className = 'fdel'; x.textContent = '×';
+      x.setAttribute('aria-label', `${tr('contact.removeFile')} ${f.name}`);
+      x.addEventListener('click', () => { files.splice(i, 1); render(); input.focus(); });
+      li.append(n, z, x); list.append(li);
+    });
     setStatus(total() > MAX_FILES_BYTES ? 'contact.tooBig' : '', 'err');
   };
-  input.addEventListener('change', render);
+  const add = (newFiles) => {
+    for (const f of newFiles) if (!files.some((g) => g.name === f.name && g.size === f.size)) files.push(f);
+    render();
+  };
+  input.addEventListener('change', () => { add(input.files); input.value = ''; });
   ['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
   ['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, () => drop.classList.remove('over')));
-  drop.addEventListener('drop', (e) => {
-    e.preventDefault();
-    if (!e.dataTransfer?.files.length) return;
-    const dt = new DataTransfer();
-    [...input.files, ...e.dataTransfer.files].forEach((f) => dt.items.add(f));
-    input.files = dt.files; render();
-  });
+  drop.addEventListener('drop', (e) => { e.preventDefault(); if (e.dataTransfer?.files.length) add(e.dataTransfer.files); });
   // Retour après envoi : FormSubmit renvoie vers ?envoye=1
   if (new URLSearchParams(location.search).has('envoye')) {
     setStatus('contact.ok', 'ok');
@@ -293,12 +300,20 @@ export function initContactForm() {
   }
   form.addEventListener('submit', (e) => {
     if (total() > MAX_FILES_BYTES) { e.preventDefault(); setStatus('contact.tooBig', 'err'); return; }
+    form.querySelectorAll('.file-out').forEach((el) => el.remove());
+    files.forEach((f, i) => {
+      const out = document.createElement('input');
+      out.type = 'file'; out.hidden = true; out.className = 'file-out';
+      out.name = i === 0 ? 'attachment' : `attachment${i + 1}`;
+      const dt = new DataTransfer(); dt.items.add(f); out.files = dt.files;
+      form.append(out);
+    });
     form.querySelector('#c-next').value = `${location.origin}${location.pathname}?envoye=1`;
-    form.querySelector('button[type=submit]').disabled = true;
+    submit.disabled = true;
     setStatus('contact.sending');
   });
   // Bouton « Précédent » du navigateur : réactive le bouton
-  addEventListener('pageshow', () => { form.querySelector('button[type=submit]').disabled = false; });
+  addEventListener('pageshow', () => { submit.disabled = false; });
 }
 
 export function initCopyButtons() {

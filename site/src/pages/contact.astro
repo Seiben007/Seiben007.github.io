@@ -20,7 +20,7 @@ const action = `https://formsubmit.co/${EMAIL}`;
         <div class="field"><label for="c-msg" data-i18n="contact.msg">{t('contact.msg')}</label><textarea id="c-msg" name="message" rows="5" required></textarea></div>
         <div class="field">
           <span class="flabel" id="c-files-label" data-i18n="contact.files">{t('contact.files')}</span>
-          <input id="c-files" class="file-input" type="file" name="attachment" multiple aria-labelledby="c-files-label" accept=".pdf,.doc,.docx,.odt,.txt,.png,.jpg,.jpeg,.webp,.gif,.zip,.ppt,.pptx,.xls,.xlsx,.csv" />
+          <input id="c-files" class="file-input" type="file" multiple aria-labelledby="c-files-label" accept=".pdf,.doc,.docx,.odt,.txt,.png,.jpg,.jpeg,.webp,.gif,.zip,.ppt,.pptx,.xls,.xlsx,.csv" />
           <label class="drop" for="c-files">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.4 11.1l-8.5 8.5a6 6 0 0 1-8.5-8.5l8.5-8.5a4 4 0 0 1 5.7 5.7l-8.5 8.5a2 2 0 0 1-2.8-2.8l7.8-7.8"></path></svg>
             <span data-i18n="contact.pick">{t('contact.pick')}</span>
@@ -79,7 +79,10 @@ const action = `https://formsubmit.co/${EMAIL}`;
   .file-list:empty { display: none; }
   :global(.file-list li) { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, currentColor 8%, transparent); font-size: 14px; }
   :global(.file-list .fname) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  :global(.file-list .fsize) { opacity: .7; flex-shrink: 0; }
+  :global(.file-list .fsize) { opacity: .7; flex-shrink: 0; margin-left: auto; }
+  :global(.file-list li) { align-items: center; }
+  :global(.file-list .fdel) { flex-shrink: 0; width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: inherit; font-size: 20px; line-height: 1; cursor: pointer; }
+  :global(.file-list .fdel:hover) { background: color-mix(in srgb, currentColor 15%, transparent); }
   .hint { font-size: 13px; opacity: .65; }
   #c-status { margin: 0; min-height: 1.5em; font-weight: 600; }
   #c-status.ok { color: var(--green); }
