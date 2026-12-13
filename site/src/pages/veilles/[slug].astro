@@ -26,7 +26,7 @@ const host = (u) => new URL(u).hostname.replace(/^www\./, '');
     </header>
 
     {v.cover.src && (
-      <div class="wrap"><img class="hero" src={base + v.cover.src} alt="" width="1652" height="668" /></div>
+      <div class="wrap"><img class="hero" src={base + v.cover.src} style={v.cover.pos ? `object-position:${v.cover.pos}` : undefined} alt="" width={v.cover.w ?? 1652} height={v.cover.h ?? 668} /></div>
     )}
 
     <div class="wrap layout">
