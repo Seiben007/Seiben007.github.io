@@ -1,4 +1,4 @@
-// Mots à faire deviner : des objets qu'on peut construire avec des formes, de la couleur et du relief
+// Mots à faire deviner : des objets qu'on peut construire avec des formes, de la couleur et des coupes
 const fr = `maison, château, tour Eiffel, pyramide, igloo, phare, moulin, tente, pont, église, gratte-ciel, cabane,
 voiture, camion, bus, train, avion, fusée, bateau, sous-marin, vélo, trottinette, tracteur, hélicoptère, montgolfière, skateboard,
 pomme, banane, fraise, cerise, ananas, pastèque, citron, carotte, champignon, brocoli, tomate, poire, raisin, avocat,

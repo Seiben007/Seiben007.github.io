@@ -52,7 +52,7 @@ function renderHome(error = '') {
   app.innerHTML = `
   <section class="home">
     <div class="hero">
-      <h1 class="logo" aria-label="Formidable"><span>FORMI</span><span>DABLE</span></h1>
+      <h1 class="logo" aria-label="The Master of the Shapes"><span>THE MASTER</span><span>OF THE SHAPES</span></h1>
       <p class="tag" data-i18n="app.tag"></p>
     </div>
     <div class="home-grid">
@@ -314,9 +314,10 @@ const TUTO = [
   ['rotate', (o) => o.o === 'view'],
   ['round', (o) => o.o === 'set' && 'round' in o.props],
   ['size', (o) => o.o === 'set' && 'size' in o.props],
+  ['color', (o) => o.o === 'set' && 'color' in o.props],
   ['paint', (o) => o.o === 'dabs'],
   ['add', (o) => o.o === 'add'],
-  ['relief', (o) => o.o === 'sculpt'],
+  ['cut', (o) => o.o === 'cut'],
   ['type', (o) => o.o === 'set' && o.id === 'b' && 'type' in o.props],
 ];
 const tuto = { done: new Set() };
@@ -438,18 +439,27 @@ function updateGame(force = false, prev = null) {
   if (!banner.hidden) { banner.innerHTML = ''; banner.append(avatarEl(drawer.avatar, 28)); banner.insertAdjacentHTML('beforeend', `<span><b>${esc(drawer.name)}</b> ${t('g.sculpts')}</span>`); }
 
   const ov = app.querySelector('.overlay');
-  const show = (cls, html) => { ov.hidden = false; ov.className = `overlay ${cls}`; ov.innerHTML = html; };
+  // Une fenêtre n'est reconstruite que si son contenu change : l'hôte renvoie l'état toutes les
+  // 2 s, et reconstruire à chaque fois relançait l'animation (la page semblait se recharger).
+  const show = (cls, html, key) => {
+    if (!force && key && ov.dataset.key === key && !ov.hidden) return false;
+    ov.dataset.key = key || '';
+    ov.hidden = false; ov.className = `overlay ${cls}`; ov.innerHTML = html;
+    return true;
+  };
   if (s.phase === 'countdown') {
-    if (countShown === null) show('count', '<div class="count-num"></div>');
+    if (show('count', '<div class="count-num"></div>', `count-${s.turnId}`)) countShown = null;
   } else countShown = null;
   if (s.phase === 'choose') {
     if (amDrawer) {
       const ch = session.choices || [];
-      show('choose', `<div class="card c-yellow pop"><h2 class="h">${t('g.choose')}</h2><div class="choices">${ch.map((w, i) => `<button type="button" class="btn big ${['red', 'orange', 'violet', 'red', 'orange'][i]}" data-pick="${i}">${esc(w)}</button>`).join('')}</div></div>`);
-      ov.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => { sfx.click(); session.pick(Number(b.dataset.pick)); }));
+      if (show('choose', `<div class="card c-yellow pop"><h2 class="h">${t('g.choose')}</h2><div class="choices">${ch.map((w, i) => `<button type="button" class="btn big ${['red', 'orange', 'violet', 'red', 'orange'][i]}" data-pick="${i}">${esc(w)}</button>`).join('')}</div></div>`, `choose-${s.turnId}-${ch.join('|')}`)) {
+        ov.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => { sfx.click(); session.pick(Number(b.dataset.pick)); }));
+      }
     } else if (drawer) {
-      show('choose', `<div class="card c-yellow pop waiting"><div class="av-slot"></div><p><b>${esc(drawer.name)}</b> ${t('g.choosing')}</p></div>`);
-      ov.querySelector('.av-slot').append(avatarEl(drawer.avatar, 96));
+      if (show('choose', `<div class="card c-yellow pop waiting"><div class="av-slot"></div><p><b>${esc(drawer.name)}</b> ${t('g.choosing')}</p></div>`, `wait-${s.turnId}-${drawer.id}`)) {
+        ov.querySelector('.av-slot').append(avatarEl(drawer.avatar, 96));
+      }
     }
   } else if (s.phase === 'reveal' && s.reveal) {
     const r = s.reveal;
@@ -473,7 +483,7 @@ function updateGame(force = false, prev = null) {
       ov.querySelector('[data-again]')?.addEventListener('click', () => session.again());
       if (prev?.phase !== 'podium') sfx.win();
     }
-  } else if (s.phase === 'draw') ov.hidden = true;
+  } else if (s.phase === 'draw') { ov.hidden = true; ov.dataset.key = ''; }
 }
 
 // Chrono et compte à rebours (animés localement à partir du temps restant envoyé par l'hôte)

@@ -12,14 +12,14 @@ export async function connect(roomId) {
 
 async function p2pNet(roomId) {
   const { joinRoom } = await import('trystero');
-  const room = joinRoom({ appId: 'seiben007-formidable-v1', identity: 'none' }, `fm-${roomId}`);
+  const room = joinRoom({ appId: 'seiben007-master-of-shapes-v2', identity: 'none' }, `fm-${roomId}`);
   const self = await room.getSelf();
   const act = room.makeAction('m');
   const peers = new Set();
   const join = new Set(), leave = new Set();
   room.onPeerJoin(({ peerId }) => { peers.add(peerId); join.forEach((f) => f(peerId)); });
   room.onPeerLeave(({ peerId }) => { peers.delete(peerId); leave.forEach((f) => f(peerId)); });
-  room.onError?.((e) => console.warn('[formidable]', e.code, e.message));
+  room.onError?.((e) => console.warn('[shapes]', e.code, e.message));
   return {
     id: self.peerId,
     send: (msg, to) => act.send(msg, to ? { target: to } : undefined).catch(() => {}),
