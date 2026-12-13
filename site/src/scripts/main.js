@@ -252,7 +252,67 @@ export function initVeilleToc() {
   byId.forEach((_, id) => { const h = document.getElementById(id); if (h) io.observe(h); });
 }
 
+/* ---------- Formulaire de contact : pièces jointes, envoi, copie ---------- */
+const tr = (k) => window.__dict?.[document.documentElement.lang]?.[k] ?? window.__dict?.fr?.[k] ?? k;
+const MAX_FILES_BYTES = 10 * 1024 * 1024;
+const fmtSize = (b) => (b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} Ko` : `${(b / 1024 / 1024).toFixed(1)} Mo`);
+
+export function initContactForm() {
+  const form = document.getElementById('contact-form');
+  if (!form) return;
+  const input = form.querySelector('#c-files');
+  const list = form.querySelector('#c-file-list');
+  const drop = form.querySelector('.drop');
+  const status = form.querySelector('#c-status');
+  const setStatus = (key, cls = '') => { status.textContent = key ? tr(key) : ''; status.className = cls; };
+  const total = () => [...input.files].reduce((n, f) => n + f.size, 0);
+  const render = () => {
+    list.textContent = '';
+    for (const f of input.files) {
+      const li = document.createElement('li');
+      const n = document.createElement('span'); n.className = 'fname'; n.textContent = f.name;
+      const z = document.createElement('span'); z.className = 'fsize'; z.textContent = fmtSize(f.size);
+      li.append(n, z); list.append(li);
+    }
+    setStatus(total() > MAX_FILES_BYTES ? 'contact.tooBig' : '', 'err');
+  };
+  input.addEventListener('change', render);
+  ['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, () => drop.classList.remove('over')));
+  drop.addEventListener('drop', (e) => {
+    e.preventDefault();
+    if (!e.dataTransfer?.files.length) return;
+    const dt = new DataTransfer();
+    [...input.files, ...e.dataTransfer.files].forEach((f) => dt.items.add(f));
+    input.files = dt.files; render();
+  });
+  // Retour après envoi : FormSubmit renvoie vers ?envoye=1
+  if (new URLSearchParams(location.search).has('envoye')) {
+    setStatus('contact.ok', 'ok');
+    history.replaceState(null, '', location.pathname);
+  }
+  form.addEventListener('submit', (e) => {
+    if (total() > MAX_FILES_BYTES) { e.preventDefault(); setStatus('contact.tooBig', 'err'); return; }
+    form.querySelector('#c-next').value = `${location.origin}${location.pathname}?envoye=1`;
+    form.querySelector('button[type=submit]').disabled = true;
+    setStatus('contact.sending');
+  });
+  // Bouton « Précédent » du navigateur : réactive le bouton
+  addEventListener('pageshow', () => { form.querySelector('button[type=submit]').disabled = false; });
+}
+
+export function initCopyButtons() {
+  document.querySelectorAll('[data-copy]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(btn.dataset.copy); } catch { return; }
+      const label = btn.querySelector('span');
+      label.textContent = tr('contact.copied');
+      setTimeout(() => { label.textContent = tr('contact.copy'); }, 1600);
+    });
+  });
+}
+
 export function initAll() {
   initTheme(); initLang(); initReveal(); initCursor(); initMagnetic();
-  initTilt(); initCounters(); initScrollWords(); initSteps(); initPlayground3D(); initMusicSection(); initProgress(); initVeilleToc();
+  initTilt(); initCounters(); initScrollWords(); initSteps(); initPlayground3D(); initMusicSection(); initProgress(); initVeilleToc(); initContactForm(); initCopyButtons();
 }

@@ -4,7 +4,7 @@ Un portfolio vitrine : la page d'accueil **est** la démonstration (animations, 
 
 - **Me présenter** : le contenu de mon CV
 - **Découvrir mes projets** : des projets plus poussés (apps, IA, machine learning, data), chacun en ligne
-- **Me contacter** : un formulaire qui m'envoie un e-mail
+- **Me contacter** : un formulaire (avec pièces jointes) qui m'envoie un e-mail, plus mon e-mail et mon téléphone en accès direct
 
 Tout est hébergé **gratuitement**, voir [docs/HEBERGEMENT-GRATUIT.md](docs/HEBERGEMENT-GRATUIT.md).
 
@@ -42,7 +42,7 @@ Puis ouvre http://localhost:4321.
 
 1. Le dépôt doit être **public** : *Settings → General → Danger Zone → Change visibility*.
 2. *Settings → Pages → Source* : choisir **GitHub Actions**.
-3. Formulaire de contact : crée une clé gratuite sur [web3forms.com](https://web3forms.com) avec ton e-mail, puis ajoute-la dans *Settings → Secrets and variables → Actions → New repository secret*, nom `WEB3FORMS_KEY`.
+3. Formulaire de contact : géré gratuitement par [FormSubmit](https://formsubmit.co), sans clé. Au tout premier envoi, FormSubmit envoie un e-mail « Activate Form » à confirmer une seule fois. (L'ancien secret `WEB3FORMS_KEY` n'est plus utilisé et peut être supprimé.)
 4. Chaque `git push` sur `main` met le site à jour tout seul (onglet *Actions* pour suivre).
 
 Le site sera à l'adresse **https://seiben007.github.io**.

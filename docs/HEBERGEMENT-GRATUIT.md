@@ -8,7 +8,7 @@ Vérifié en décembre 2026. Les offres gratuites changent : relis cette page un
 | Mettre le site en ligne | GitHub Pages | 0 € | **Le dépôt doit être public** (Pages sur dépôt privé = GitHub Pro, payant). 1 Go de site, 100 Go de trafic/mois |
 | Adresse du site | `https://seiben007.github.io` | 0 € | Un nom de domaine perso (ex. `tonnom.fr`) coûte ~10 €/an : **optionnel**, on s'en passe |
 | Mise en ligne automatique | GitHub Actions | 0 € | Illimité sur dépôt public |
-| Formulaire de contact → e-mail | Web3Forms | 0 € | 250 messages/mois, largement suffisant |
+| Formulaire de contact → e-mail (+ pièces jointes) | FormSubmit | 0 € | sans compte ni clé, pièces jointes 10 Mo au total, activation unique par e-mail au premier envoi |
 | Apps Python (IA, ML, data) | Streamlit Community Cloud | 0 € | Ressources modestes, l'appli « s'endort » sans visite et se réveille en ~30 s |
 | Robots planifiés (veille IA) | GitHub Actions (cron) | 0 € | Illimité sur dépôt public |
 | Base de données + connexion (Kanban) | Supabase offre gratuite | 0 € | Pause après ~1 semaine d'inactivité, relance en 1 clic |

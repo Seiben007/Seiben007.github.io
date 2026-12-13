@@ -41,7 +41,6 @@ jobs:
         env:
           SITE_URL: ${{ steps.pages.outputs.origin }}
           BASE_PATH: ${{ steps.pages.outputs.base_path }}/
-          PUBLIC_WEB3FORMS_KEY: ${{ secrets.WEB3FORMS_KEY }}
       # Le jeu The Master of the Shapes est servi sous /shapes/ sur le même site
       # (l'ancienne adresse /formidable/ redirige vers /shapes/, voir site/public/formidable/)
       - name: Construire le jeu The Master of the Shapes

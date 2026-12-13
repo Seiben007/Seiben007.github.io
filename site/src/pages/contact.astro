@@ -1,8 +1,11 @@
 ---
 import Base from '../layouts/Base.astro';
 import { t } from '../i18n/dict.js';
-// Clé gratuite Web3Forms : variable PUBLIC_WEB3FORMS_KEY (fichier .env en local, secret GitHub en ligne).
-const key = import.meta.env.PUBLIC_WEB3FORMS_KEY ?? '';
+import { EMAIL, PHONE, PHONE_INTL } from '../config.js';
+// Formulaire gratuit FormSubmit (https://formsubmit.co) : pas de compte ni de clé,
+// pièces jointes jusqu'à 10 Mo au total. Le premier envoi déclenche un e-mail
+// d'activation à confirmer une seule fois.
+const action = `https://formsubmit.co/${EMAIL}`;
 ---
 <Base title="Contact" page="contact">
   <section class="wrap">
@@ -11,46 +14,54 @@ const key = import.meta.env.PUBLIC_WEB3FORMS_KEY ?? '';
         <h1 class="g" data-i18n="contact.title">{t('contact.title')}</h1>
         <p data-i18n="contact.lead">{t('contact.lead')}</p>
       </div>
-      <form id="contact-form" data-key={key}>
+      <form id="contact-form" action={action} method="POST" enctype="multipart/form-data">
         <div class="field"><label for="c-name" data-i18n="contact.name">{t('contact.name')}</label><input id="c-name" name="name" required autocomplete="name" /></div>
         <div class="field"><label for="c-mail" data-i18n="contact.mail">{t('contact.mail')}</label><input id="c-mail" name="email" type="email" required autocomplete="email" /></div>
         <div class="field"><label for="c-msg" data-i18n="contact.msg">{t('contact.msg')}</label><textarea id="c-msg" name="message" rows="5" required></textarea></div>
+        <div class="field">
+          <span class="flabel" id="c-files-label" data-i18n="contact.files">{t('contact.files')}</span>
+          <input id="c-files" class="file-input" type="file" name="attachment" multiple aria-labelledby="c-files-label" accept=".pdf,.doc,.docx,.odt,.txt,.png,.jpg,.jpeg,.webp,.gif,.zip,.ppt,.pptx,.xls,.xlsx,.csv" />
+          <label class="drop" for="c-files">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.4 11.1l-8.5 8.5a6 6 0 0 1-8.5-8.5l8.5-8.5a4 4 0 0 1 5.7 5.7l-8.5 8.5a2 2 0 0 1-2.8-2.8l7.8-7.8"></path></svg>
+            <span data-i18n="contact.pick">{t('contact.pick')}</span>
+          </label>
+          <ul id="c-file-list" class="file-list" aria-live="polite"></ul>
+          <small class="hint" data-i18n="contact.filesHint">{t('contact.filesHint')}</small>
+        </div>
+        <input type="hidden" name="_subject" value="Nouveau message depuis le portfolio" />
+        <input type="hidden" name="_template" value="table" />
+        <input type="hidden" name="_captcha" value="false" />
+        <input type="hidden" name="_next" id="c-next" value="" />
         <!-- Anti-spam : champ invisible que seuls les robots remplissent -->
-        <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
+        <input type="text" name="_honey" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
         <button class="btn btn-green g" type="submit" data-i18n="contact.send">{t('contact.send')}</button>
         <p id="c-status" role="status" aria-live="polite"></p>
       </form>
     </div>
+
+    <div class="direct">
+      <h2 class="g" data-i18n="contact.direct">{t('contact.direct')}</h2>
+      <div class="cards">
+        <div class="dcard">
+          <span class="ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 7l9 6 9-6"></path></svg></span>
+          <div class="dbody">
+            <span class="dlabel" data-i18n="contact.emailLbl">{t('contact.emailLbl')}</span>
+            <a class="dval g" href={`mailto:${EMAIL}`}>{EMAIL}</a>
+          </div>
+          <button class="copy" type="button" data-copy={EMAIL} aria-label={t('contact.copyMail')} data-i18n-aria="contact.copyMail"><span data-i18n="contact.copy">{t('contact.copy')}</span></button>
+        </div>
+        <div class="dcard">
+          <span class="ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"></path></svg></span>
+          <div class="dbody">
+            <span class="dlabel" data-i18n="contact.phoneLbl">{t('contact.phoneLbl')}</span>
+            <a class="dval g" href={`tel:${PHONE_INTL}`}>{PHONE}</a>
+          </div>
+          <button class="copy" type="button" data-copy={PHONE} aria-label={t('contact.copyPhone')} data-i18n-aria="contact.copyPhone"><span data-i18n="contact.copy">{t('contact.copy')}</span></button>
+        </div>
+      </div>
+    </div>
   </section>
 </Base>
-
-<script>
-  const form = document.getElementById('contact-form') as HTMLFormElement;
-  const status = document.getElementById('c-status')!;
-  const msg = (k: string) => (window as any).__dict?.[document.documentElement.lang]?.[k] ?? k;
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const key = form.dataset.key;
-    if (!key) { status.textContent = msg('contact.nokey'); return; }
-    const data = Object.fromEntries(new FormData(form) as any);
-    const btn = form.querySelector('button')!;
-    btn.disabled = true;
-    try {
-      const res = await fetch('https://api.web3forms.com/submit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ ...data, access_key: key, subject: 'Nouveau message depuis le portfolio' }),
-      });
-      const json = await res.json();
-      status.textContent = json.success ? msg('contact.ok') : msg('contact.err');
-      if (json.success) form.reset();
-    } catch {
-      status.textContent = msg('contact.err');
-    } finally {
-      btn.disabled = false;
-    }
-  });
-</script>
 
 <style>
   .box { margin-top: 48px; border-radius: 32px; background: var(--ink); color: var(--ink-fg); padding: 56px; display: flex; flex-wrap: wrap; gap: 48px; }
@@ -59,6 +70,33 @@ const key = import.meta.env.PUBLIC_WEB3FORMS_KEY ?? '';
   .intro p { margin: 20px 0 0; font-size: 18px; line-height: 1.55; opacity: .75; max-width: 420px; }
   form { flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
   .hp { position: absolute; left: -9999px; }
+  .flabel { font-size: 13px; font-weight: 600; opacity: .8; }
+  .file-input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .drop { display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: 14px; border: 2px dashed color-mix(in srgb, currentColor 30%, transparent); cursor: pointer; font-weight: 600; transition: border-color .2s, background .2s; }
+  .drop:hover, .drop.over { border-color: var(--green); background: color-mix(in srgb, var(--green) 10%, transparent); }
+  .file-input:focus-visible + .drop { outline: 3px solid var(--orange); outline-offset: 3px; }
+  .file-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .file-list:empty { display: none; }
+  :global(.file-list li) { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, currentColor 8%, transparent); font-size: 14px; }
+  :global(.file-list .fname) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :global(.file-list .fsize) { opacity: .7; flex-shrink: 0; }
+  .hint { font-size: 13px; opacity: .65; }
   #c-status { margin: 0; min-height: 1.5em; font-weight: 600; }
-  @media (max-width: 560px) { .box { padding: 32px 22px; } }
+  #c-status.ok { color: var(--green); }
+  #c-status.err { color: var(--orange); }
+
+  .direct { margin-top: 24px; border-radius: 32px; background: var(--card); color: var(--fg); padding: 40px 56px; }
+  .direct h2 { margin: 0 0 24px; font-size: clamp(26px, 3vw, 34px); letter-spacing: -0.03em; }
+  .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .dcard { display: flex; align-items: center; gap: 16px; padding: 20px; border-radius: 22px; background: var(--bg); min-width: 0; }
+  .ico { flex-shrink: 0; width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: var(--orange); color: #111; }
+  .dcard:nth-child(2) .ico { background: var(--green); color: #04200f; }
+  .dbody { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+  .dlabel { font-size: 13px; font-weight: 600; color: var(--muted); }
+  .dval { color: var(--fg); font-size: clamp(17px, 2vw, 21px); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+  .dval:hover { color: var(--orange); }
+  .copy { flex-shrink: 0; min-height: 44px; padding: 0 14px; border-radius: 12px; border: 2px solid var(--fg); background: transparent; color: var(--fg); font: 600 14px var(--font-body); cursor: pointer; }
+  .copy:hover { background: var(--fg); color: var(--bg); }
+  @media (max-width: 760px) { .cards { grid-template-columns: minmax(0, 1fr); } .direct { padding: 28px 22px; } }
+  @media (max-width: 560px) { .box { padding: 32px 22px; } .dcard { flex-wrap: wrap; padding: 16px; gap: 14px; } .dbody { flex-basis: calc(100% - 64px); } .dval { overflow-wrap: normal; word-break: normal; font-size: 16px; } .copy { width: 100%; } }
 </style>
