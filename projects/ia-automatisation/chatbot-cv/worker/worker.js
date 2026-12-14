@@ -39,7 +39,7 @@ async function groq(env, messages) {
       const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: { Authorization: `Bearer ${env.GROQ_API_KEY}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model, messages, temperature: 0.3, max_tokens: 700, response_format: { type: 'json_object' } }),
+        body: JSON.stringify({ model, messages, temperature: 0.7, max_tokens: 1000, response_format: { type: 'json_object' } }),
       });
       if (res.ok) {
         const t = textOf(await res.json());
@@ -56,7 +56,7 @@ async function workersAI(env, messages) {
     try {
       const input = model.includes('gpt-oss')
         ? { instructions: messages[0].content, input: messages[1].content }
-        : { messages, max_tokens: 700, temperature: 0.3 };
+        : { messages, max_tokens: 1000, temperature: 0.7 };
       const t = textOf(await env.AI.run(model, input));
       if (t.includes('{')) return { content: t, model };
     } catch { /* modèle indisponible ou quota du jour atteint */ }

@@ -87,6 +87,7 @@ export const personal = [
 export const education = [
   { when: '2022 – 2025', what: { fr: 'Diplôme d’ingénieur, spécialité informatique', en: 'Engineering degree, computer science' }, where: 'CESI École d’Ingénieurs, Arras' },
   { when: '2019 – 2022', what: { fr: 'Classe préparatoire intégrée, spécialité informatique', en: 'Integrated preparatory programme, computer science' }, where: 'CESI École d’Ingénieurs, Arras' },
+  { when: '2019', what: { fr: 'Baccalauréat S, spécialité ISN (informatique et sciences du numérique)', en: 'Science baccalaureate, computer science specialty (ISN)' }, where: { fr: 'Lycée', en: 'High school' } },
   { when: '2010 – 2018', what: { fr: 'Théorie musicale et guitare (8 ans de solfège)', en: 'Music theory and guitar (8 years)' }, where: { fr: 'École de musique municipale de Brebières', en: 'Brebières municipal music school' } },
 ];
 

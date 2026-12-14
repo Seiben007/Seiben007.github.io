@@ -29,6 +29,7 @@ export const facts = [
   { id: 'contact', theme: 'profil', fr: 'aymeric.petit7@gmail.com · 06 52 88 15 32' },
   { id: 'loisirs', theme: 'profil', fr: 'Musique, jeux vidéo, BD, cinéma, séries et course à pied' },
   { id: 'diplome', theme: 'parcours', fr: 'Ingénieur diplômé du CESI (Arras), spécialité informatique, 2025' },
+  { id: 'bac', theme: 'parcours', fr: 'Bac S, spécialité ISN (informatique et sciences du numérique)' },
   { id: 'prepa', theme: 'parcours', fr: 'Prépa intégrée au CESI de 2019 à 2022' },
   { id: 'alternance', theme: 'parcours', fr: '3 ans d’alternance pendant le cycle ingénieur' },
   { id: 'solfege', theme: 'parcours', fr: '8 ans de solfège et de guitare à l’école de musique de Brebières' },

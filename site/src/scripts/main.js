@@ -104,18 +104,44 @@ export function initInkTrail() {
   const near = () => {
     const now = performance.now();
     if (now - targetsAt > 800) { targets = [...document.querySelectorAll(INK_TARGETS)]; targetsAt = now; }
-    let best = null, bd = 34;
+    // La plus proche (34 px max) ; si la souris est dedans, la plus petite (un bouton dans une carte).
+    let best = null, bd = 34, ba = Infinity;
     for (const el of targets) {
       const r = el.getBoundingClientRect();
-      if (!r.width || r.width > 420 || r.height > 180 || r.bottom < 0 || r.top > H) continue;
+      if (!r.width || r.width > W * 0.96 || r.height > H * 1.2 || r.bottom < 0 || r.top > H) continue;
       const dx = Math.max(r.left - mx, 0, mx - r.right), dy = Math.max(r.top - my, 0, my - r.bottom);
-      const d = Math.hypot(dx, dy);
-      if (d < bd) { bd = d; best = el; }
+      const d = Math.hypot(dx, dy), area = r.width * r.height;
+      if (d < bd || (d === bd && area < ba)) { bd = d; ba = area; best = el; }
     }
     return best;
   };
 
-  let focus = null, pending = null, pendingAt = 0, ang = 0, spin = 0, since = 0;
+  let focus = null, pending = null, pendingAt = 0, ang = 0, orbitU = 0, since = 0, loopT = Math.PI / 2;
+  // Contour arrondi d'une grande carte, parcouru par une fraction u de 0 à 1.
+  const PAD = 10;
+  const isBig = (r) => r.width > 240 || r.height > 110;
+  const radiusOf = (r) => Math.min(30, r.width / 2 + PAD, r.height / 2 + PAD);
+  const rrPerimeter = (r) => { const R = radiusOf(r); return 2 * (r.width + r.height + 4 * PAD - 4 * R) + 2 * Math.PI * R; };
+  function rrPoint(r, u) {
+    const R = radiusOf(r), x0 = r.left - PAD, y0 = r.top - PAD, w = r.width + 2 * PAD, h = r.height + 2 * PAD;
+    const sw = w - 2 * R, sh = h - 2 * R, arc = Math.PI * R / 2;
+    let d = u * (2 * (sw + sh) + 4 * arc);
+    const segs = [
+      [sw, (t) => [x0 + R + t, y0]], [arc, (t) => corner(x0 + w - R, y0 + R, -Math.PI / 2 + t / R)],
+      [sh, (t) => [x0 + w, y0 + R + t]], [arc, (t) => corner(x0 + w - R, y0 + h - R, t / R)],
+      [sw, (t) => [x0 + w - R - t, y0 + h]], [arc, (t) => corner(x0 + R, y0 + h - R, Math.PI / 2 + t / R)],
+      [sh, (t) => [x0, y0 + h - R - t]], [arc, (t) => corner(x0 + R, y0 + R, Math.PI + t / R)],
+    ];
+    function corner(cx, cy, a) { return [cx + Math.cos(a) * R, cy + Math.sin(a) * R]; }
+    for (const [len, f] of segs) { if (d <= len) return f(d); d -= len; }
+    return [x0 + R, y0];
+  }
+  function startOrbit(r) {
+    // On part du point du tracé le plus proche de la pointe du pinceau.
+    ang = Math.atan2(hy - (r.top + r.height / 2), hx - (r.left + r.width / 2));
+    let bestD = Infinity;
+    for (let i = 0; i < 64; i++) { const [x, y] = rrPoint(r, i / 64); const d = (x - hx) ** 2 + (y - hy) ** 2; if (d < bestD) { bestD = d; orbitU = i / 64; } }
+  }
   addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse') return;
     mx = e.clientX; my = e.clientY; lastMove = performance.now();
@@ -127,46 +153,59 @@ export function initInkTrail() {
   (function frame(now) {
     const dt = Math.min(50, now - prev); prev = now;
     const hidden = document.documentElement.classList.contains('hide-cursor') || !seen;
-    const idle = now - lastMove > 2500; // souris immobile : l'ensō se termine et sèche
-    if (seen && !(idle && !pts.length)) {
+    const idle = now - lastMove > 500; // souris immobile
+    if (seen) {
       // On ne s'enroule autour d'un élément qu'après ~100 ms à proximité (pas en le frôlant).
-      const cand = idle ? null : near();
+      const cand = near();
       if (cand !== pending) { pending = cand; pendingAt = now; }
       const el = pending && now - pendingAt < 100 ? focus : pending;
       if (el !== focus) {
         focus = el; since = now;
-        if (el) { const r = el.getBoundingClientRect(); ang = Math.atan2(hy - (r.top + r.height / 2), hx - (r.left + r.width / 2)); spin = 0; }
+        if (el) startOrbit(el.getBoundingClientRect());
       }
+      if (!idle) loopT = Math.PI / 2; // le 8 repartira du centre, là où est la souris
       let tx = mx, ty = my, k = 0.45;
       if (focus) {
-        // L'ensō : ellipse autour de l'élément, parcourue vite puis de plus en plus calmement.
+        // Guide « ensō » : la pointe tourne autour de l'élément, vite puis de plus en plus calmement.
         const r = focus.getBoundingClientRect();
-        const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-        const rx = r.width / 2 + 14, ry = r.height / 2 + 12;
         const age = (now - since) / 1000;
-        const speed = 2 * Math.PI * (0.6 + 2.2 * Math.exp(-age * 2.2)); // tours par seconde : 2,8 → 0,6
-        spin += speed * dt / 1000; ang += speed * dt / 1000;
-        const wobble = 1 + 0.05 * Math.sin(ang * 3 + age);
-        tx = cx + Math.cos(ang) * rx * wobble; ty = cy + Math.sin(ang) * ry * wobble; k = 0.55;
+        const boost = Math.exp(-age * 2.2);
+        if (isBig(r)) {
+          // Grande carte (veille, projet) : on suit son contour arrondi.
+          const per = rrPerimeter(r);
+          orbitU = (orbitU + (500 + 1700 * boost) * dt / 1000 / per) % 1; // px/s : 2200 → 500
+          [tx, ty] = rrPoint(r, orbitU);
+        } else {
+          ang += 2 * Math.PI * (0.6 + 2.2 * boost) * dt / 1000; // tours/s : 2,8 → 0,6
+          const wobble = 1 + 0.05 * Math.sin(ang * 3 + age);
+          tx = r.left + r.width / 2 + Math.cos(ang) * (r.width / 2 + 14) * wobble;
+          ty = r.top + r.height / 2 + Math.sin(ang) * (r.height / 2 + 12) * wobble;
+        }
+        k = 0.55;
+      } else if (idle) {
+        // Souris immobile : un 8 couché (symbole infini) autour d'elle.
+        loopT += 2 * Math.PI * dt / 1500;
+        const sn = Math.sin(loopT), cs = Math.cos(loopT), q = 1 + sn * sn, A = 46;
+        tx = mx + (A * cs) / q; ty = my + (A * sn * cs) / q; k = 0.5;
       }
       const ox = hx, oy = hy;
       hx += (tx - hx) * k; hy += (ty - hy) * k;
       const v = Math.hypot(hx - ox, hy - oy);
       // Pinceau : épais quand il ralentit, fin quand il file.
       const w = Math.max(2.6, Math.min(10, 11 - v * 0.3));
-      if (!hidden && (v > 0.25 || focus)) {
+      if (!hidden && (v > 0.25 || focus || idle)) {
         // On intercale des points pour un trait continu même lors d'un geste rapide.
         const last = pts[pts.length - 1];
         const steps = last ? Math.min(6, Math.ceil(v / 6)) : 1;
         for (let i = 1; i <= steps; i++) {
           const f = i / steps;
-          pts.push({ x: ox + (hx - ox) * f, y: oy + (hy - oy) * f, t: now, w: last ? last.w + (w - last.w) * f : w });
+          pts.push({ x: ox + (hx - ox) * f, y: oy + (hy - oy) * f, t: now, life: idle && !focus ? 1500 : LIFE, w: last ? last.w + (w - last.w) * f : w });
         }
         // Petites éclaboussures quand le geste est vif.
         if (v > 28 && Math.random() < 0.35) pts.push({ x: hx + (Math.random() - 0.5) * 30, y: hy + (Math.random() - 0.5) * 30, t: now, w: 1 + Math.random() * 2.5, drop: true });
       }
     }
-    while (pts.length && now - pts[0].t > LIFE) pts.shift();
+    while (pts.length && now - pts[0].t > (pts[0].life || LIFE)) pts.shift();
     if (pts.length > 900) pts.splice(0, pts.length - 900);
     if (!pts.length && cv.dataset.empty) { requestAnimationFrame(frame); return; } // rien à peindre
     cv.dataset.empty = pts.length ? '' : '1';
@@ -175,7 +214,7 @@ export function initInkTrail() {
     ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = ink; ctx.fillStyle = ink;
     for (let i = 1; i < pts.length; i++) {
       const a = pts[i - 1], b = pts[i];
-      const life = 1 - (now - b.t) / LIFE;
+      const life = 1 - (now - b.t) / (b.life || LIFE);
       if (life <= 0) continue;
       if (b.drop) { ctx.globalAlpha = life * 0.6; ctx.beginPath(); ctx.arc(b.x, b.y, b.w * life, 0, 7); ctx.fill(); continue; }
       if (a.drop) continue;
