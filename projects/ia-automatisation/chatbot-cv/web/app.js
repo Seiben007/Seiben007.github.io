@@ -10,6 +10,8 @@ const board = $('#board'), world = $('#world'), links = $('#links');
 const form = $('#ask'), input = $('#q'), msg = $('#msg'), hint = $('#hint');
 const later = $('#later'), laterList = $('#later-list'), live = $('#live');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const embedded = root.classList.contains('embed'); // intégré dans la page d'accueil du portfolio
+const simple = (q) => q.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
 const UI = {
   fr: {
@@ -60,6 +62,8 @@ setInterval(() => {
   setTimeout(() => { phLang = phLang === 'fr' ? 'en' : 'fr'; showInvite(phLang); form.classList.remove('swap'); }, reduce.matches ? 0 : 350);
 }, 4000);
 
+// Thème partagé avec le portfolio : suit les changements faits sur l'autre page.
+addEventListener('storage', (e) => { if (e.key === 'theme') root.classList.toggle('dark', e.newValue === 'dark'); });
 $('#theme').addEventListener('click', () => {
   const dark = root.classList.toggle('dark');
   try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch { /* rien */ }
@@ -173,6 +177,9 @@ function pulse(id, i) {
 // item : { id, theme, text, link? }
 function addNote(item, i) {
   if (pulse(item.id, i)) return;
+  // Même texte déjà écrit (l'IA reformule parfois une note existante) : on la fait rebondir.
+  const twin = notes.find((n) => simple(n.text) === simple(item.text));
+  if (twin) { pulse(twin.id, i); return; }
   const el = document.createElement('p');
   el.className = 'note';
   const color = `var(--c${themes[item.theme] ?? 0})`;
@@ -204,7 +211,6 @@ function say(text) {
 }
 
 const asked = new Set();
-const simple = (q) => q.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 function keepForInterview(q, l) {
   const key = simple(q);
   if (!key || asked.has(key)) return;
@@ -288,4 +294,4 @@ addEventListener('resize', fit);
 setUi(ui);
 showInvite(phLang);
 fit();
-input.focus({ preventScroll: true });
+if (!embedded) input.focus({ preventScroll: true });

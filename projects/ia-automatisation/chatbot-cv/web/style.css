@@ -99,3 +99,8 @@ body.has-later #board { right: var(--panel); }
   #links path { opacity: .5; }
   .note.again, #msg.think { animation: none; }
 }
+
+/* Intégré dans la page d'accueil du portfolio : rien d'autre que le tableau */
+.embed .back, .embed .ctl, .embed body::before { display: none; }
+.embed #board { touch-action: pan-y; }
+.embed #later { padding-top: 28px; }

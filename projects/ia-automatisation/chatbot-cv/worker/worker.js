@@ -43,12 +43,12 @@ async function groq(env, messages) {
       });
       if (res.ok) {
         const t = textOf(await res.json());
-        if (t.includes('{')) return t;
+        if (t.includes('{')) return { content: t, model };
       }
     } catch { /* réseau : on essaie le modèle suivant */ }
     // quota atteint ou modèle retiré : on essaie le suivant
   }
-  return '';
+  return null;
 }
 
 async function workersAI(env, messages) {
@@ -58,10 +58,10 @@ async function workersAI(env, messages) {
         ? { instructions: messages[0].content, input: messages[1].content }
         : { messages, max_tokens: 700, temperature: 0.3 };
       const t = textOf(await env.AI.run(model, input));
-      if (t.includes('{')) return t;
+      if (t.includes('{')) return { content: t, model };
     } catch { /* modèle indisponible ou quota du jour atteint */ }
   }
-  return '';
+  return null;
 }
 
 export default {
@@ -79,10 +79,10 @@ export default {
     if (!question) return json({ error: 'empty' }, 400, cors);
 
     const messages = buildMessages(question, board);
-    let content = '';
-    if (env.GROQ_API_KEY) content = await groq(env, messages);
-    if (!content && env.AI) content = await workersAI(env, messages);
-    if (!content) return json({ error: 'unavailable' }, 503, cors);
-    return json({ content }, 200, cors);
+    let out = null;
+    if (env.GROQ_API_KEY) out = await groq(env, messages);
+    if (!out && env.AI) out = await workersAI(env, messages);
+    if (!out) return json({ error: 'unavailable' }, 503, cors);
+    return json(out, 200, cors); // { content, model } : le modèle sert au diagnostic
   },
 };

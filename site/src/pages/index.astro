@@ -117,6 +117,23 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
     </div>
   </section>
 
+  <!-- Chatbot « Aymeric ? » intégré : on lui parle directement depuis l'accueil -->
+  <section class="wrap">
+    <div class="chat-box reveal">
+      <div class="chat-head">
+        <div>
+          <p class="kick" data-i18n="home.cb.k">{t('home.cb.k')}</p>
+          <h2 class="g h2" data-i18n="home.cb.title">{t('home.cb.title')}</h2>
+        </div>
+        <div class="chat-side">
+          <p class="chat-lead" data-i18n="home.cb.text">{t('home.cb.text')}</p>
+          <a class="chat-open" href={base + 'chatbot/'} target="_blank" rel="noopener"><span data-i18n="home.cb.open">{t('home.cb.open')}</span> <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+      <iframe class="chat-frame" src={base + 'chatbot/?embed=1'} title={t('home.cb.frame')} loading="lazy"></iframe>
+    </div>
+  </section>
+
   <!-- 6 · Terrain de jeu : objet 3D manipulable et peignable (Three.js) -->
   <section class="wrap">
     <div class="playground reveal" data-playground3d>
@@ -314,6 +331,13 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
   .step p { margin: 0; font-size: 16px; line-height: 1.5; }
 
   /* Terrain de jeu 3D */
+  .chat-box { margin-top: 120px; background: var(--card); border-radius: 36px; padding: 48px; }
+  .chat-head { display: flex; flex-wrap: wrap; gap: 16px 48px; align-items: end; justify-content: space-between; margin-bottom: 32px; }
+  .chat-side { max-width: 460px; }
+  .chat-lead { margin: 0; color: var(--muted); font-size: 17px; line-height: 1.55; }
+  .chat-open { display: inline-block; margin-top: 12px; font-weight: 600; color: var(--fg); text-decoration: none; border-bottom: 2px solid var(--orange); padding-bottom: 2px; }
+  .chat-open:hover { color: var(--orange); }
+  .chat-frame { display: block; width: 100%; height: min(620px, 78vh); border: 0; border-radius: 26px; background: var(--bg); }
   .playground { margin-top: 120px; background: var(--card); border-radius: 36px; padding: 48px; }
   .pg-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px 48px; margin-bottom: 32px; }
   .pg-lead { font-size: 17px; line-height: 1.55; color: var(--muted); margin: 0; max-width: 440px; }
@@ -389,7 +413,8 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
     .bento, .cats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 32px; }
     .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .playground, .music-box { padding: 32px 22px; }
+    .playground, .music-box, .chat-box { padding: 32px 22px; }
+    .chat-frame { height: 560px; border-radius: 20px; }
     .pg-panel { grid-template-columns: minmax(0, 1fr); }
   }
   @media (max-width: 560px) {

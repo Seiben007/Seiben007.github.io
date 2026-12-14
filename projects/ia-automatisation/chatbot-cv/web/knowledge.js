@@ -11,14 +11,15 @@ export const themes = {
   musique: 5, // orange
 };
 
+// Âge calculé au moment de la question (jamais au chargement : sur Cloudflare
+// Workers, l'horloge est figurée à 1970 tant qu'aucune requête n'est en cours).
 const BIRTH = new Date(2001, 8, 7);
-const now = new Date();
-export const age = now.getFullYear() - BIRTH.getFullYear() - (now < new Date(now.getFullYear(), BIRTH.getMonth(), BIRTH.getDate()) ? 1 : 0);
+export const ageOn = (now = new Date()) => now.getFullYear() - BIRTH.getFullYear() - (now < new Date(now.getFullYear(), BIRTH.getMonth(), BIRTH.getDate()) ? 1 : 0);
 
 export const facts = [
   { id: 'qui', theme: 'profil', fr: 'Aymeric Petit, ingénieur informatique : full stack, IA et data' },
   { id: 'situation', theme: 'profil', fr: 'En recherche d’emploi, disponible immédiatement (sa mission chez Gexia est terminée)' },
-  { id: 'age', theme: 'profil', fr: `${age} ans, né le 7 septembre 2001` },
+  { id: 'age', theme: 'profil', fr: '{AGE} ans, né le 7 septembre 2001' },
   { id: 'lieu', theme: 'profil', fr: 'Basé à Lille (Hauts-de-France)' },
   { id: 'permis', theme: 'profil', fr: 'Permis B et véhiculé' },
   { id: 'linkedin', theme: 'profil', fr: 'LinkedIn : linkedin.com/in/aymeric-petit-4b24101b9' },
