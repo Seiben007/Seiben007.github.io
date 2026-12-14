@@ -1,0 +1,88 @@
+// Relais IA du chatbot « Aymeric ? » (Cloudflare Workers, offre gratuite).
+// La page envoie seulement { question, board } : les consignes et la fiche sont
+// ajoutées ici, donc ce relais ne peut pas servir d'IA « à tout faire » à d'autres.
+// Ordre d'essai : Groq (si la clé GROQ_API_KEY existe), puis l'IA de Cloudflare.
+import { buildMessages } from '../web/prompt.js';
+
+const ALLOWED = ['https://seiben007.github.io'];
+const GROQ_MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3-32b'];
+const CF_MODELS = ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/openai/gpt-oss-120b', '@cf/meta/llama-3.1-8b-instruct-fast'];
+const PER_MINUTE = 15; // par adresse IP, au mieux (mémoire propre à chaque instance)
+
+const hits = new Map();
+function tooMany(ip) {
+  const now = Date.now();
+  const list = (hits.get(ip) || []).filter((t) => now - t < 60000);
+  list.push(now);
+  hits.set(ip, list);
+  if (hits.size > 5000) hits.clear();
+  return list.length > PER_MINUTE;
+}
+
+const json = (data, status, cors) => new Response(JSON.stringify(data), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
+
+// Texte de la réponse, quelle que soit la forme renvoyée par le modèle.
+function textOf(r) {
+  if (!r) return '';
+  if (typeof r === 'string') return r;
+  if (typeof r.response === 'string') return r.response;
+  if (r.response && typeof r.response === 'object') return JSON.stringify(r.response);
+  if (r.choices?.[0]?.message?.content) return r.choices[0].message.content;
+  if (typeof r.output_text === 'string') return r.output_text;
+  for (const o of r.output || []) for (const c of o.content || []) if (c.text) return c.text;
+  return '';
+}
+
+async function groq(env, messages) {
+  for (const model of GROQ_MODELS) {
+    try {
+      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${env.GROQ_API_KEY}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model, messages, temperature: 0.3, max_tokens: 700, response_format: { type: 'json_object' } }),
+      });
+      if (res.ok) {
+        const t = textOf(await res.json());
+        if (t.includes('{')) return t;
+      }
+    } catch { /* réseau : on essaie le modèle suivant */ }
+    // quota atteint ou modèle retiré : on essaie le suivant
+  }
+  return '';
+}
+
+async function workersAI(env, messages) {
+  for (const model of CF_MODELS) {
+    try {
+      const input = model.includes('gpt-oss')
+        ? { instructions: messages[0].content, input: messages[1].content }
+        : { messages, max_tokens: 700, temperature: 0.3 };
+      const t = textOf(await env.AI.run(model, input));
+      if (t.includes('{')) return t;
+    } catch { /* modèle indisponible ou quota du jour atteint */ }
+  }
+  return '';
+}
+
+export default {
+  async fetch(req, env) {
+    const origin = req.headers.get('Origin') || '';
+    const cors = { 'Access-Control-Allow-Origin': ALLOWED.includes(origin) ? origin : ALLOWED[0], 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', Vary: 'Origin' };
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    if (req.method !== 'POST' || !ALLOWED.includes(origin)) return json({ error: 'forbidden' }, 403, cors);
+    if (tooMany(req.headers.get('CF-Connecting-IP') || 'inconnu')) return json({ error: 'slow down' }, 429, cors);
+
+    let body;
+    try { body = await req.json(); } catch { return json({ error: 'bad request' }, 400, cors); }
+    const question = typeof body?.question === 'string' ? body.question.trim().slice(0, 300) : '';
+    const board = Array.isArray(body?.board) ? body.board.slice(-30).filter((n) => n && typeof n.text === 'string') : [];
+    if (!question) return json({ error: 'empty' }, 400, cors);
+
+    const messages = buildMessages(question, board);
+    let content = '';
+    if (env.GROQ_API_KEY) content = await groq(env, messages);
+    if (!content && env.AI) content = await workersAI(env, messages);
+    if (!content) return json({ error: 'unavailable' }, 503, cors);
+    return json({ content }, 200, cors);
+  },
+};

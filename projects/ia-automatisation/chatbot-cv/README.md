@@ -12,18 +12,32 @@ accompagne chaque info.
 - Question sur moi sans réponse connue → elle rejoint la liste « À lui demander en entretien ».
 
 ## Comment ça marche
-Tout est gratuit, sans serveur à moi et sans clé d'API dans le code :
+Tout est gratuit et aucune clé n'apparaît dans le code :
 
-- `web/ai.js` : les réponses sont rédigées par une IA générative via
-  [Pollinations.AI](https://pollinations.ai) (gratuit, sans compte). L'IA ne voit que la
-  fiche tirée de `knowledge.js`, répond en JSON (notes, thème, liens entre notes,
-  question d'entretien) et a pour consigne de ne jamais rien inventer.
-- Limite de l'offre sans compte : environ 1 réponse toutes les 45 s par visiteur.
-  Une question posée pendant cette pause attend son tour : toutes les réponses sont générées.
-- `web/knowledge.js` : la fiche (courtes notes FR / EN + mots-clés).
-- `web/app.js` : le tableau (placement libre, liens, zoom, son, langue, thème).
+- `web/prompt.js` : les consignes et la fiche (tirée de `web/knowledge.js`) envoyées à l'IA,
+  qui répond en JSON (notes, thème, liens entre notes, question d'entretien) et a pour
+  consigne de ne jamais rien inventer.
+- `worker/worker.js` : le relais IA personnel, sur Cloudflare Workers (gratuit). Il ajoute
+  lui-même les consignes (impossible de s'en servir comme IA « à tout faire »), n'accepte
+  que les requêtes venant du site, limite à 15 questions par minute et par visiteur, puis
+  essaie Groq (si une clé est fournie) et enfin l'IA intégrée de Cloudflare.
+- `web/ai.js` : la page appelle le relais ; s'il ne répond pas, elle passe par
+  [Pollinations.AI](https://pollinations.ai) (sans compte, ~1 réponse / 45 s par visiteur).
+- `web/app.js` : le tableau (placement libre, liens, zoom, son, thème, invitation FR / EN).
 
-Pour enrichir le chatbot, il suffit d'ajouter des entrées dans `knowledge.js`.
+Pour enrichir le chatbot, il suffit d'ajouter des lignes dans `web/knowledge.js`.
+
+## Brancher le relais IA (une seule fois, 10 minutes, 0 €)
+1. **Cloudflare** (sans carte bancaire) : créer un compte sur dash.cloudflare.com, ouvrir
+   *Workers & Pages* une première fois (cela crée l'adresse `xxx.workers.dev`).
+   - *Account ID* : affiché à droite de la page *Workers & Pages* (ou dans l'URL du tableau de bord).
+   - *API Token* : *My Profile → API Tokens → Create Token → modèle « Edit Cloudflare Workers »*.
+2. **Groq** (facultatif mais conseillé : plus rapide et quota en plus) : console.groq.com →
+   *API Keys → Create API Key*.
+3. Dans GitHub : *Settings → Secrets and variables → Actions → New repository secret* :
+   `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` et, si créé, `GROQ_API_KEY`.
+4. Relancer le workflow « Déployer le site » (*Actions → Déployer le site → Run workflow*) :
+   il publie le relais et y branche le chatbot automatiquement.
 
 ## Hébergement (0 €)
 GitHub Pages : le dossier `web/` est copié tel quel dans `/chatbot/` par le workflow

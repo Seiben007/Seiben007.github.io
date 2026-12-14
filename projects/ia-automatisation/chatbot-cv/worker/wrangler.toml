@@ -1,0 +1,9 @@
+# Relais IA du chatbot, déployé gratuitement par le workflow « Déployer le site ».
+name = "aymeric-chatbot"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# IA intégrée de Cloudflare (10 000 « neurones » gratuits par jour)
+[ai]
+binding = "AI"
