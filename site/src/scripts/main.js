@@ -71,25 +71,130 @@ export function initReveal() {
   els.forEach((e) => io.observe(e));
 }
 
-/* ---------- Curseur personnalisé ---------- */
-export function initCursor() {
+/* ---------- Traînée d'encre orange (pinceau) + guide « ensō » autour des éléments interactifs ---------- */
+// Un pinceau suit la souris et laisse une trace qui s'estompe. Près d'un lien ou d'un bouton,
+// la pointe quitte la souris et tourne vite autour de l'élément, comme un cercle zen tracé à l'encre.
+const INK_TARGETS = 'a[href], button:not(:disabled), input:not([type=hidden]), textarea, select, label[for], summary, [role="button"], [data-magnetic]';
+export function initInkTrail() {
   if (!finePointer() || reduceMotion()) return;
-  const dot = document.createElement('div');
-  const ring = document.createElement('div');
-  dot.className = 'cursor-dot'; ring.className = 'cursor-ring';
-  dot.setAttribute('aria-hidden', 'true'); ring.setAttribute('aria-hidden', 'true');
-  document.body.append(dot, ring);
-  document.documentElement.classList.add('has-cursor');
-  let x = innerWidth / 2, y = innerHeight / 2, rx = x, ry = y;
-  addEventListener('pointermove', (e) => { x = e.clientX; y = e.clientY; dot.style.transform = `translate(${x}px, ${y}px)`; });
-  addEventListener('pointerover', (e) => {
-    ring.classList.toggle('big', !!e.target.closest('a, button, input, textarea, label, [data-magnetic]'));
-  });
-  (function loop() {
-    rx += (x - rx) * 0.18; ry += (y - ry) * 0.18;
-    ring.style.transform = `translate(${rx}px, ${ry}px)`;
-    requestAnimationFrame(loop);
-  })();
+  const cv = document.createElement('canvas');
+  cv.className = 'ink-trail';
+  cv.setAttribute('aria-hidden', 'true');
+  document.body.append(cv);
+  const ctx = cv.getContext('2d');
+  let W = 0, H = 0, dpr = 1;
+  const resize = () => {
+    dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+  resize(); addEventListener('resize', resize);
+
+  let ink = '#ff7a1a';
+  const readInk = () => { ink = getComputedStyle(document.documentElement).getPropertyValue('--orange').trim() || ink; };
+  readInk(); new MutationObserver(readInk).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+
+  // Poils du pinceau : décalages fixes de part et d'autre du tracé, épaisseurs et opacités variées.
+  const bristles = Array.from({ length: 7 }, (_, i) => ({ off: (i - 3) / 3, w: 0.35 + Math.random() * 0.5, a: 0.35 + Math.random() * 0.55 }));
+  const LIFE = 650; // durée de vie d'un point de la traînée (ms)
+  const pts = []; // { x, y, t, w }
+  let mx = -100, my = -100, hx = -100, hy = -100, seen = false, lastMove = 0;
+
+  // Cibles interactives, relues de temps en temps (le DOM change peu).
+  let targets = [], targetsAt = 0;
+  const near = () => {
+    const now = performance.now();
+    if (now - targetsAt > 800) { targets = [...document.querySelectorAll(INK_TARGETS)]; targetsAt = now; }
+    let best = null, bd = 34;
+    for (const el of targets) {
+      const r = el.getBoundingClientRect();
+      if (!r.width || r.width > 420 || r.height > 180 || r.bottom < 0 || r.top > H) continue;
+      const dx = Math.max(r.left - mx, 0, mx - r.right), dy = Math.max(r.top - my, 0, my - r.bottom);
+      const d = Math.hypot(dx, dy);
+      if (d < bd) { bd = d; best = el; }
+    }
+    return best;
+  };
+
+  let focus = null, pending = null, pendingAt = 0, ang = 0, spin = 0, since = 0;
+  addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    mx = e.clientX; my = e.clientY; lastMove = performance.now();
+    if (!seen) { hx = mx; hy = my; seen = true; }
+  }, { passive: true });
+  document.addEventListener('pointerleave', () => { seen = false; });
+
+  let prev = performance.now();
+  (function frame(now) {
+    const dt = Math.min(50, now - prev); prev = now;
+    const hidden = document.documentElement.classList.contains('hide-cursor') || !seen;
+    const idle = now - lastMove > 2500; // souris immobile : l'ensō se termine et sèche
+    if (seen && !(idle && !pts.length)) {
+      // On ne s'enroule autour d'un élément qu'après ~100 ms à proximité (pas en le frôlant).
+      const cand = idle ? null : near();
+      if (cand !== pending) { pending = cand; pendingAt = now; }
+      const el = pending && now - pendingAt < 100 ? focus : pending;
+      if (el !== focus) {
+        focus = el; since = now;
+        if (el) { const r = el.getBoundingClientRect(); ang = Math.atan2(hy - (r.top + r.height / 2), hx - (r.left + r.width / 2)); spin = 0; }
+      }
+      let tx = mx, ty = my, k = 0.45;
+      if (focus) {
+        // L'ensō : ellipse autour de l'élément, parcourue vite puis de plus en plus calmement.
+        const r = focus.getBoundingClientRect();
+        const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        const rx = r.width / 2 + 14, ry = r.height / 2 + 12;
+        const age = (now - since) / 1000;
+        const speed = 2 * Math.PI * (0.6 + 2.2 * Math.exp(-age * 2.2)); // tours par seconde : 2,8 → 0,6
+        spin += speed * dt / 1000; ang += speed * dt / 1000;
+        const wobble = 1 + 0.05 * Math.sin(ang * 3 + age);
+        tx = cx + Math.cos(ang) * rx * wobble; ty = cy + Math.sin(ang) * ry * wobble; k = 0.55;
+      }
+      const ox = hx, oy = hy;
+      hx += (tx - hx) * k; hy += (ty - hy) * k;
+      const v = Math.hypot(hx - ox, hy - oy);
+      // Pinceau : épais quand il ralentit, fin quand il file.
+      const w = Math.max(2.6, Math.min(10, 11 - v * 0.3));
+      if (!hidden && (v > 0.25 || focus)) {
+        // On intercale des points pour un trait continu même lors d'un geste rapide.
+        const last = pts[pts.length - 1];
+        const steps = last ? Math.min(6, Math.ceil(v / 6)) : 1;
+        for (let i = 1; i <= steps; i++) {
+          const f = i / steps;
+          pts.push({ x: ox + (hx - ox) * f, y: oy + (hy - oy) * f, t: now, w: last ? last.w + (w - last.w) * f : w });
+        }
+        // Petites éclaboussures quand le geste est vif.
+        if (v > 28 && Math.random() < 0.35) pts.push({ x: hx + (Math.random() - 0.5) * 30, y: hy + (Math.random() - 0.5) * 30, t: now, w: 1 + Math.random() * 2.5, drop: true });
+      }
+    }
+    while (pts.length && now - pts[0].t > LIFE) pts.shift();
+    if (pts.length > 900) pts.splice(0, pts.length - 900);
+    if (!pts.length && cv.dataset.empty) { requestAnimationFrame(frame); return; } // rien à peindre
+    cv.dataset.empty = pts.length ? '' : '1';
+
+    ctx.clearRect(0, 0, W, H);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = ink; ctx.fillStyle = ink;
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i];
+      const life = 1 - (now - b.t) / LIFE;
+      if (life <= 0) continue;
+      if (b.drop) { ctx.globalAlpha = life * 0.6; ctx.beginPath(); ctx.arc(b.x, b.y, b.w * life, 0, 7); ctx.fill(); continue; }
+      if (a.drop) continue;
+      const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len, ny = dx / len;
+      const width = b.w * (0.25 + 0.75 * life); // la queue s'amincit en séchant
+      for (const br of bristles) {
+        const o = br.off * width * 0.6;
+        ctx.globalAlpha = life * life * br.a;
+        ctx.lineWidth = Math.max(0.4, width * br.w);
+        ctx.beginPath();
+        ctx.moveTo(a.x + nx * o, a.y + ny * o);
+        ctx.lineTo(b.x + nx * o, b.y + ny * o);
+        ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(frame);
+  })(prev);
 }
 
 /* ---------- Boutons magnétiques ---------- */
@@ -328,6 +433,6 @@ export function initCopyButtons() {
 }
 
 export function initAll() {
-  initTheme(); initLang(); initReveal(); initCursor(); initMagnetic();
+  initTheme(); initLang(); initReveal(); initInkTrail(); initMagnetic();
   initTilt(); initCounters(); initScrollWords(); initSteps(); initPlayground3D(); initMusicSection(); initProgress(); initVeilleToc(); initContactForm(); initCopyButtons();
 }
