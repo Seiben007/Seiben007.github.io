@@ -114,16 +114,20 @@ function writeNote(el, text, animate) {
   });
 }
 
-function collides(x, y, w, h, pad) {
-  // Zone de la question, comptée large : le tableau peut encore rétrécir après coup.
-  const s = Math.min(scale, 0.75), fw = form.offsetWidth / s / 2 + 24, fh = 80 / s;
-  if (Math.abs(x) < w / 2 + fw && Math.abs(y) < h / 2 + fh) return true;
-  return notes.some((n) => Math.abs(x - n.x) < (w + n.w) / 2 + pad && Math.abs(y - n.y) < (h + n.h) / 2 + pad);
+// La zone de la question (fixe à l'écran) est plus grande sur le tableau quand il rétrécit.
+function onForm(x, y, w, h, s) {
+  const fw = form.offsetWidth / s / 2 + 24 / s, fh = 80 / s;
+  return Math.abs(x) < w / 2 + fw && Math.abs(y) < h / 2 + fh;
+}
+function collides(x, y, w, h, pad, self) {
+  // Zone de la question comptée un peu large : le tableau peut encore rétrécir après coup.
+  if (onForm(x, y, w, h, Math.min(scale, 0.75))) return true;
+  return notes.some((n) => n !== self && Math.abs(x - n.x) < (w + n.w) / 2 + pad && Math.abs(y - n.y) < (h + n.h) / 2 + pad);
 }
 
 // Placement en couronnes autour du centre : on cherche la plus petite distance
 // libre, d'abord du côté de l'angle voulu (près de la réponse), puis tout autour.
-function place(w, h, angle, o = { x: 0, y: 0 }) {
+function place(w, h, angle, o = { x: 0, y: 0 }, self) {
   const { w: W, h: H } = area();
   const ratio = Math.max(0.9, Math.min(1.9, W / H));
   const steps = [0];
@@ -134,7 +138,7 @@ function place(w, h, angle, o = { x: 0, y: 0 }) {
         if (Math.abs(d) > spread) continue;
         const a = angle + d;
         const x = o.x + Math.cos(a) * r * ratio, y = o.y + Math.sin(a) * r;
-        if (!collides(x, y, w, h, 16)) return { x, y };
+        if (!collides(x, y, w, h, 16, self)) return { x, y };
       }
     }
   }
@@ -143,9 +147,23 @@ function place(w, h, angle, o = { x: 0, y: 0 }) {
 
 function fit() {
   const { w: W, h: H } = area();
-  let mx = 1, my = 1;
-  notes.forEach((n) => { mx = Math.max(mx, Math.abs(n.x) + n.w / 2); my = Math.max(my, Math.abs(n.y) + n.h / 2); });
-  scale = Math.max(0.5, Math.min(1, (W / 2 - 24) / mx, (H / 2 - (embedded ? 30 : 70)) / my));
+  for (let pass = 0; pass < 8; pass++) {
+    let mx = 1, my = 1;
+    notes.forEach((n) => { mx = Math.max(mx, Math.abs(n.x) + n.w / 2); my = Math.max(my, Math.abs(n.y) + n.h / 2); });
+    const fits = Math.min(1, (W / 2 - 24) / mx, (H / 2 - (embedded ? 30 : 70)) / my);
+    scale = Math.max(0.5, fits);
+    // Même au plus petit, ça déborde : on efface la réponse la plus ancienne (jamais la dernière).
+    const oldest = notes[0]?.group;
+    if (fits < 0.5 && oldest !== group) { notes.filter((n) => n.group === oldest).forEach(erase); continue; }
+    // En rétrécissant, la question peut recouvrir une note : on la déplace un peu plus loin.
+    const hidden = notes.filter((n) => onForm(n.x, n.y, n.w, n.h, scale));
+    if (!hidden.length) break;
+    hidden.forEach((n) => {
+      Object.assign(n, place(n.w, n.h, Math.atan2(n.y, n.x), undefined, n));
+      n.el.style.left = `${n.x}px`; n.el.style.top = `${n.y}px`;
+    });
+    notes.forEach((n) => { if (n.parent && n.path) n.path.setAttribute('d', curve(n.parent, n, n.k)); });
+  }
   world.style.transform = `translate(${pan.x}px, ${pan.y}px) scale(${scale})`;
 }
 
@@ -156,12 +174,17 @@ function edge(c, target, w, h, m = 10) {
   return { x: c.x + dx * t, y: c.y + dy * t };
 }
 
-function link(a, b, color) {
+function curve(a, b, k) {
   const from = edge(a, b, a.w, a.h), to = edge(b, a, b.w, b.h);
   const mx = (from.x + to.x) / 2, my = (from.y + to.y) / 2;
-  const dx = to.x - from.x, dy = to.y - from.y, k = rnd(-0.12, 0.12);
+  const dx = to.x - from.x, dy = to.y - from.y;
+  return `M${from.x},${from.y} Q${mx - dy * k},${my + dx * k} ${to.x},${to.y}`;
+}
+
+function link(a, b, color) {
+  b.k = rnd(-0.12, 0.12);
   const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  p.setAttribute('d', `M${from.x},${from.y} Q${mx - dy * k},${my + dx * k} ${to.x},${to.y}`);
+  p.setAttribute('d', curve(a, b, b.k));
   p.style.stroke = color;
   links.append(p);
 }
@@ -192,7 +215,7 @@ function addNote(item, i, parent) {
   const note = { el, id: `n${++noteCount}`, group, theme: item.theme, text: item.text, x, y, w, h, path: null };
   notes.push(note);
   // Seuls les mots-clés sont reliés (à leur réponse) : pas de trait qui traverse le tableau.
-  if (parent) { link(parent, note, color); note.path = links.lastChild; note.path.style.animationDelay = `${reduce.matches ? 0 : i}ms`; }
+  if (parent) { note.parent = parent; link(parent, note, color); note.path = links.lastChild; note.path.style.animationDelay = `${reduce.matches ? 0 : i}ms`; }
   // Les mots s'écrivent les uns après les autres ; chaque note attend la précédente.
   const delay = reduce.matches ? 0 : i;
   el.querySelectorAll('span').forEach((s) => { s.style.animationDelay = `${delay + parseFloat(s.style.animationDelay || 0)}ms`; });
