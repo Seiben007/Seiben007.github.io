@@ -1,5 +1,5 @@
 // Relais IA du chatbot « Aymeric ? » (Cloudflare Workers, offre gratuite).
-// La page envoie seulement { question, board } : les consignes et la fiche sont
+// La page envoie seulement { question, history } : les consignes et la fiche sont
 // ajoutées ici, donc ce relais ne peut pas servir d'IA « à tout faire » à d'autres.
 // Ordre d'essai : Groq (si la clé GROQ_API_KEY existe), puis l'IA de Cloudflare.
 import { buildMessages } from '../web/prompt.js';
@@ -39,7 +39,7 @@ async function groq(env, messages) {
       const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: { Authorization: `Bearer ${env.GROQ_API_KEY}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model, messages, temperature: 0.7, max_tokens: 1000, response_format: { type: 'json_object' } }),
+        body: JSON.stringify({ model, messages, temperature: 0.7, max_tokens: 1200, response_format: { type: 'json_object' } }),
       });
       if (res.ok) {
         const t = textOf(await res.json());
@@ -56,7 +56,7 @@ async function workersAI(env, messages) {
     try {
       const input = model.includes('gpt-oss')
         ? { instructions: messages[0].content, input: messages[1].content }
-        : { messages, max_tokens: 1000, temperature: 0.7 };
+        : { messages, max_tokens: 1200, temperature: 0.7 };
       const t = textOf(await env.AI.run(model, input));
       if (t.includes('{')) return { content: t, model };
     } catch { /* modèle indisponible ou quota du jour atteint */ }
@@ -75,10 +75,12 @@ export default {
     let body;
     try { body = await req.json(); } catch { return json({ error: 'bad request' }, 400, cors); }
     const question = typeof body?.question === 'string' ? body.question.trim().slice(0, 300) : '';
-    const board = Array.isArray(body?.board) ? body.board.slice(-30).filter((n) => n && typeof n.text === 'string') : [];
+    const history = (Array.isArray(body?.history) ? body.history.slice(-8) : [])
+      .filter((h) => h && typeof h.q === 'string' && typeof h.a === 'string')
+      .map((h) => ({ q: h.q.slice(0, 300), a: h.a.slice(0, 700) }));
     if (!question) return json({ error: 'empty' }, 400, cors);
 
-    const messages = buildMessages(question, board);
+    const messages = buildMessages(question, history);
     let out = null;
     if (env.GROQ_API_KEY) out = await groq(env, messages);
     if (!out && env.AI) out = await workersAI(env, messages);

@@ -142,21 +142,41 @@ export function initInkTrail() {
     let bestD = Infinity;
     for (let i = 0; i < 64; i++) { const [x, y] = rrPoint(r, i / 64); const d = (x - hx) ** 2 + (y - hy) ** 2; if (d < bestD) { bestD = d; orbitU = i / 64; } }
   }
+  const moveTo = (x, y) => {
+    mx = x; my = y; lastMove = performance.now();
+    if (!seen) { hx = mx; hy = my; seen = true; }
+  };
+  let inFrame = null; // zone interactive survolée dans le chatbot intégré (sinon null)
   addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse') return;
-    mx = e.clientX; my = e.clientY; lastMove = performance.now();
-    if (!seen) { hx = mx; hy = my; seen = true; }
+    inFrame = null; moveTo(e.clientX, e.clientY);
   }, { passive: true });
   document.addEventListener('pointerleave', () => { seen = false; });
+  // Le chatbot intégré (iframe) transmet la position de la souris : la traînée le traverse sans à-coups.
+  const virtual = new Map(); // un objet stable par zone, pour que l'orbite ne reparte pas à chaque mouvement
+  addEventListener('message', (e) => {
+    if (e.origin !== location.origin || e.data?.type !== 'ink-pointer') return;
+    const frame = [...document.querySelectorAll('iframe')].find((f) => f.contentWindow === e.source);
+    if (!frame) return;
+    const fr = frame.getBoundingClientRect(), ox = fr.left + frame.clientLeft, oy = fr.top + frame.clientTop;
+    moveTo(ox + e.data.x, oy + e.data.y);
+    const t = e.data.target;
+    if (!t) { inFrame = false; return; }
+    const key = String(t.key).slice(0, 80);
+    if (!virtual.has(key)) { if (virtual.size > 50) virtual.clear(); virtual.set(key, { r: null, getBoundingClientRect() { return this.r; } }); }
+    inFrame = virtual.get(key);
+    inFrame.r = { left: ox + t.x, top: oy + t.y, width: t.w, height: t.h, right: ox + t.x + t.w, bottom: oy + t.y + t.h };
+  });
 
   let prev = performance.now();
   (function frame(now) {
     const dt = Math.min(50, now - prev); prev = now;
     const hidden = document.documentElement.classList.contains('hide-cursor') || !seen;
-    const idle = now - lastMove > 500; // souris immobile
+    const still = now - lastMove; // depuis quand la souris est immobile (ms)
+    const idle = still > 120;
     if (seen) {
       // On ne s'enroule autour d'un élément qu'après ~100 ms à proximité (pas en le frôlant).
-      const cand = near();
+      const cand = inFrame === null ? near() : inFrame || null;
       if (cand !== pending) { pending = cand; pendingAt = now; }
       const el = pending && now - pendingAt < 100 ? focus : pending;
       if (el !== focus) {
@@ -183,17 +203,21 @@ export function initInkTrail() {
         }
         k = 0.55;
       } else if (idle) {
-        // Souris immobile : un 8 couché (symbole infini) autour d'elle.
-        loopT += 2 * Math.PI * dt / 1500;
-        const sn = Math.sin(loopT), cs = Math.cos(loopT), q = 1 + sn * sn, A = 46;
-        tx = mx + (A * cs) / q; ty = my + (A * sn * cs) / q; k = 0.5;
+        // Souris immobile : un 8 couché (symbole infini) naît sous elle et s'élargit en douceur.
+        const g = Math.min(1, (still - 120) / 700), A = 46 * g * g * (3 - 2 * g);
+        loopT += 2 * Math.PI * dt / (1500 + 900 * (1 - g)); // démarre lentement, puis trouve son rythme
+        const sn = Math.sin(loopT), cs = Math.cos(loopT), q = 1 + sn * sn;
+        tx = mx + (A * cs) / q; ty = my + (A * sn * cs) / q; k = 0.35 + 0.15 * g;
       }
       const ox = hx, oy = hy;
       hx += (tx - hx) * k; hy += (ty - hy) * k;
       const v = Math.hypot(hx - ox, hy - oy);
       // Pinceau : épais quand il ralentit, fin quand il file.
       const w = Math.max(2.6, Math.min(10, 11 - v * 0.3));
-      if (!hidden && (v > 0.25 || focus || idle)) {
+      if (!hidden && v <= 0.25 && !focus && pts.length) {
+        // Pinceau posé : la pointe reste humide sous la souris au lieu de sécher.
+        pts[pts.length - 1].t = now;
+      } else if (!hidden) {
         // On intercale des points pour un trait continu même lors d'un geste rapide.
         const last = pts[pts.length - 1];
         const steps = last ? Math.min(6, Math.ceil(v / 6)) : 1;

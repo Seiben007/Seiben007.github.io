@@ -66,7 +66,10 @@ body.has-later #board { right: var(--panel); }
   font: var(--nw) 21px/1.22 Kalam, 'Segoe Print', cursive; color: var(--ink);
   filter: var(--chalk); white-space: normal; pointer-events: none;
 }
-.note.k { font-size: 24px; font-weight: 700; }
+.note.r { max-width: 360px; font-size: 22px; text-align: center; }
+.note { transition: opacity .8s ease; }
+.note.old { opacity: .42; }
+.note.gone, #links path.gone { opacity: 0 !important; transition: opacity .6s ease; animation: none; }
 .note span { display: inline-block; opacity: 0; transform: translateY(3px); animation: write .5s ease forwards; }
 .note.again { animation: again .9s ease; }
 @keyframes write { to { opacity: 1; transform: none; } }
@@ -87,7 +90,7 @@ body.has-later #board { right: var(--panel); }
 @media (max-width: 760px) {
   :root { --panel: 0px; }
   .note { max-width: 190px; font-size: 18px; }
-  .note.k { font-size: 20px; }
+  .note.r { max-width: 250px; font-size: 18px; }
   body.has-later #board { right: 0; bottom: 28vh; }
   #later { top: auto; left: 0; width: auto; height: 28vh; padding: 18px 22px; border-left: 0; border-top: 1px solid var(--line); }
   #hint { left: 0; right: 0; }

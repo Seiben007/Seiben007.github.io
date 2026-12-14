@@ -22,16 +22,16 @@ async function post(url, body) {
 }
 
 // 1. Relais personnel
-async function viaRelay(question, board) {
-  const res = await post(API, { question, board });
+async function viaRelay(question, history) {
+  const res = await post(API, { question, history });
   if (!res.ok) throw new Error(`relais ${res.status}`);
   const data = await res.json();
   return parseAnswer(data.content);
 }
 
 // 2. Pollinations (null = pause imposée, à refaire)
-async function viaPollinations(question, board) {
-  const res = await post(POLLINATIONS, { model: 'openai', response_format: { type: 'json_object' }, messages: buildMessages(question, board) });
+async function viaPollinations(question, history) {
+  const res = await post(POLLINATIONS, { model: 'openai', response_format: { type: 'json_object' }, messages: buildMessages(question, history) });
   if (res.status === 402 || res.status === 429) {
     const body = await res.text();
     const wait = Number(res.headers.get('Retry-After')) || Number(body.match(/after (\d+)\s*s/i)?.[1]) || 45;
@@ -44,15 +44,16 @@ async function viaPollinations(question, board) {
 }
 
 // Lève une erreur seulement si aucune IA ne répond.
-export async function askAI(question, board) {
+// history : échanges précédents [{ q, a }]
+export async function askAI(question, history) {
   if (API) {
-    try { return await viaRelay(question, board); } catch { /* relais indisponible : secours */ }
+    try { return await viaRelay(question, history); } catch { /* relais indisponible : secours */ }
   }
   for (let attempt = 0; attempt < 4; attempt++) {
     const wait = pauseUntil - Date.now();
     if (wait > 0) await sleep(wait);
     try {
-      const r = await viaPollinations(question, board);
+      const r = await viaPollinations(question, history);
       if (r) return r;
     } catch (e) {
       if (attempt >= 1) throw e;

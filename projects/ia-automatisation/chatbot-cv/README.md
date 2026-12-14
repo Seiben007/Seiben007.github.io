@@ -3,9 +3,10 @@
 > Statut : ✅ en ligne sur https://seiben007.github.io/chatbot/
 
 ## Le principe
-Une seule question au centre d'une page blanche (ou noire). Chaque réponse s'écrit
-à la craie à un endroit libre du tableau, reliée aux notes du même thème : de
-question en question, une carte mentale se dessine. Une petite note de musique
+Une seule question au centre d'une page blanche (ou noire). Chaque réponse, rédigée
+par une IA qui suit la conversation, s'écrit à la craie autour du centre, entourée de
+quelques mots-clés : de question en question, une carte mentale se dessine (les
+réponses les plus anciennes s'effacent). Une petite note de musique
 accompagne chaque info.
 
 - Question hors sujet → un simple message : je ne réponds qu'aux questions sur Aymeric.
@@ -15,7 +16,7 @@ accompagne chaque info.
 Tout est gratuit et aucune clé n'apparaît dans le code :
 
 - `web/prompt.js` : les consignes et la fiche (tirée de `web/knowledge.js`) envoyées à l'IA,
-  qui répond en JSON (notes, thème, liens entre notes, question d'entretien) et a pour
+  qui reçoit les derniers échanges et répond en JSON (phrase de réponse, mots-clés, thème, question d'entretien) et a pour
   consigne de ne jamais rien inventer.
 - `worker/worker.js` : le relais IA personnel, sur Cloudflare Workers (gratuit). Il ajoute
   lui-même les consignes (impossible de s'en servir comme IA « à tout faire »), n'accepte
