@@ -97,11 +97,13 @@ function chime(i = 0, low = false) {
   } catch { /* audio indisponible : tant pis */ }
 }
 
-/* ---------- Tableau : placement libre et zoom automatique ---------- */
-const notes = []; // { el, id, theme, text, x, y, w, h }
+/* ---------- Tableau : placement libre, les anciennes notes s'éloignent ---------- */
+// Chaque note : { el, group, x, y (centre), z (taille), w0, h0 (taille à z = 1), rot, parent, path, k }
+const notes = [];
 let scale = 1, pan = { x: 0, y: 0 };
 const rnd = (a, b) => a + Math.random() * (b - a);
 const area = () => ({ w: board.clientWidth, h: board.clientHeight });
+const box = (n) => ({ x: n.x, y: n.y, w: n.w0 * n.z, h: n.h0 * n.z });
 
 function writeNote(el, text, animate) {
   el.textContent = '';
@@ -120,55 +122,113 @@ function onForm(x, y, w, h, s) {
   return Math.abs(x) < w / 2 + fw && Math.abs(y) < h / 2 + fh;
 }
 function collides(x, y, w, h, pad, self) {
-  // Zone de la question comptée un peu large : le tableau peut encore rétrécir après coup.
-  if (onForm(x, y, w, h, Math.min(scale, 0.75))) return true;
-  return notes.some((n) => n !== self && Math.abs(x - n.x) < (w + n.w) / 2 + pad && Math.abs(y - n.y) < (h + n.h) / 2 + pad);
+  if (onForm(x, y, w, h, Math.min(scale, 0.9))) return true;
+  return notes.some((n) => {
+    if (n === self) return false;
+    const o = box(n);
+    return Math.abs(x - o.x) < (w + o.w) / 2 + pad && Math.abs(y - o.y) < (h + o.h) / 2 + pad;
+  });
 }
 
-// Placement en couronnes autour du centre : on cherche la plus petite distance
-// libre, d'abord du côté de l'angle voulu (près de la réponse), puis tout autour.
+// Placement en couronnes : la plus petite distance libre, d'abord du côté de l'angle voulu.
 function place(w, h, angle, o = { x: 0, y: 0 }, self) {
   const { w: W, h: H } = area();
   const ratio = Math.max(0.9, Math.min(1.9, W / H));
   const steps = [0];
   for (let k = 1; k <= 12; k++) steps.push(k * 0.13, -k * 0.13);
   for (const spread of [1.2, Math.PI]) {
-    for (let r = o.x || o.y ? 20 : 40; r < 1400; r += 18) {
+    for (let r = o.x || o.y ? 20 : 40; r < 1400; r += 14) {
       for (const d of steps) {
         if (Math.abs(d) > spread) continue;
         const a = angle + d;
         const x = o.x + Math.cos(a) * r * ratio, y = o.y + Math.sin(a) * r;
-        if (!collides(x, y, w, h, 16, self)) return { x, y };
+        if (!collides(x, y, w, h, 14, self)) return { x, y };
       }
     }
   }
   return { x: rnd(-400, 400), y: rnd(-300, 300) };
 }
 
+/* Affichage : chaque note est dessinée à sa position « vue » (r), qui glisse vers sa cible. */
+function draw(n) {
+  n.el.style.transform = `translate(${n.r.x}px, ${n.r.y}px) translate(-50%, -50%) rotate(${n.rot}deg) scale(${n.r.z})`;
+}
+function drawLinks() {
+  notes.forEach((n) => {
+    if (!n.path) return;
+    const view = (m) => ({ x: m.r.x, y: m.r.y, w: m.w0 * m.r.z, h: m.h0 * m.r.z });
+    n.path.setAttribute('d', curve(view(n.parent), view(n), n.k));
+    n.path.style.strokeWidth = 1.6 * Math.max(0.35, n.r.z);
+  });
+}
+let anim = 0;
+function glide() {
+  cancelAnimationFrame(anim);
+  if (reduce.matches) { notes.forEach((n) => { n.r = { x: n.x, y: n.y, z: n.z }; draw(n); }); drawLinks(); return; }
+  const from = new Map(notes.map((n) => [n, { ...n.r }]));
+  const t0 = performance.now(), dur = 900;
+  (function step(now) {
+    const p = Math.min(1, (now - t0) / dur), e = 1 - (1 - p) ** 3;
+    notes.forEach((n) => {
+      const f = from.get(n);
+      n.r = { x: f.x + (n.x - f.x) * e, y: f.y + (n.y - f.y) * e, z: f.z + (n.z - f.z) * e };
+      draw(n);
+    });
+    drawLinks();
+    if (p < 1) anim = requestAnimationFrame(step);
+  })(t0);
+}
+
+// « Dézoom » : à chaque nouvelle réponse, les anciennes notes rapetissent et glissent vers
+// les bords du tableau. Le centre se libère pour la nouvelle réponse ; rien ne s'efface.
+const SHRINK = 0.7, PUSH = 0.35; // taille gardée ; part de la distance au bord gardée
+function recede() {
+  const { w: W, h: H } = area();
+  const Ex = W / 2 - 20, Ey = H / 2 - (embedded ? 24 : 60); // le cadre visible, sans zoom
+  notes.forEach((n) => {
+    n.z = Math.max(0.4, n.z * SHRINK); // les plus anciennes restent lisibles en zoomant
+    const ex = Math.max(40, Ex - n.w0 * n.z / 2), ey = Math.max(30, Ey - n.h0 * n.z / 2);
+    const rho = Math.hypot(n.x / ex, n.y / ey) || 1e-6;
+    const next = 1 - (1 - Math.min(rho, 1)) * PUSH; // celles qui débordaient reviennent au bord
+    n.x *= next / rho; n.y *= next / rho;
+  });
+  // Au bord, les notes se tassent : on les écarte doucement les unes des autres.
+  for (let it = 0; it < 40; it++) {
+    let moved = false;
+    for (let i = 0; i < notes.length; i++) for (let j = i + 1; j < notes.length; j++) {
+      const a = box(notes[i]), b = box(notes[j]);
+      const ox = (a.w + b.w) / 2 + 6 - Math.abs(a.x - b.x), oy = (a.h + b.h) / 2 + 6 - Math.abs(a.y - b.y);
+      if (ox <= 0 || oy <= 0) continue;
+      moved = true;
+      // On sépare selon l'axe qui demande le moins de mouvement.
+      if (ox < oy) { const d = (a.x < b.x ? -1 : 1) * ox / 2; notes[i].x += d; notes[j].x -= d; }
+      else { const d = (a.y < b.y ? -1 : 1) * oy / 2; notes[i].y += d; notes[j].y -= d; }
+    }
+    if (!moved) break;
+  }
+}
+
 function fit() {
   const { w: W, h: H } = area();
-  for (let pass = 0; pass < 8; pass++) {
+  for (let pass = 0; pass < 6; pass++) {
     let mx = 1, my = 1;
-    notes.forEach((n) => { mx = Math.max(mx, Math.abs(n.x) + n.w / 2); my = Math.max(my, Math.abs(n.y) + n.h / 2); });
-    const fits = Math.min(1, (W / 2 - 24) / mx, (H / 2 - (embedded ? 30 : 70)) / my);
-    scale = Math.max(0.5, fits);
-    // Même au plus petit, ça déborde : on efface la réponse la plus ancienne (jamais la dernière).
-    const oldest = notes[0]?.group;
-    if (fits < 0.5 && oldest !== group) { notes.filter((n) => n.group === oldest).forEach(erase); continue; }
-    // En rétrécissant, la question peut recouvrir une note : on la déplace un peu plus loin.
-    const hidden = notes.filter((n) => onForm(n.x, n.y, n.w, n.h, scale));
+    notes.forEach((n) => { const o = box(n); mx = Math.max(mx, Math.abs(o.x) + o.w / 2); my = Math.max(my, Math.abs(o.y) + o.h / 2); });
+    scale = Math.max(0.3, Math.min(1, (W / 2 - 20) / mx, (H / 2 - (embedded ? 24 : 60)) / my));
+    // En rétrécissant, la question peut recouvrir une note : on la déplace un peu plus loin,
+    // et ses mots-clés la suivent pour que les traits restent courts.
+    const hidden = notes.filter((n) => { const o = box(n); return onForm(o.x, o.y, o.w, o.h, scale); });
     if (!hidden.length) break;
-    hidden.forEach((n) => {
-      Object.assign(n, place(n.w, n.h, Math.atan2(n.y, n.x), undefined, n));
-      n.el.style.left = `${n.x}px`; n.el.style.top = `${n.y}px`;
-    });
-    notes.forEach((n) => { if (n.parent && n.path) n.path.setAttribute('d', curve(n.parent, n, n.k)); });
+    const move = (n, pos) => { n.x = pos.x; n.y = pos.y; };
+    hidden.forEach((n) => { const o = box(n); move(n, place(o.w, o.h, Math.atan2(o.y, o.x), undefined, n)); });
+    notes.filter((c) => c.parent && hidden.includes(c.parent) && !hidden.includes(c))
+      .forEach((c) => { const o = box(c); move(c, place(o.w, o.h, Math.atan2(c.parent.y, c.parent.x), c.parent, c)); });
   }
   world.style.transform = `translate(${pan.x}px, ${pan.y}px) scale(${scale})`;
+  glide();
 }
 
 // Point où le segment centre→cible sort du rectangle (w × h) autour du centre, plus une marge.
-function edge(c, target, w, h, m = 10) {
+function edge(c, target, w, h, m = 8) {
   const dx = target.x - c.x, dy = target.y - c.y;
   const t = Math.min(Math.abs((w / 2 + m) / (dx || 1e-6)), Math.abs((h / 2 + m) / (dy || 1e-6)), 1);
   return { x: c.x + dx * t, y: c.y + dy * t };
@@ -181,21 +241,11 @@ function curve(a, b, k) {
   return `M${from.x},${from.y} Q${mx - dy * k},${my + dx * k} ${to.x},${to.y}`;
 }
 
-function link(a, b, color) {
-  b.k = rnd(-0.12, 0.12);
-  const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  p.setAttribute('d', curve(a, b, b.k));
-  p.style.stroke = color;
-  links.append(p);
-}
-
-// item : { theme, text, reply? } ; parent : la note dont elle découle (sinon le centre)
-let noteCount = 0;
+// item : { theme, text, reply? } ; parent : la réponse dont découle un mot-clé
 let group = 0;
 function addNote(item, i, parent) {
-  // Même texte déjà écrit : dans la même réponse on l'ignore ; ailleurs on l'efface
-  // pour le réécrire à côté de la nouvelle réponse.
-  const twin = notes.find((n) => simple(n.text) === simple(item.text));
+  // Même texte déjà au tableau : dans la même réponse on l'ignore ; sinon il rejoint la nouvelle.
+  const twin = notes.find((n) => simple(n.el.textContent) === simple(item.text));
   if (twin?.group === group) return twin;
   if (twin) erase(twin);
   const el = document.createElement('p');
@@ -205,22 +255,36 @@ function addNote(item, i, parent) {
   el.style.visibility = 'hidden';
   writeNote(el, item.text, !reduce.matches);
   world.append(el);
-  const w = el.offsetWidth, h = el.offsetHeight;
-  // La réponse se place au plus près du centre ; ses mots-clés, autour d'elle.
+  const w0 = el.offsetWidth, h0 = el.offsetHeight;
+  // La réponse se place au plus près du centre ; ses mots-clés, autour d'elle, plutôt vers l'extérieur.
   const { x, y } = parent
-    ? place(w, h, Math.atan2(parent.y, parent.x) + rnd(-0.6, 0.6), parent) // autour de sa réponse, plutôt vers l'extérieur
-    : place(w, h, rnd(0, Math.PI * 2));
-  el.style.left = `${x}px`; el.style.top = `${y}px`;
-  el.style.transform = `translate(-50%, -50%) rotate(${rnd(-2.5, 2.5).toFixed(1)}deg)`;
-  const note = { el, id: `n${++noteCount}`, group, theme: item.theme, text: item.text, x, y, w, h, path: null };
+    ? place(w0, h0, Math.atan2(parent.y, parent.x) + rnd(-0.6, 0.6), parent)
+    : place(w0, h0, rnd(0, Math.PI * 2));
+  const note = { el, group, x, y, z: 1, w0, h0, rot: rnd(-2.5, 2.5).toFixed(1), r: { x, y, z: 1 }, parent: null, path: null };
   notes.push(note);
-  // Seuls les mots-clés sont reliés (à leur réponse) : pas de trait qui traverse le tableau.
-  if (parent) { note.parent = parent; link(parent, note, color); note.path = links.lastChild; note.path.style.animationDelay = `${reduce.matches ? 0 : i}ms`; }
+  draw(note);
+  if (parent) {
+    // Seuls les mots-clés sont reliés (à leur réponse) : pas de trait qui traverse le tableau.
+    note.parent = parent; note.k = rnd(-0.12, 0.12);
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.style.stroke = color;
+    p.style.animationDelay = `${reduce.matches ? 0 : i}ms`;
+    links.append(p);
+    note.path = p;
+  }
   // Les mots s'écrivent les uns après les autres ; chaque note attend la précédente.
   const delay = reduce.matches ? 0 : i;
   el.querySelectorAll('span').forEach((s) => { s.style.animationDelay = `${delay + parseFloat(s.style.animationDelay || 0)}ms`; });
   setTimeout(() => { el.style.visibility = ''; chime(notes.length); }, delay);
   return note;
+}
+
+function erase(n) {
+  const k = notes.indexOf(n);
+  if (k >= 0) notes.splice(k, 1);
+  notes.forEach((c) => { if (c.parent === n) { c.path?.remove(); c.path = null; c.parent = null; } });
+  n.el.classList.add('gone'); n.path?.classList.add('gone');
+  setTimeout(() => { n.el.remove(); n.path?.remove(); }, reduce.matches ? 0 : 700);
 }
 
 /* ---------- Questions ---------- */
@@ -249,28 +313,12 @@ const queue = [];
 let running = false;
 const history = []; // [{ q, a }] : ce qui a été dit, pour suivre la conversation
 
-// La réponse rédigée s'écrit près du centre, ses mots-clés autour d'elle.
-// Les réponses précédentes s'estompent un peu pour laisser la vedette à la nouvelle.
-function erase(n) {
-  const k = notes.indexOf(n);
-  if (k >= 0) notes.splice(k, 1);
-  n.el.classList.add('gone'); n.path?.classList.add('gone');
-  setTimeout(() => { n.el.remove(); n.path?.remove(); }, reduce.matches ? 0 : 700);
-}
-
-// Réponses gardées au tableau (moins sur petit écran) ; au-delà, la plus ancienne est effacée.
-const keep = () => (board.clientWidth < 600 ? 3 : 5);
+// La réponse rédigée s'écrit près du centre, ses mots-clés autour d'elle. Les réponses
+// précédentes s'estompent, rapetissent et s'éloignent vers les bords (molette ou doigts pour les relire).
 function showAnswer(r) {
   pan = { x: 0, y: 0 };
   notes.forEach((n) => n.el.classList.add('old'));
-  const groups = [...new Set(notes.map((n) => n.group))];
-  groups.slice(0, Math.max(0, groups.length - keep() + 1)).forEach((g) => {
-    for (let k = notes.length - 1; k >= 0; k--) {
-      const n = notes[k];
-      if (n.group !== g) continue;
-      erase(n);
-    }
-  });
+  recede();
   group++;
   const main = addNote({ theme: r.notes[0]?.theme || 'profil', text: r.reply, reply: true }, 0);
   let t = reduce.matches ? 0 : r.reply.split(' ').length * 55 + 250;
@@ -317,20 +365,56 @@ async function ask(q) {
 }
 form.addEventListener('submit', (e) => { e.preventDefault(); ask(input.value); });
 
-/* ---------- Déplacer le tableau à la souris ou au doigt ---------- */
-let drag = null;
+/* ---------- Se déplacer et zoomer : souris, molette, doigts ---------- */
+const show = () => { world.style.transform = `translate(${pan.x}px, ${pan.y}px) scale(${scale})`; };
+// Zoom centré sur un point de l'écran, pour relire les anciennes notes. Double-clic : vue d'ensemble.
+function zoomAt(x, y, next) {
+  const b = board.getBoundingClientRect();
+  const cx = x - b.left - b.width / 2, cy = y - b.top - b.height / 2;
+  next = Math.max(0.3, Math.min(4, next));
+  pan = { x: cx - (cx - pan.x) * next / scale, y: cy - (cy - pan.y) * next / scale };
+  scale = next;
+  world.classList.add('free'); show();
+  clearTimeout(zoomAt.t); zoomAt.t = setTimeout(() => world.classList.remove('free'), 150);
+}
+board.addEventListener('wheel', (e) => {
+  // Intégré à l'accueil : la molette fait défiler la page ; on zoome au pincement (ctrl + molette).
+  if (embedded && !e.ctrlKey) return;
+  e.preventDefault();
+  zoomAt(e.clientX, e.clientY, scale * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)));
+}, { passive: false });
+board.addEventListener('dblclick', (e) => { if (!e.target.closest('form')) { pan = { x: 0, y: 0 }; fit(); } });
+
+const touches = new Map();
+let drag = null, pinch = null;
 board.addEventListener('pointerdown', (e) => {
   if (e.target.closest('form')) return;
-  drag = { x: e.clientX - pan.x, y: e.clientY - pan.y, id: e.pointerId };
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
   board.setPointerCapture(e.pointerId);
-  board.classList.add('drag');
+  if (touches.size === 2) {
+    const [a, b] = [...touches.values()];
+    pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, s: scale }; drag = null;
+  } else {
+    drag = { x: e.clientX - pan.x, y: e.clientY - pan.y };
+    board.classList.add('drag');
+  }
 });
 board.addEventListener('pointermove', (e) => {
-  if (!drag) return;
-  pan = { x: e.clientX - drag.x, y: e.clientY - drag.y };
-  world.style.transform = `translate(${pan.x}px, ${pan.y}px) scale(${scale})`;
+  if (!touches.has(e.pointerId)) return;
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch && touches.size === 2) {
+    const [a, b] = [...touches.values()];
+    zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, pinch.s * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d);
+  } else if (drag) {
+    pan = { x: e.clientX - drag.x, y: e.clientY - drag.y };
+    show();
+  }
 });
-const stop = () => { drag = null; board.classList.remove('drag'); };
+const stop = (e) => {
+  touches.delete(e.pointerId);
+  if (touches.size < 2) pinch = null;
+  drag = null; board.classList.remove('drag');
+};
 board.addEventListener('pointerup', stop);
 board.addEventListener('pointercancel', stop);
 addEventListener('resize', fit);

@@ -36,7 +36,7 @@ body::before { content: ''; position: fixed; z-index: 4; top: 0; left: 0; right:
 body.has-later #board { right: var(--panel); }
 #board.drag { cursor: grabbing; }
 #world { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transition: transform .7s cubic-bezier(.2, .7, .2, 1); }
-#board.drag #world { transition: none; }
+#board.drag #world, #world.free { transition: none; }
 #links { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; }
 #links path { fill: none; stroke-width: 1.6; stroke-linecap: round; opacity: 0; filter: var(--chalk); animation: show .9s ease forwards; }
 
@@ -71,7 +71,6 @@ body.has-later #board { right: var(--panel); }
 .note.old { opacity: .42; }
 .note.gone, #links path.gone { opacity: 0 !important; transition: opacity .6s ease; animation: none; }
 .note span { display: inline-block; opacity: 0; transform: translateY(3px); animation: write .5s ease forwards; }
-.note.again { animation: again .9s ease; }
 @keyframes write { to { opacity: 1; transform: none; } }
 @keyframes show { to { opacity: .5; } }
 @keyframes again { 0%, 100% { scale: 1; } 35% { scale: 1.12; } }
