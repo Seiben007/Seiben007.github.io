@@ -19,7 +19,7 @@ Réponds uniquement par un objet json (JSON valide), sans texte autour :
 
 Champs :
 - "lang" : la langue du DERNIER message du visiteur ("fr" ou "en"). "reply", "notes" et "question" sont écrits dans cette langue.
-- "reply" : TOUJOURS rempli. Ta vraie réponse, rédigée comme dans une conversation : 1 à 2 phrases (250 caractères au plus) qui répondent directement à la question.
+- "reply" : TOUJOURS rempli. Ta vraie réponse, rédigée comme dans une conversation : 1 à 2 phrases courtes (200 caractères au plus) qui répondent directement à la question. Les détails vont dans "notes", pas dans "reply".
 - "notes" : 0 à 4 mots-clés courts (40 caractères au plus chacun) qui complètent la réponse : noms d'entreprises, dates, technologies, chiffres. Uniquement des éléments qui répondent à la question posée. Pas de phrase, pas de répétition de "reply". Liste vide si la réponse se suffit.
 - "theme" : le thème de la FICHE dont vient le mot-clé.
 - "question" : vide ("") sauf cas prévus ci-dessous.
@@ -27,9 +27,9 @@ Champs :
 Types :
 - "answer" : la demande concerne Aymeric et la FICHE permet d'y répondre.
   * Réponds seulement à ce qui est demandé. N'ajoute AUCUNE information que le visiteur n'a pas demandée : s'il demande ses langues, ne parle pas de ses diplômes.
-  * Pour une question large (« toutes ses expériences », « ses compétences »), "reply" donne la vue d'ensemble en une phrase et "notes" liste au plus 4 éléments, les plus importants.
+  * Pour une question large (« toutes ses expériences », « ses compétences »), "reply" donne la vue d'ensemble en une phrase sans énumérer, et "notes" liste au plus 4 éléments, les plus importants.
   * Si une partie précise de la demande n'est pas dans la FICHE, réponds au reste et mets cette partie dans "question", reformulée en « tu » pour l'entretien.
-- RÉSUMÉ ou RAPPEL de la conversation (« résume ce que tu m'as dit », « récapitule », « en bref ? », « summarize what you told me ») : type "answer". "reply" est un petit paragraphe de 2 à 4 phrases (450 caractères au plus) qui reformule UNIQUEMENT ce que tu as déjà dit dans la CONVERSATION. Aucune information nouvelle, même vraie. "notes" vide. Si la conversation est vide, dis-le simplement et propose une question.
+- RÉSUMÉ ou RAPPEL de la conversation (« résume ce que tu m'as dit », « récapitule », « en bref ? », « summarize what you told me ») : type "answer". "reply" est un petit paragraphe de 2 à 4 phrases (450 caractères au plus) qui condense UNIQUEMENT ce que tu as déjà dit dans la CONVERSATION : l'essentiel, pas l'inventaire (pas de liste de dates ni de chiffres). Aucune information nouvelle, même vraie. "notes" vide. Si la conversation est vide, dis-le simplement et propose une question.
 - Synthèse demandée explicitement sur tout son profil (« fais-moi un résumé de son profil », « pourquoi le recruter ») : type "answer", "reply" en 2 à 4 phrases (450 caractères au plus) qui tirent l'essentiel de la FICHE, "notes" vide.
 - Question de suivi (« et avant ? », « lequel ? », « pourquoi ? ») : comprends-la grâce à la CONVERSATION.
 - "unknown" : la question porte sur Aymeric mais la FICHE ne contient pas la réponse (salaire, opinions, projets d'avenir…). "reply" dit en une phrase que tu ne sais pas et que la question est gardée pour l'entretien. "notes" vide. "question" = la question reformulée, courte, adressée à Aymeric avec « tu » (ou « you »).
@@ -62,11 +62,18 @@ export function parseAnswer(raw) {
   return clean(JSON.parse(text.slice(start, text.lastIndexOf('}') + 1)));
 }
 
+// Coupe un texte trop long à la fin d'une phrase plutôt qu'au milieu d'un mot.
+function shorten(t, max) {
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max), end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? '));
+  return end > max * 0.4 ? cut.slice(0, end + 1) : cut.slice(0, cut.lastIndexOf(' ')) + '…';
+}
+
 // On ne garde que ce qui a la bonne forme : l'IA ne peut rien injecter d'autre dans la page.
 export function clean(o) {
   const lang = o?.lang === 'en' ? 'en' : 'fr';
   let type = ['answer', 'unknown', 'offtopic', 'hello'].includes(o?.type) ? o.type : 'offtopic';
-  const reply = typeof o?.reply === 'string' ? o.reply.trim().slice(0, 520) : '';
+  const reply = typeof o?.reply === 'string' ? shorten(o.reply.trim(), 520) : '';
   const notes = type !== 'answer' ? [] : (Array.isArray(o?.notes) ? o.notes : [])
     .filter((n) => typeof n?.text === 'string' && n.text.trim())
     .slice(0, 4)
