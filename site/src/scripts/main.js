@@ -1,4 +1,5 @@
 import { initPlayground3D } from './playground3d.js';
+import { initEarth } from './earth3d.js';
 // Toutes les interactions du site. Chaque fonction est indépendante et
 // ne fait rien si les éléments qu'elle cherche ne sont pas sur la page.
 
@@ -497,5 +498,5 @@ export function initCopyButtons() {
 
 export function initAll() {
   initTheme(); initLang(); initReveal(); initInkTrail(); initMagnetic();
-  initTilt(); initCounters(); initScrollWords(); initSteps(); initPlayground3D(); initMusicSection(); initProgress(); initVeilleToc(); initContactForm(); initCopyButtons();
+  initTilt(); initCounters(); initScrollWords(); initSteps(); initPlayground3D(); initEarth(); initMusicSection(); initProgress(); initVeilleToc(); initContactForm(); initCopyButtons();
 }

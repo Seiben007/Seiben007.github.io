@@ -6,19 +6,23 @@
   --radius: 28px;
   --font-display: 'Space Grotesk', Inter, system-ui, sans-serif;
   --font-body: Inter, system-ui, sans-serif;
+  /* La Terre de l'accueil : bleu et vert classiques, dans les deux thèmes */
+  --earth-sea: #2f7fd0; --earth-deep: #1b4f8f; --earth-land: #4aa55a; --earth-france: #5cbd6b;
+  --earth-ice: #eef4f7; --earth-coast: #8fd39a; --earth-border: rgba(255, 255, 255, .55); --earth-glow: #7cc0ff;
   color-scheme: light;
 }
 :root.dark {
   --bg: #101010; --fg: #f4f4f1; --muted: #a3a3a0; --card: #1d1d1c;
   --ink: #f4f4f1; --ink-fg: #101010;
   --orange: #ff8a3d;
+  --earth-glow: #4d9cff;
   color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body {
-  margin: 0; background: var(--bg); color: var(--fg);
+  margin: 0; overflow-x: clip; /* la Terre déborde du cadre sans créer de défilement horizontal */ background: var(--bg); color: var(--fg);
   font-family: var(--font-body); -webkit-font-smoothing: antialiased;
   transition: background .5s, color .5s;
 }
