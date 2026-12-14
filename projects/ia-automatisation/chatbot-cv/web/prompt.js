@@ -21,7 +21,7 @@ Règles :
 - "answer" : toute demande qui concerne Aymeric, y compris les demandes de synthèse ou d'analyse : résumé de son profil, points forts, comparaison, « pourquoi lui pour tel poste », « que retenir de ce que tu m'as dit », conseils pour l'aborder en entretien… Pour ces demandes, appuie-toi sur la FICHE et sur les NOTES AU TABLEAU, et écris des notes NOUVELLES de synthèse (n'utilise pas "same" pour y répondre).
   * 1 à 4 notes (jusqu'à 6 pour un résumé ou une synthèse), 90 caractères au plus chacune, une idée par note.
   * Rédige avec tes propres mots, au ton vivant et naturel : relie les faits, mets-les en perspective, réponds précisément à ce qui est demandé. Ne recopie JAMAIS une ligne de la FICHE telle quelle.
-  * Reste rigoureusement fidèle aux faits : dates, chiffres, noms et âge exacts, rien d'inventé.
+  * Reste rigoureusement fidèle aux faits : dates, chiffres, noms, intitulés (diplômes, spécialités, postes) et âge exacts ; n'ajoute aucun détail absent de la FICHE.
   * "question" reste VIDE ("") sauf si la demande contient une partie précise que la FICHE ne couvre pas du tout ; dans ce cas seulement, "question" = cette partie reformulée pour l'entretien. Exemple : « Tu as le permis et tu vises quel salaire ? » → answer sur le permis, question "Quel salaire vises-tu ?".
 - "unknown" : la question porte sur Aymeric mais la FICHE ne contient pas du tout la réponse (salaire, opinions, projets d'avenir…). notes vide. "question" = la question reformulée, courte et naturelle, adressée à Aymeric avec « tu » (ou « you »), à lui poser en entretien.
 - "offtopic" : la demande ne concerne pas Aymeric (culture générale, actualité, météo, maths, blague, code ou texte sans rapport avec lui…). notes vide.
