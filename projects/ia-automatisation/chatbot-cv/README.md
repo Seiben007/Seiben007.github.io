@@ -5,8 +5,9 @@
 ## Le principe
 Une seule question au centre d'une page blanche (ou noire). Chaque réponse, rédigée
 par une IA qui suit la conversation, s'écrit à la craie autour du centre, entourée de
-quelques mots-clés : de question en question, une carte mentale se dessine (les
-réponses les plus anciennes s'effacent). Une petite note de musique
+quelques mots-clés : de question en question, une carte mentale se dessine. Les
+réponses précédentes rapetissent et s'éloignent vers les bords pour laisser la place
+aux nouvelles ; on les relit en zoomant (molette ou pincement). Une petite note de musique
 accompagne chaque info.
 
 - Question hors sujet → un simple message : je ne réponds qu'aux questions sur Aymeric.
