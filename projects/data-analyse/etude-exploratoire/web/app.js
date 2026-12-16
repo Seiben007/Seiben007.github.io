@@ -1,5 +1,6 @@
 // Étude exploratoire DVF : récit en 6 chapitres, graphiques et simulateur de budget.
 import { initChrome, onLang, L, fmt, barsH, lines, columns, onResize } from '../data-commun/kit.js';
+import { explorer } from './bi.js';
 
 const DICT = {
   fr: {
@@ -35,12 +36,32 @@ const DICT = {
     'h.2': 'Typage, dédoublonnage, regroupement des lignes par vente, filtres de cohérence, zoom sur les 95 communes.',
     'h.3': 'Uniquement des agrégats d’au moins 10 ventes : aucune vente individuelle ni adresse n’est publiée.',
     'h.4': 'L’analyse complète, pas à pas, avec ses graphiques et ses limites, lisible directement sur GitHub.',
+    'bi.k': 'Tableau de bord', 'bi.t': 'Explorez le marché vous-même',
+    'bi.p': 'Avant le récit, les données brutes en mode BI. Chaque graphique filtre tous les autres : cliquez sur une commune, une année, un nombre de pièces ou un type de bien, et tout se recalcule.',
+    'bi.hint': 'Clic : filtrer sur cet élément · <kbd>Ctrl</kbd> + clic : en ajouter plusieurs · la croix d’une pastille retire le filtre.',
+    'bi.fType': 'Type', 'bi.fYear': 'Année', 'bi.all': 'Tous', reset: 'Tout effacer', 'bi.none': 'Aucun filtre : toute la métropole, 2022-2025.', 'bi.remove': 'Retirer le filtre',
+    'bi.kN': 'ventes', 'bi.kM2': 'prix médian au m² (€)', 'bi.kPrix': 'prix médian d’un bien', 'bi.kSurf': 'surface médiane',
+    'bi.com': 'Communes', 'bi.comS1': (n) => `${n} communes · prix médian au m², en euros. Lille en bleu.`, 'bi.comS2': (n) => `${n} communes · nombre de ventes. Lille en bleu.`,
+    'bi.byPrice': 'Par prix', 'bi.byVol': 'Par volume', 'bi.years': 'Ventes par année', 'bi.types': 'Type de bien', 'bi.typesS': 'Prix médian au m²',
+    'bi.piecesT': 'Nombre de pièces', 'bi.piecesS': 'Prix médian au m²', 'bi.pc': 'p.', 'bi.pAll': 'Toutes',
+    'bi.hist': 'Répartition des prix au m²', 'bi.histS': 'Ventes de la sélection, par tranches de 250 €', 'bi.mois': 'Ventes par mois', 'bi.moisS': 'Cumul de la sélection',
+    'bi.note': 'Construit sur un cube d’agrégats d’au moins 10 ventes par cellule (commune × type × année × pièces) ; les médianes sont lues dans des histogrammes. Les cellules trop petites sont regroupées dans « Autres communes ».',
     nb: 'Lire le notebook', code: 'Voir le code',
     src: 'Sources : DGFiP, Demandes de valeurs foncières (DVF), data.gouv.fr ; liste des communes : INSEE, Code officiel géographique. Ventes de 2022 à 2025, hors Alsace-Moselle et Mayotte (non couverts par DVF).',
     eur: '€/m²', ventes: 'ventes', frLines: (n) => `Point de départ : <strong>${n} lignes brutes</strong> pour toute la France, puis le zoom sur la métropole.`,
   },
   en: {
     title: 'Buying in the Lille metropolitan area · Exploratory study', back: 'My projects', theme: 'Toggle theme',
+    'bi.k': 'Dashboard', 'bi.t': 'Explore the market yourself',
+    'bi.p': 'Before the story, the raw data in BI mode. Every chart filters all the others: click a town, a year, a number of rooms or a property type, and everything is recomputed.',
+    'bi.hint': 'Click: filter on this item · <kbd>Ctrl</kbd> + click: add several · the cross on a pill removes the filter.',
+    'bi.fType': 'Type', 'bi.fYear': 'Year', 'bi.all': 'All', reset: 'Clear all', 'bi.none': 'No filter: the whole metropolitan area, 2022-2025.', 'bi.remove': 'Remove filter',
+    'bi.kN': 'sales', 'bi.kM2': 'median price per m² (€)', 'bi.kPrix': 'median property price', 'bi.kSurf': 'median floor area',
+    'bi.com': 'Towns', 'bi.comS1': (n) => `${n} towns · median price per m², in euros. Lille in blue.`, 'bi.comS2': (n) => `${n} towns · number of sales. Lille in blue.`,
+    'bi.byPrice': 'By price', 'bi.byVol': 'By volume', 'bi.years': 'Sales per year', 'bi.types': 'Property type', 'bi.typesS': 'Median price per m²',
+    'bi.piecesT': 'Number of rooms', 'bi.piecesS': 'Median price per m²', 'bi.pc': 'rm', 'bi.pAll': 'All',
+    'bi.hist': 'Price per m² distribution', 'bi.histS': 'Sales in the selection, in €250 bands', 'bi.mois': 'Sales per month', 'bi.moisS': 'Selection total',
+    'bi.note': 'Built on a cube of aggregates of at least 10 sales per cell (town × type × year × rooms); medians are read from histograms. Cells that are too small are pooled into “Other towns”.',
     'src.a': '<strong>Lille European Metropolis (MEL)</strong>The area studied: its 95 towns, from Lille to Roubaix, Tourcoing and Villeneuve-d’Ascq',
     'src.b': '<strong>DGFiP · data.gouv.fr</strong>DVF land value requests: every property sale published by the French tax administration',
     kicker: 'Exploratory study · Real estate',
@@ -158,3 +179,4 @@ document.getElementById('budget').addEventListener('input', render);
 render();
 onLang(render);
 onResize(render);
+explorer(T);

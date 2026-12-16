@@ -36,11 +36,12 @@
       </div>
     </section>
 
+    <p class="hint hint-top" data-t="hint">Cliquez sur n’importe quelle barre, case, point ou département pour filtrer tout le tableau. <kbd>Ctrl</kbd> + clic pour en sélectionner plusieurs.</p>
     <section class="filters card" aria-label="Filtres" data-t-aria="filters">
       <div class="f"><span class="fl" data-t="f.year">Année</span><div class="chips" id="f-year"></div></div>
       <div class="f"><span class="fl" data-t="f.dep">Département</span><select class="chip" id="f-dep"></select></div>
       <div class="f"><span class="fl" data-t="f.grav">Gravité</span><div class="chips" id="f-grav"></div></div>
-      <div class="f f-active"><span id="active" aria-live="polite"></span><button class="chip" id="reset" type="button" data-t="reset">Tout effacer</button></div>
+      <div class="f f-active"><div class="pills" id="active" aria-live="polite"></div><button class="chip" id="reset" type="button" data-t="reset">Tout effacer</button></div>
     </section>
 
     <section class="kpis" id="kpis" aria-live="polite"></section>
@@ -59,7 +60,7 @@
           <div id="months"></div>
         </div>
         <div class="card">
-          <h2 data-t="heat.t">Jour et heure</h2><p class="sub" data-t="heat.s">Victimes selon le moment de l’accident.</p>
+          <h2 data-t="heat.t">Jour et heure</h2><p class="sub" data-t="heat.s2">Victimes selon le moment de l’accident. Cliquez sur un jour pour le prendre en entier.</p>
           <div id="heat"></div>
         </div>
       </div>
@@ -73,6 +74,8 @@
       <div class="card"><h2 data-t="lum.t">Luminosité</h2><div id="lum"></div></div>
       <div class="card"><h2 data-t="route.t">Type de route</h2><div id="route"></div></div>
       <div class="card"><h2 data-t="atm.t">Météo</h2><div id="atm"></div></div>
+      <div class="card"><h2 data-t="agg.t">Lieu</h2><div id="agg"></div></div>
+      <div class="card"><h2 data-t="sexe.t">Sexe de la victime</h2><div id="sexe"></div></div>
     </section>
 
     <section class="insights">

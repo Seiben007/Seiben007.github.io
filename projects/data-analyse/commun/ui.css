@@ -133,3 +133,28 @@ select.chip { appearance: none; padding-right: 28px; background-image: linear-gr
 .logos span { display: inline-flex; align-items: center; gap: 8px; color: var(--fg); font-weight: 500; }
 .logos svg { width: 22px; height: 22px; }
 .logos .pl { color: var(--muted); font-weight: 400; }
+
+/* Filtres croisés façon BI */
+.chart .lbl.sel { font-weight: 700; fill: var(--fg); }
+.chart [role='button']:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.chart text[role='button']:hover { fill: var(--fg); text-decoration: underline; }
+.pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pill { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; padding: 6px 8px 6px 12px; font: 600 13px var(--font-body); background: var(--accent); color: var(--on-accent); cursor: pointer; }
+.pill span { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: color-mix(in srgb, var(--on-accent) 22%, transparent); font-size: 13px; line-height: 1; }
+.pill:hover span { background: color-mix(in srgb, var(--on-accent) 38%, transparent); }
+.pill-none { color: var(--muted); font-size: 13px; }
+.hint { color: var(--muted); font-size: 13px; margin: 0; }
+.hint kbd { font: 600 11px ui-monospace, Menlo, monospace; padding: 2px 5px; border-radius: 5px; border: 1px solid var(--line); background: var(--bg); }
+
+/* Barre de filtres et indicateurs (tableaux de bord) */
+.filters { display: flex; flex-wrap: wrap; gap: 14px 26px; align-items: center; position: sticky; top: 61px; z-index: 10; padding: 14px 18px; border: 1px solid var(--line); background: color-mix(in srgb, var(--card) 96%, transparent); backdrop-filter: blur(10px); }
+.f { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.fl { font: 600 12px var(--font-display); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.f-active { margin-left: auto; color: var(--muted); font-size: 13px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; margin: 16px 0; }
+.kpis .card { padding: 18px 20px; }
+@media (max-width: 720px) {
+  .kpis { grid-template-columns: repeat(2, 1fr); }
+  .filters { position: static; }
+  .f-active { margin-left: 0; }
+}

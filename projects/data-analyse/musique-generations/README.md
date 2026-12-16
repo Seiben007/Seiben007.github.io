@@ -29,3 +29,6 @@ python pipeline/deezer.py   # photographie des Top Deezer du jour
 - *Music & Mental Health Survey Results*, Catherine Rasgaitis, Kaggle, 2022 (domaine public, CC0).
 - *Spotify Songs*, TidyTuesday 2020-01-21 (données de l'API Spotify collectées avec `spotifyr`).
 - Classements *Top France* et *Top Monde* de Deezer, via l'API publique `api.deezer.com` (consultation ponctuelle, sans clé).
+
+## Explorateur interactif
+Un tableau de bord à filtres croisés : les 735 réponses du sondage (anonymes, domaine public) sont exportées une ligne par répondant dans `web/data/explore.json`, avec un cube décennie × genre de playlist pour le catalogue Spotify. Chaque graphique filtre tous les autres, Ctrl + clic pour une sélection multiple.

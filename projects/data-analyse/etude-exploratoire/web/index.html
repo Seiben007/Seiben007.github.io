@@ -35,6 +35,32 @@
       </div>
     </section>
 
+    <section class="bi" id="explorer" aria-labelledby="bi-t">
+      <p class="kicker" data-t="bi.k">Tableau de bord</p>
+      <h2 id="bi-t" data-t="bi.t">Explorez le marché vous-même</h2>
+      <p class="txt" data-t="bi.p"></p>
+      <p class="hint hint-top" data-t="bi.hint"></p>
+      <div class="filters card" role="region" aria-label="Filtres">
+        <div class="f"><span class="fl" data-t="bi.fType">Type</span><div class="chips" id="bi-f-type"></div></div>
+        <div class="f"><span class="fl" data-t="bi.fYear">Année</span><div class="chips" id="bi-f-year"></div></div>
+        <div class="f f-active"><div class="pills" id="bi-active" aria-live="polite"></div><button class="chip" id="bi-reset" type="button" data-t="reset">Tout effacer</button></div>
+      </div>
+      <div class="kpis" id="bi-kpis" aria-live="polite"></div>
+      <div class="bi-grid">
+        <div class="card"><div class="head"><div><h3 data-t="bi.com">Communes</h3><p class="sub" id="bi-com-s"></p></div><div class="chips" id="bi-sort"></div></div><div id="bi-communes" class="scroll"></div></div>
+        <div class="bi-col">
+          <div class="card"><h3 data-t="bi.years">Ventes par année</h3><div id="bi-years"></div></div>
+          <div class="card"><h3 data-t="bi.types">Type de bien</h3><p class="sub" data-t="bi.typesS"></p><div id="bi-types"></div></div>
+          <div class="card"><h3 data-t="bi.piecesT">Nombre de pièces</h3><p class="sub" data-t="bi.piecesS"></p><div id="bi-pieces"></div></div>
+        </div>
+      </div>
+      <div class="two bi-two">
+        <div class="card"><h3 data-t="bi.hist">Répartition des prix au m²</h3><p class="sub" data-t="bi.histS"></p><div id="bi-hist"></div></div>
+        <div class="card"><h3 data-t="bi.mois">Ventes par mois</h3><p class="sub" data-t="bi.moisS"></p><div id="bi-mois"></div></div>
+      </div>
+      <p class="sub bi-note" data-t="bi.note"></p>
+    </section>
+
     <section class="chap">
       <p class="num">01</p>
       <div><h2 data-t="c1.t">Du data lake à la vente analysable</h2>

@@ -146,6 +146,20 @@ def build():
     out['spotify_n'] = len(s)
     (WEB / 'musique.json').write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')))
 
+    # --- Explorateur interactif : une ligne compacte par répondant (sondage anonyme, domaine public CC0)
+    #     et un cube décennie × genre de playlist pour le catalogue. Les filtres croisés tournent dans le navigateur.
+    SERVICES = ['Spotify', 'YouTube Music', 'Apple Music', 'Pandora', 'Other streaming service', 'I do not use a streaming service.']
+    EFFECTS = ['Improve', 'No effect', 'Worsen']
+    PL = sorted(s.playlist_genre.unique())
+    freq = d[GENRES].fillna(0).astype(int).astype(str).agg(''.join, axis=1)
+    reps_web = [[int(t), int(fg), float(h), int(ex), SERVICES.index(sv) if sv in SERVICES else 4, EFFECTS.index(ef) if ef in EFFECTS else 3, fq]
+                for t, fg, h, ex, sv, ef, fq in zip(d.tranche, d.genre_prefere, d.hours, d.exploratory, d.service, d['Music effects'], freq)]
+    cube = []
+    for (dc, pg), g in s.groupby(['decennie', 'playlist_genre']):
+        cube.append([int(dc), PL.index(pg), len(g), *[round(float(g[f].sum()), 2) for f in FEATURES], round(float(g.duree_min.sum()), 1), round(float(g.tempo.sum()), 0)])
+    (WEB / 'explore.json').write_text(json.dumps({'reps': reps_web, 'services': SERVICES, 'effects': EFFECTS, 'playlists': PL, 'cube': cube}, separators=(',', ':')))
+    print('explorateur :', len(reps_web), 'répondants,', len(cube), 'cellules du catalogue')
+
     # --- Modèle en étoile pour Power BI
     db = duckdb.connect()
     reps = d[['id', 'age', 'tranche', 'genre_prefere', 'hours', 'exploratory', 'instrumentiste', 'n_genres', 'service', 'Anxiety', 'Depression', 'Insomnia', 'OCD', 'Music effects']].rename(

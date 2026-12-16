@@ -51,6 +51,38 @@ export function showTip(html, e) {
 }
 export const hideTip = () => tip.classList.remove('on');
 
+
+/* ---------- Sélection façon BI ----------
+   Un filtre est un Set de clés. Clic : ne garder que cet élément (ou tout désélectionner s'il était seul) ;
+   Ctrl, Cmd ou Maj + clic : ajouter ou retirer l'élément de la sélection. */
+export function pick(sel, key, e) {
+  const multi = !!(e && (e.ctrlKey || e.metaKey || e.shiftKey));
+  if (!multi) return sel.size === 1 && sel.has(key) ? new Set() : new Set([key]);
+  const s = new Set(sel); if (s.has(key)) s.delete(key); else s.add(key); return s;
+}
+const on = (active, key) => !active || (active instanceof Set ? active.size === 0 || active.has(key) : active === key);
+const isSel = (active, key) => active != null && (active instanceof Set ? active.has(key) : active === key);
+// Rend un élément SVG cliquable au clavier comme à la souris
+function clickable(node, label, pressed, fn) {
+  node.style.cursor = 'pointer';
+  node.setAttribute('tabindex', '0'); node.setAttribute('role', 'button');
+  node.setAttribute('aria-label', label); node.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+  node.addEventListener('click', (e) => { hideTip(); fn(e); });
+  node.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(e); } });
+}
+/** Pastilles des filtres actifs, chacune avec sa croix. items: [{label, clear}] */
+export function pills(host, items, opts = {}) {
+  host.innerHTML = '';
+  if (!items.length) { host.innerHTML = `<span class="pill-none">${opts.none || ''}</span>`; return; }
+  for (const it of items) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'pill'; b.innerHTML = `${it.label}<span aria-hidden="true">×</span>`;
+    b.setAttribute('aria-label', `${opts.remove || 'Retirer'} : ${it.label.replace(/<[^>]+>/g, '')}`);
+    b.addEventListener('click', it.clear);
+    host.appendChild(b);
+  }
+}
+
 /* ---------- SVG ---------- */
 export function el(tag, attrs = {}, parent) {
   const n = document.createElementNS(NS, tag);
@@ -82,12 +114,12 @@ export function barsH(host, items, opts = {}) {
   items.forEach((d, i) => {
     const y = i * row + 2, bw = Math.min(plotW, Math.max(d.value > 0 ? 2 : 0, (d.value / max) * plotW));
     const g = el('g', {}, s);
-    const dim = opts.active != null && opts.active !== d.key;
-    text(g, labelW - 10, y + row / 2 + 4, d.label, { 'text-anchor': 'end', class: 'lbl' });
-    el('path', { d: barPath(labelW, y + gap / 2, bw, row - gap), style: `fill:${d.color || 'var(--d1)'};opacity:${dim ? 0.3 : 1}` }, g);
+    const dim = !on(opts.active, d.key);
+    text(g, labelW - 10, y + row / 2 + 4, d.label, { 'text-anchor': 'end', class: isSel(opts.active, d.key) ? 'lbl sel' : 'lbl' });
+    el('path', { d: barPath(labelW, y + gap / 2, bw, row - gap), style: `fill:${d.color || 'var(--d1)'};opacity:${dim ? 0.28 : 1}` }, g);
     text(g, labelW + bw + 8, y + row / 2 + 4, (opts.format || fmt)(d.value), { class: 'val' });
     const hit = el('rect', { x: 0, y, width: w, height: row, class: 'hit' }, g);
-    if (opts.onClick) { hit.style.cursor = 'pointer'; hit.addEventListener('click', () => opts.onClick(d)); }
+    if (opts.onClick) clickable(hit, d.label, isSel(opts.active, d.key), (e) => opts.onClick(d, e));
     hit.addEventListener('pointermove', (e) => showTip(d.tip || `<b>${d.label}</b><br>${(opts.format || fmt)(d.value)}`, e));
     hit.addEventListener('pointerleave', hideTip);
   });
@@ -105,10 +137,12 @@ export function columns(host, items, opts = {}) {
   const every = opts.every || Math.ceil(n / Math.floor(w / 42));
   items.forEach((d, i) => {
     const x = 4 + i * slot + (slot - bw) / 2, bh = Math.max(d.value > 0 ? 1 : 0, (d.value / max) * (h - padB - padT));
-    el('path', { d: barPath(x, h - padB - bh, bw, bh, 'v'), style: `fill:${d.color || 'var(--d1)'}` }, s);
+    const key = d.key ?? i;
+    el('path', { d: barPath(x, h - padB - bh, bw, bh, 'v'), style: `fill:${d.color || 'var(--d1)'};opacity:${on(opts.active, key) ? 1 : 0.28}` }, s);
     if (i % every === 0 && d.label) text(s, x + bw / 2, h - 8, d.label, { 'text-anchor': 'middle' });
     if (opts.showValues) text(s, x + bw / 2, h - padB - bh - 6, (opts.format || fmt)(d.value), { 'text-anchor': 'middle', class: 'val' });
     const hit = el('rect', { x: 4 + i * slot, y: 0, width: slot, height: h, class: 'hit' }, s);
+    if (opts.onClick) clickable(hit, d.name || d.label || String(key), isSel(opts.active, key), (e) => opts.onClick({ ...d, key }, e));
     hit.addEventListener('pointermove', (e) => showTip(d.tip || `<b>${d.label}</b><br>${(opts.format || fmt)(d.value)}`, e));
     hit.addEventListener('pointerleave', hideTip);
   });
@@ -138,6 +172,10 @@ export function lines(host, labels, series, opts = {}) {
     d.values.forEach((v, i) => { if (v != null) p += `${p ? 'L' : 'M'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`; });
     el('path', { d: p, fill: 'none', style: `stroke:${d.color}`, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, s);
   });
+  // Points sélectionnés (filtre actif sur l'axe des X)
+  if (opts.active && opts.active.size) series.forEach((d) => d.values.forEach((v, i) => {
+    if (v != null && opts.active.has(opts.keys ? opts.keys[i] : i)) el('circle', { cx: X(i), cy: Y(v), r: 5.5, style: `fill:${d.color};stroke:var(--card);stroke-width:2` }, s);
+  }));
   // Réticule + info-bulle
   const cross = el('line', { y1: padT, y2: h - padB, class: 'grid-l', style: 'stroke:var(--fg);opacity:0' }, s);
   const dots = series.map((d) => el('circle', { r: 4.5, style: `fill:${d.color};stroke:var(--card);stroke-width:2;opacity:0` }, s));
@@ -150,6 +188,14 @@ export function lines(host, labels, series, opts = {}) {
     showTip(`<b>${labels[i]}</b>` + series.map((d) => `<br><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${d.color};margin-right:6px"></i>${d.name} : ${(opts.format || fmt)(d.values[i])}`).join(''), e);
   });
   hit.addEventListener('pointerleave', () => { hideTip(); cross.style.opacity = 0; dots.forEach((c) => { c.style.opacity = 0; }); });
+  if (opts.onClick) {
+    hit.style.cursor = 'pointer';
+    hit.addEventListener('click', (e) => {
+      const r = s.getBoundingClientRect(), x = (e.clientX - r.left) * (w / r.width);
+      const i = Math.max(0, Math.min(labels.length - 1, Math.round(((x - padL) / (w - padL - padR)) * (labels.length - 1))));
+      hideTip(); opts.onClick(opts.keys ? opts.keys[i] : i, e);
+    });
+  }
   return s;
 }
 
@@ -163,10 +209,14 @@ export function heat(host, matrix, opts = {}) {
   s.setAttribute('aria-label', opts.aria || '');
   const max = Math.max(1e-9, ...matrix.flat());
   rows.forEach((r, i) => {
-    text(s, labelW - 8, padT + i * ch + ch / 2 + 4, r, { 'text-anchor': 'end', class: 'lbl' });
+    const rl = text(s, labelW - 8, padT + i * ch + ch / 2 + 4, r, { 'text-anchor': 'end', class: 'lbl' });
+    if (opts.onRow) clickable(rl, r, false, (e) => opts.onRow(i, e));
     cols.forEach((c, j) => {
       const v = matrix[i][j], k = Math.round(Math.sqrt(v / max) * 100);
       const cell = el('rect', { x: labelW + j * cw + 1, y: padT + i * ch + 1, width: Math.max(1, cw - 2), height: ch - 2, rx: 3, style: `fill:color-mix(in oklab, var(--d1) ${k}%, var(--seq0))` }, s);
+      if (opts.active && opts.active.size && !opts.active.has(i * cols.length + j)) cell.style.opacity = 0.3;
+      if (opts.active && opts.active.has(i * cols.length + j)) { cell.style.stroke = 'var(--fg)'; cell.style.strokeWidth = 2; }
+      if (opts.onClick) clickable(cell, `${r} · ${c}`, opts.active?.has(i * cols.length + j), (e) => opts.onClick(i * cols.length + j, e));
       cell.addEventListener('pointermove', (e) => showTip(opts.tip ? opts.tip(i, j, v) : `<b>${r} · ${c}</b><br>${(opts.format || fmt)(v)}`, e));
       cell.addEventListener('pointerleave', hideTip);
     });
@@ -193,9 +243,10 @@ export function barsDiv(host, items, opts = {}) {
     const y = i * row, bw = (Math.abs(d.value) / max) * half, pos = d.value >= 0;
     text(s, labelW - 10, y + row / 2 + 4, d.label, { 'text-anchor': 'end', class: 'lbl' });
     const x = pos ? zero + 1 : zero - 1 - bw;
-    el('rect', { x, y: y + 4, width: Math.max(1, bw), height: row - 8, rx: 3, style: `fill:${pos ? opts.pos || 'var(--d1)' : opts.neg || 'var(--d2)'}` }, s);
+    el('rect', { x, y: y + 4, width: Math.max(1, bw), height: row - 8, rx: 3, style: `fill:${pos ? opts.pos || 'var(--d1)' : opts.neg || 'var(--d2)'};opacity:${on(opts.active, d.key) ? 1 : 0.28}` }, s);
     text(s, pos ? zero + bw + 6 : zero - bw - 6, y + row / 2 + 4, (opts.format || fmt)(d.value), { 'text-anchor': pos ? 'start' : 'end', class: 'val' });
     const hit = el('rect', { x: 0, y, width: w, height: row, class: 'hit' }, s);
+    if (opts.onClick) clickable(hit, d.label, isSel(opts.active, d.key), (e) => opts.onClick(d, e));
     hit.addEventListener('pointermove', (e) => showTip(d.tip || `<b>${d.label}</b><br>${(opts.format || fmt)(d.value)}`, e));
     hit.addEventListener('pointerleave', hideTip);
   });

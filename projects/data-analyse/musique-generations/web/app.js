@@ -1,5 +1,6 @@
 // Musique et générations : sondage (âge × genres) et catalogue Spotify (son des décennies).
 import { initChrome, onLang, L, fmt, barsH, barsDiv, lines, columns, heat, onResize } from '../data-commun/kit.js';
+import { explorer } from './bi.js';
 
 const NOW = 2026;
 const DICT = {
@@ -7,6 +8,20 @@ const DICT = {
     title: 'Ce que l’âge fait à nos oreilles · Musique et générations', back: 'Mes projets', theme: 'Changer de thème',
     kicker: 'Analyse de données · Musique', h1: 'Ce que l’âge fait <em>à nos oreilles.</em>',
     lead: 'Deux jeux de données croisés : un sondage de 735 personnes sur leurs habitudes d’écoute, et 28 000 titres Spotify décrits par leurs caractéristiques audio. Quels styles écoute-t-on à chaque âge, et à quoi ressemblait la musique de vos 20 ans ? Pour finir, ce qui tourne aujourd’hui sur Deezer.',
+    'bx.k': 'Tableau de bord', 'bx.t': 'Explorez le sondage vous-même',
+    'bx.p': 'Les 735 réponses en mode BI : chaque graphique filtre tous les autres. Cliquez sur une tranche d’âge, un genre, un service d’écoute ou une décennie, et tout se recalcule.',
+    'bx.hint': 'Clic : filtrer sur cet élément · <kbd>Ctrl</kbd> + clic : en ajouter plusieurs · la croix d’une pastille retire le filtre.',
+    reset: 'Tout effacer', 'bx.none': 'Aucun filtre : les 735 répondants et les 27 727 titres.', 'bx.remove': 'Retirer le filtre',
+    'bx.kN': 'répondants', 'bx.kH': 'd’écoute par jour (médiane)', 'bx.kE': 'cherchent de nouveaux artistes', 'bx.kI': 'disent que la musique les aide',
+    'bx.band': 'Tranche d’âge', 'bx.fav': 'Genre préféré', 'bx.favS': 'Les 10 plus cités dans la sélection', 'bx.listen': 'Genres écoutés',
+    'bx.listenS': 'Part de la sélection qui écoute chaque genre au moins « parfois »', 'bx.service': 'Service d’écoute', 'bx.hoursT': 'Heures d’écoute par jour',
+    'bx.exploT': 'Explore de nouveaux artistes', 'bx.effectT': 'Effet de la musique sur l’humeur', 'bx.cat': 'Le catalogue Spotify', 'bx.decT': 'Titres par décennie de sortie',
+    'bx.plT': 'Genre de la playlist', 'bx.featT': 'Profil sonore de la sélection', 'bx.featS': 'Moyennes de 0 à 1',
+    'bx.catS': (n, d, t) => `${n} titres · ${d} min en moyenne · ${t} BPM. Une autre source : ses filtres sont indépendants de ceux du sondage.`, 'bx.favP': 'Préféré :', 'bx.listenP': 'Écoute :',
+    'bx.services': ['Spotify', 'YouTube Music', 'Apple Music', 'Pandora', 'Autre service', 'Pas de streaming'],
+    'bx.effects': ['L’améliore', 'Sans effet', 'L’aggrave', 'Sans réponse'], 'bx.explo': ['Non', 'Oui'], 'bx.hours': ['< 1 h', '1-2 h', '2-4 h', '4-6 h', '6 h et +'],
+    'bx.pl': { edm: 'Électro', latin: 'Latino', pop: 'Pop', 'r&b': 'R&B', rap: 'Rap', rock: 'Rock' },
+    'bx.note': 'Le sondage est diffusé tel quel (anonyme, domaine public CC0), une ligne par répondant ; le catalogue est un cube décennie × genre de playlist, dont les moyennes pondérées sont exactes.',
     'you.l': 'Votre année de naissance',
     youBand: (a, b, n) => `Vous avez ${a} ans · tranche ${b}`, youBandT: (n) => `Les genres préférés des <span>${n} répondants</span> de votre âge :`,
     youDec: (d) => `Vos 15-25 ans · les années ${d}`, youDecT: (n) => `Le son de votre jeunesse, d’après <span>${fmt(n)} titres</span> :`,
@@ -50,6 +65,20 @@ const DICT = {
     title: 'What age does to our ears · Music and generations', back: 'My projects', theme: 'Toggle theme',
     kicker: 'Data analysis · Music', h1: 'What age does <em>to our ears.</em>',
     lead: 'Two datasets side by side: a survey of 735 people about their listening habits, and 28,000 Spotify tracks described by their audio features. Which styles do we listen to at each age, and what did the music of your twenties sound like? And to finish, what is playing on Deezer today.',
+    'bx.k': 'Dashboard', 'bx.t': 'Explore the survey yourself',
+    'bx.p': 'The 735 answers in BI mode: every chart filters all the others. Click an age group, a genre, a streaming service or a decade, and everything is recomputed.',
+    'bx.hint': 'Click: filter on this item · <kbd>Ctrl</kbd> + click: add several · the cross on a pill removes the filter.',
+    reset: 'Clear all', 'bx.none': 'No filter: all 735 respondents and 27,727 tracks.', 'bx.remove': 'Remove filter',
+    'bx.kN': 'respondents', 'bx.kH': 'of listening per day (median)', 'bx.kE': 'look for new artists', 'bx.kI': 'say music helps them',
+    'bx.band': 'Age group', 'bx.fav': 'Favourite genre', 'bx.favS': 'Top 10 in the selection', 'bx.listen': 'Genres listened to',
+    'bx.listenS': 'Share of the selection listening to each genre at least “sometimes”', 'bx.service': 'Streaming service', 'bx.hoursT': 'Hours of listening per day',
+    'bx.exploT': 'Explores new artists', 'bx.effectT': 'Effect of music on mood', 'bx.cat': 'The Spotify catalogue', 'bx.decT': 'Tracks per release decade',
+    'bx.plT': 'Playlist genre', 'bx.featT': 'Sound profile of the selection', 'bx.featS': 'Averages from 0 to 1',
+    'bx.catS': (n, d, t) => `${n} tracks · ${d} min on average · ${t} BPM. A separate source: its filters are independent from the survey’s.`, 'bx.favP': 'Favourite:', 'bx.listenP': 'Listens:',
+    'bx.services': ['Spotify', 'YouTube Music', 'Apple Music', 'Pandora', 'Other service', 'No streaming'],
+    'bx.effects': ['Improves it', 'No effect', 'Worsens it', 'No answer'], 'bx.explo': ['No', 'Yes'], 'bx.hours': ['< 1 h', '1-2 h', '2-4 h', '4-6 h', '6 h +'],
+    'bx.pl': { edm: 'EDM', latin: 'Latin', pop: 'Pop', 'r&b': 'R&B', rap: 'Rap', rock: 'Rock' },
+    'bx.note': 'The survey is shipped as is (anonymous, public domain CC0), one row per respondent; the catalogue is a decade × playlist genre cube, whose weighted averages are exact.',
     'you.l': 'Your year of birth',
     youBand: (a, b, n) => `You are ${a} · age group ${b}`, youBandT: (n) => `Favourite genres of the <span>${n} respondents</span> your age:`,
     youDec: (d) => `Ages 15-25 · the ${d}s`, youDecT: (n) => `The sound of your youth, from <span>${fmt(n)} tracks</span>:`,
@@ -178,3 +207,4 @@ document.getElementById('birth').addEventListener('input', renderYou);
 render();
 onLang(render);
 onResize(render);
+explorer(T, G, D.bands);

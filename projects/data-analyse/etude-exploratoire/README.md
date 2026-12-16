@@ -43,3 +43,6 @@ python pipeline/notebook.py
 
 ## Hébergement (0 €)
 GitHub Pages ; le notebook s'affiche directement sur GitHub.
+
+## Explorateur interactif
+En tête de page, un tableau de bord à filtres croisés (commune, type, année, pièces) : `pipeline/build.py` exporte `web/data/cube.json`, un cube d'agrégats d'au moins 10 ventes par cellule avec des histogrammes ; le navigateur additionne les cellules sélectionnées et lit les médianes dans les histogrammes. Les cellules de moins de 10 ventes sont regroupées dans « Autres communes ».

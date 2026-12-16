@@ -36,3 +36,6 @@ Fond de carte : IGN Admin Express, via [france-geojson](https://github.com/grego
 
 ## Hébergement (0 €)
 GitHub Pages (fichiers statiques).
+
+## Filtres croisés
+Tous les graphiques sont des filtres, comme dans Power BI : département, mois, jour et heure, mode, âge, sexe, luminosité, météo, route, agglomération. Un masque de bits par victime dit quels filtres elle ne respecte pas : chaque graphique applique tous les filtres sauf le sien, qu'il surligne. Ctrl + clic pour une sélection multiple ; un seul passage sur les 640 000 lignes, recalculé en quelques dizaines de millisecondes.

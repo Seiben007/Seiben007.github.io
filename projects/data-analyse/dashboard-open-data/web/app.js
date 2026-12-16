@@ -1,6 +1,6 @@
 // Tableau de bord des accidents de la route : filtres croisés recalculés à chaque clic
 // sur 276 000 accidents et 364 000 victimes, directement dans le navigateur.
-import { initChrome, onLang, L, fmt, barsH, lines, heat, showTip, hideTip, el, onResize } from '../data-commun/kit.js';
+import { initChrome, onLang, L, fmt, barsH, lines, heat, showTip, hideTip, el, onResize, pick, pills } from '../data-commun/kit.js';
 
 const DICT = {
   fr: {
@@ -11,6 +11,9 @@ const DICT = {
     lead: 'Toutes les victimes des accidents corporels en France entre 2021 et 2025, issues des fichiers publics du ministère de l’Intérieur. Cliquez sur un département, un mode de déplacement ou une tranche d’âge : tout le tableau se recalcule instantanément, dans votre navigateur.',
     'src.a': '<strong>Ministère de l’Intérieur · ONISR</strong>Observatoire national interministériel de la sécurité routière, fichiers BAAC',
     'src.b': '<strong>data.gouv.fr</strong>Plateforme ouverte des données publiques, Licence Ouverte 2.0',
+    hint: 'Cliquez sur n’importe quelle barre, case, point ou département pour filtrer tout le tableau. <kbd>Ctrl</kbd> + clic pour en sélectionner plusieurs.',
+    remove: 'Retirer le filtre', 'agg.t': 'Lieu', agg: ['Hors agglomération', 'En agglomération'], 'sexe.t': 'Sexe de la victime', sexes: ['Non renseigné', 'Homme', 'Femme'],
+    'heat.s2': 'Victimes selon le moment de l’accident. Cliquez sur un jour pour le prendre en entier.', 'month.s2': 'Cliquez sur un mois pour filtrer.',
     'f.year': 'Année', 'f.dep': 'Département', 'f.grav': 'Gravité', reset: 'Tout effacer', all: 'Toutes', france: 'France entière',
     'g.all': 'Toutes les victimes', 'g.0': 'Tués', 'g.1': 'Blessés hospitalisés', 'g.2': 'Blessés légers',
     'k.acc': 'accidents corporels', 'k.0': 'personnes tuées', 'k.1': 'blessés hospitalisés', 'k.2': 'blessés légers', 'k.rate': 'tués pour 100 accidents',
@@ -43,6 +46,9 @@ const DICT = {
     kicker: 'Open data dashboard · Road safety',
     h1: '276,000 road accidents, <em>filtered live.</em>',
     lead: 'Every casualty of injury road accidents in France from 2021 to 2025, from the Ministry of the Interior’s public files. Click a département, a travel mode or an age group: the whole dashboard is recomputed instantly, in your browser.',
+    hint: 'Click any bar, cell, point or département to filter the whole dashboard. <kbd>Ctrl</kbd> + click to select several.',
+    remove: 'Remove filter', 'agg.t': 'Area', agg: ['Outside built-up areas', 'Built-up area'], 'sexe.t': 'Casualty’s sex', sexes: ['Not specified', 'Male', 'Female'],
+    'heat.s2': 'Casualties by time of the accident. Click a day to take all of it.', 'month.s2': 'Click a month to filter.',
     'f.year': 'Year', 'f.dep': 'Département', 'f.grav': 'Severity', reset: 'Clear all', all: 'All', france: 'All of France',
     'g.all': 'All casualties', 'g.0': 'Killed', 'g.1': 'Hospitalised', 'g.2': 'Slightly injured',
     'k.acc': 'injury accidents', 'k.0': 'people killed', 'k.1': 'hospitalised', 'k.2': 'slightly injured', 'k.rate': 'killed per 100 accidents',
@@ -71,8 +77,11 @@ const DICT = {
 const t = initChrome(DICT);
 const T = (k) => DICT[L()][k];
 
-// Filtres : null = pas de filtre
-const F = { year: null, dep: null, mode: null, age: null, grav: null };
+// Filtres croisés : chaque dimension est un Set (vide = pas de filtre).
+// Chaque graphique applique tous les filtres sauf le sien, qu'il se contente de surligner (comme Power BI).
+const DIMS = ['year', 'ym', 'dowh', 'dep', 'lum', 'atm', 'route', 'agg', 'mode', 'age', 'grav', 'sexe'];
+const BIT = Object.fromEntries(DIMS.map((d, i) => [d, 1 << i]));
+const F = Object.fromEntries(DIMS.map((d) => [d, new Set()]));
 let mapMetric = 'vic';
 let meta, A, V, N, start, paths;
 
@@ -91,68 +100,79 @@ async function load() {
 }
 
 /* ---------- Moteur : un passage sur toutes les lignes ---------- */
+// Pour chaque victime, un masque de bits dit quels filtres elle ne respecte pas.
+// Masque nul : elle compte partout. Un seul bit : elle compte seulement dans le graphique de ce filtre.
+const one = (m) => m !== 0 && (m & (m - 1)) === 0;
 function compute() {
   const nd = meta.deps.length, NY = meta.years.length;
   const r = {
-    acc: new Float64Array(NY), g: [new Float64Array(NY), new Float64Array(NY), new Float64Array(NY)], tuesAcc: new Float64Array(NY),
+    acc: new Float64Array(NY), g: [new Float64Array(NY), new Float64Array(NY), new Float64Array(NY)],
     month: new Float64Array(NY * 12), heat: Array.from({ length: 7 }, () => new Float64Array(24)),
     mode: new Float64Array(9), age: new Float64Array(8), lum: new Float64Array(4), atm: new Float64Array(4), route: new Float64Array(5),
+    agg: new Float64Array(2), sexe: new Float64Array(3), grav: new Float64Array(3),
     depV: new Float64Array(nd), depAcc: new Float64Array(nd), depT: new Float64Array(nd),
   };
+  const has = (k, v) => F[k].size === 0 || F[k].has(v);
+  const KPI_IGN = BIT.year | BIT.grav, RATE_IGN = BIT.dep | BIT.grav;
   for (let i = 0; i < N; i++) {
     const o = i * 5, y = A[o] >> 4, mo = A[o] & 15, dow = A[o + 1] >> 5, h = A[o + 1] & 31, dep = A[o + 2], c = A[o + 3];
-    const lum = c & 3, atm = (c >> 2) & 3, route = c >> 5;
-    const yOk = F.year === null || F.year === y, dOk = F.dep === null || F.dep === dep;
-    if (!dOk && !yOk) continue;
-    let accHit = false, accDep = false, accT = false;
+    const lum = c & 3, atm = (c >> 2) & 3, agg = (c >> 4) & 1, route = c >> 5;
+    let am = 0;
+    if (!has('year', y)) am |= BIT.year;
+    if (!has('ym', y * 12 + mo)) am |= BIT.ym;
+    if (!has('dowh', dow * 24 + h)) am |= BIT.dowh;
+    if (!has('dep', dep)) am |= BIT.dep;
+    if (!has('lum', lum)) am |= BIT.lum;
+    if (!has('atm', atm)) am |= BIT.atm;
+    if (!has('route', route)) am |= BIT.route;
+    if (!has('agg', agg)) am |= BIT.agg;
+    if (am && !one(am) && (am & ~KPI_IGN) && (am & ~RATE_IGN)) continue;   // exclu partout
+    let kpiHit = false, rateHit = false, rateT = 0;
+    const kg = [0, 0, 0];
     for (let j = start[i]; j < start[i + 1]; j++) {
-      const mode = V[j * 2] >> 4, g = V[j * 2] & 15, age = V[j * 2 + 1] >> 4;
-      const mOk = F.mode === null || F.mode === mode, aOk = F.age === null || F.age === age, gOk = F.grav === null || F.grav === g;
-      // Indicateurs : par année (pour la comparaison), sans le filtre de gravité
-      if (dOk && mOk && aOk) { r.g[g][y]++; accHit = true; if (g === 0) accT = true; }
-      if (!gOk) continue;
-      if (yOk && dOk && aOk) r.mode[mode]++;                 // le graphique source d'un filtre l'ignore (il le surligne)
-      if (yOk && dOk && mOk && age < 8) r.age[age]++;
-      if (yOk && mOk && aOk) { r.depV[dep]++; accDep = true; }
-      if (dOk && mOk && aOk) r.month[y * 12 + mo]++;
-      if (yOk && dOk && mOk && aOk) { r.heat[dow][h]++; r.lum[lum]++; r.atm[atm]++; r.route[route]++; }
+      const mode = V[j * 2] >> 4, g = V[j * 2] & 15, age = V[j * 2 + 1] >> 4, sexe = V[j * 2 + 1] & 15;
+      let m = am;
+      if (!has('mode', mode)) m |= BIT.mode;
+      if (age < 8 ? !has('age', age) : F.age.size) m |= BIT.age;
+      if (!has('grav', g)) m |= BIT.grav;
+      if (!has('sexe', sexe)) m |= BIT.sexe;
+      if ((m & ~KPI_IGN) === 0) { kg[g]++; kpiHit = true; }
+      if ((m & ~RATE_IGN) === 0) { rateHit = true; if (g === 0) rateT++; }
+      if (m !== 0 && !one(m)) continue;
+      const all = m === 0;
+      if (all || m === BIT.ym) r.month[y * 12 + mo]++;
+      if (all || m === BIT.dowh) r.heat[dow][h]++;
+      if (all || m === BIT.dep) r.depV[dep]++;
+      if (all || m === BIT.lum) r.lum[lum]++;
+      if (all || m === BIT.atm) r.atm[atm]++;
+      if (all || m === BIT.route) r.route[route]++;
+      if (all || m === BIT.agg) r.agg[agg]++;
+      if (all || m === BIT.mode) r.mode[mode]++;
+      if ((all || m === BIT.age) && age < 8) r.age[age]++;
+      if (all || m === BIT.grav) r.grav[g]++;
+      if (all || m === BIT.sexe) r.sexe[sexe]++;
     }
-    if (accHit) { r.acc[y]++; if (accT) r.tuesAcc[y]++; }
-    if (accDep && yOk) r.depAcc[dep]++;
-  }
-  // Gravité par département : tués pour 100 accidents (avec les filtres de mode et d'âge, sans celui de gravité)
-  if (mapMetric === 'rate') {
-    r.depAcc.fill(0); r.depT.fill(0);
-    for (let i = 0; i < N; i++) {
-      const o = i * 5, y = A[o] >> 4, dep = A[o + 2];
-      if (F.year !== null && F.year !== y) continue;
-      let hit = false, tues = 0;
-      for (let j = start[i]; j < start[i + 1]; j++) {
-        const mode = V[j * 2] >> 4, g = V[j * 2] & 15, age = V[j * 2 + 1] >> 4;
-        if ((F.mode === null || F.mode === mode) && (F.age === null || F.age === age)) { hit = true; if (g === 0) tues++; }
-      }
-      if (hit) { r.depAcc[dep]++; r.depT[dep] += tues; }
-    }
+    if (kpiHit) { r.acc[y]++; for (let g = 0; g < 3; g++) r.g[g][y] += kg[g]; }
+    if (rateHit && (F.year.size === 0 || F.year.has(y))) { r.depAcc[dep]++; r.depT[dep] += rateT; }
   }
   return r;
 }
 
 /* ---------- Affichage ---------- */
-const sumY = (arr) => (F.year === null ? arr.reduce((s, v) => s + v, 0) : arr[F.year]);
+const yearsOn = () => (F.year.size ? [...F.year].sort() : meta.years.map((_, i) => i));
+const sumY = (arr) => yearsOn().reduce((s, y) => s + arr[y], 0);
 
 function renderKpis(r) {
-  const prev = F.year !== null && F.year > 0 ? F.year - 1 : null;
-  const tiles = [
-    ['k.acc', r.acc], ['k.0', r.g[0]], ['k.1', r.g[1]], ['k.2', r.g[2]],
-  ];
+  const yr = F.year.size === 1 ? [...F.year][0] : null;
+  const prev = yr !== null && yr > 0 ? yr - 1 : null;
+  const tiles = [['k.acc', r.acc], ['k.0', r.g[0]], ['k.1', r.g[1]], ['k.2', r.g[2]]];
   let html = tiles.map(([k, arr]) => {
-    const v = sumY(arr);
     let d = '';
     if (prev !== null && arr[prev] > 0) {
-      const ch = (arr[F.year] - arr[prev]) / arr[prev];
+      const ch = (arr[yr] - arr[prev]) / arr[prev];
       d = `<span class="d ${ch > 0 ? 'up' : 'down'}">${ch > 0 ? '▲' : '▼'} ${fmt(Math.abs(ch) * 100, 1)} % ${T('vs')} ${meta.years[prev]}</span>`;
     }
-    return `<div class="card kpi"><span class="v">${fmt(v)}</span><span class="l">${T(k)}</span>${d}</div>`;
+    return `<div class="card kpi"><span class="v">${fmt(sumY(arr))}</span><span class="l">${T(k)}</span>${d}</div>`;
   }).join('');
   const rate = sumY(r.acc) ? (sumY(r.g[0]) / sumY(r.acc)) * 100 : 0;
   html += `<div class="card kpi"><span class="v">${fmt(rate, 1)}</span><span class="l">${T('k.rate')}</span></div>`;
@@ -169,77 +189,94 @@ function renderMap(r) {
   const max = Math.max(1e-9, ...vals);
   const color = (v) => (v == null ? 'var(--line)' : `color-mix(in oklab, var(--d1) ${Math.round(Math.sqrt(v / max) * 100)}%, var(--seq0))`);
   const fmtV = (v) => (v == null ? '–' : mapMetric === 'rate' ? `${fmt(v, 1)} ${T('rate.s')}` : `${fmt(v)} ${T('victims')}`);
+  const dim = (i) => F.dep.size && !F.dep.has(i);
+  const act = (i, e) => setF('dep', pick(F.dep, i, e));
   for (const [code, i] of metro) {
-    const p = el('path', { d: paths[code], class: F.dep === i ? 'sel' : null, style: `fill:${color(val(i))}` }, svg);
+    const p = el('path', { d: paths[code], class: F.dep.has(i) ? 'sel' : null, style: `fill:${color(val(i))};opacity:${dim(i) ? 0.35 : 1}`, tabindex: 0, role: 'button', 'aria-label': `${meta.deps[i][1]} (${code})`, 'aria-pressed': F.dep.has(i) }, svg);
     p.addEventListener('pointermove', (e) => showTip(`<b>${meta.deps[i][1]} (${code})</b><br>${fmtV(val(i))}`, e));
     p.addEventListener('pointerleave', hideTip);
-    p.addEventListener('click', () => setF('dep', F.dep === i ? null : i));
+    p.addEventListener('click', (e) => { hideTip(); act(i, e); });
+    p.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(i, e); } });
   }
+  svg.querySelectorAll('path.sel').forEach((p) => svg.appendChild(p));   // contour sélectionné au premier plan
   const lg = document.getElementById('map-legend');
   lg.innerHTML = `<span>${mapMetric === 'rate' ? fmt(Math.min(...vals), 1) : '0'}</span><i></i><span>${mapMetric === 'rate' ? fmt(max, 1) : fmt(max)}</span><span>${mapMetric === 'rate' ? T('rate.s') + ' · ' + T('few') : T('victims')}</span>`;
-  // Outre-mer : de petites pastilles
   const dom = document.getElementById('dom');
   dom.innerHTML = `<span class="sub" style="margin:0;align-self:center">${T('dom')}</span>`;
   meta.deps.forEach(([code, name], i) => {
-    if (paths[code] || val(i) == null || (mapMetric === 'vic' && !val(i))) return;
+    if (paths[code] || val(i) == null || (mapMetric === 'vic' && !val(i) && !F.dep.has(i))) return;
     const b = document.createElement('button');
-    b.type = 'button'; b.textContent = name; b.className = F.dep === i ? 'sel' : '';
-    b.style.background = color(val(i)); b.setAttribute('aria-pressed', F.dep === i);
+    b.type = 'button'; b.textContent = name; b.className = F.dep.has(i) ? 'sel' : '';
+    b.style.background = color(val(i)); b.style.opacity = dim(i) ? 0.45 : 1; b.setAttribute('aria-pressed', F.dep.has(i));
     b.addEventListener('pointermove', (e) => showTip(`<b>${name}</b><br>${fmtV(val(i))}`, e));
     b.addEventListener('pointerleave', hideTip);
-    b.addEventListener('click', () => setF('dep', F.dep === i ? null : i));
+    b.addEventListener('click', (e) => act(i, e));
     dom.appendChild(b);
   });
+}
+
+const share = (arr) => { const s = arr.reduce((a, b) => a + b, 0) || 1; return (v) => `${fmt(v)} · ${fmt((v / s) * 100, 1)} %`; };
+const order = (arr) => Array.from(arr, (v, i) => i).sort((a, b) => arr[b] - arr[a]);
+function bars(id, dim, labels, arr, opts = {}) {
+  const idx = opts.sort ? order(arr).filter((i) => arr[i] > 0 || F[dim].has(i)) : labels.map((_, i) => i);
+  barsH(document.getElementById(id), idx.map((i) => ({ key: i, label: labels[i], value: arr[i], color: opts.color })),
+    { active: F[dim], onClick: (d, e) => setF(dim, pick(F[dim], d.key, e)), format: share(arr), labelW: opts.labelW ?? 132, row: opts.row, aria: T(`${dim}.t`) });
 }
 
 function render() {
   const r = compute();
   renderKpis(r);
   renderMap(r);
-  const gravName = F.grav === null ? T('g.all') : T(`g.${F.grav}`);
-  // Mois : une courbe continue sur la période (ou l'année choisie)
-  const ys = F.year === null ? meta.years.map((_, i) => i) : [F.year];
-  const labels = [], vals = [];
-  ys.forEach((y) => T('months').forEach((m, k) => { labels.push(F.year === null ? (k === 0 ? String(meta.years[y]) : `${m} ${meta.years[y]}`) : m); vals.push(r.month[y * 12 + k]); }));
-  document.getElementById('month-s').textContent = `${gravName}, ${F.year === null ? '2021-2025' : meta.years[F.year]}`;
-  lines(document.getElementById('months'), labels, [{ name: gravName, color: 'var(--d1)', values: vals }], { height: 220, aria: T('month.t') });
+  const gravName = F.grav.size === 0 ? T('g.all') : [...F.grav].sort().map((g) => T(`g.${g}`)).join(', ');
+  const ys = yearsOn();
+  const labels = [], vals = [], keys = [];
+  ys.forEach((y) => T('months').forEach((m, k) => { labels.push(ys.length > 1 ? (k === 0 ? String(meta.years[y]) : `${m} ${meta.years[y]}`) : m); vals.push(r.month[y * 12 + k]); keys.push(y * 12 + k); }));
+  document.getElementById('month-s').textContent = `${gravName}, ${ys.map((y) => meta.years[y]).join(', ').replace('2021, 2022, 2023, 2024, 2025', '2021-2025')} · ${T('month.s2')}`;
+  lines(document.getElementById('months'), labels, [{ name: gravName, color: 'var(--d1)', values: vals }],
+    { height: 220, aria: T('month.t'), keys, active: F.ym, onClick: (k, e) => setF('ym', pick(F.ym, k, e)) });
   heat(document.getElementById('heat'), T('days').map((_, d) => Array.from(r.heat[d])), {
-    rows: T('days'), cols: Array.from({ length: 24 }, (_, h) => `${h}h`), cell: 22, aria: T('heat.t'),
+    rows: T('days'), cols: Array.from({ length: 24 }, (_, h) => `${h}h`), cell: 22, aria: T('heat.t'), active: F.dowh,
     tip: (d, h, v) => `<b>${T('days')[d]} · ${h} h</b><br>${fmt(v)} ${T('victims')}`,
+    onClick: (k, e) => setF('dowh', pick(F.dowh, k, e)),
+    onRow: (d, e) => {
+      const day = Array.from({ length: 24 }, (_, h) => d * 24 + h);
+      const full = day.every((k) => F.dowh.has(k));
+      const multi = e && (e.ctrlKey || e.metaKey || e.shiftKey);
+      const s = new Set(multi ? F.dowh : []);
+      day.forEach((k) => (full ? s.delete(k) : s.add(k)));
+      setF('dowh', s);
+    },
   });
-  const share = (arr) => { const s = arr.reduce((a, b) => a + b, 0) || 1; return (v) => `${fmt(v)} · ${fmt((v / s) * 100, 1)} %`; };
-  const order = (arr) => Array.from(arr, (v, i) => i).sort((a, b) => arr[b] - arr[a]);
-  barsH(document.getElementById('modes'), order(r.mode).filter((i) => r.mode[i] > 0).map((i) => ({ key: i, label: T('modes')[i], value: r.mode[i] })),
-    { active: F.mode, onClick: (d) => setF('mode', F.mode === d.key ? null : d.key), format: share(r.mode), labelW: 150, aria: T('mode.t') });
-  barsH(document.getElementById('ages'), T('ages').map((l, i) => ({ key: i, label: l, value: r.age[i] })),
-    { active: F.age, onClick: (d) => setF('age', F.age === d.key ? null : d.key), format: share(r.age), labelW: 96, aria: T('age.t') });
-  barsH(document.getElementById('lum'), T('lum').map((l, i) => ({ label: l, value: r.lum[i], color: 'var(--d2)' })), { format: share(r.lum), labelW: 132, row: 26 });
-  barsH(document.getElementById('route'), T('route').map((l, i) => ({ label: l, value: r.route[i], color: 'var(--d2)' })), { format: share(r.route), labelW: 132, row: 26 });
-  barsH(document.getElementById('atm'), T('atm').map((l, i) => ({ label: l, value: r.atm[i], color: 'var(--d2)' })), { format: share(r.atm), labelW: 132, row: 26 });
+  bars('modes', 'mode', T('modes'), r.mode, { sort: true, labelW: 150 });
+  bars('ages', 'age', T('ages'), r.age, { labelW: 96 });
+  bars('lum', 'lum', T('lum'), r.lum, { color: 'var(--d2)', row: 26 });
+  bars('route', 'route', T('route'), r.route, { color: 'var(--d2)', row: 26 });
+  bars('atm', 'atm', T('atm'), r.atm, { color: 'var(--d2)', row: 26 });
+  bars('agg', 'agg', T('agg'), r.agg, { color: 'var(--d2)', row: 26 });
+  bars('sexe', 'sexe', T('sexes'), r.sexe, { color: 'var(--d2)', row: 26, labelW: 110 });
   renderFilters();
 }
 
 function setF(k, v) { F[k] = v; render(); }
 
+function chipRow(id, dim, items) {
+  const host = document.getElementById(id);
+  host.innerHTML = '';
+  items.forEach(([v, l]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.textContent = l;
+    b.setAttribute('aria-pressed', v === null ? F[dim].size === 0 : F[dim].has(v));
+    b.addEventListener('click', (e) => setF(dim, v === null ? new Set() : pick(F[dim], v, e)));
+    host.appendChild(b);
+  });
+}
+
 function renderFilters() {
-  const yb = document.getElementById('f-year');
-  yb.innerHTML = '';
-  [[null, T('all')], ...meta.years.map((y, i) => [i, String(y)])].forEach(([v, l]) => {
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'chip'; b.textContent = l; b.setAttribute('aria-pressed', F.year === v);
-    b.addEventListener('click', () => setF('year', v));
-    yb.appendChild(b);
-  });
-  const gb = document.getElementById('f-grav');
-  gb.innerHTML = '';
-  [[null, T('g.all')], [0, T('g.0')], [1, T('g.1')], [2, T('g.2')]].forEach(([v, l]) => {
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'chip'; b.textContent = l; b.setAttribute('aria-pressed', F.grav === v);
-    b.addEventListener('click', () => setF('grav', v));
-    gb.appendChild(b);
-  });
+  chipRow('f-year', 'year', [[null, T('all')], ...meta.years.map((y, i) => [i, String(y)])]);
+  chipRow('f-grav', 'grav', [[null, T('g.all')], [0, T('g.0')], [1, T('g.1')], [2, T('g.2')]]);
   const sel = document.getElementById('f-dep');
-  sel.innerHTML = `<option value="">${T('france')}</option>` + meta.deps.map(([c, n], i) => `<option value="${i}" ${F.dep === i ? 'selected' : ''}>${c} · ${n}</option>`).join('');
+  const one1 = F.dep.size === 1 ? [...F.dep][0] : null;
+  sel.innerHTML = `<option value="">${F.dep.size > 1 ? `${F.dep.size} ${T('f.dep').toLowerCase()}s` : T('france')}</option>` + meta.deps.map(([c, n], i) => `<option value="${i}" ${one1 === i ? 'selected' : ''}>${c} · ${n}</option>`).join('');
   const mm = document.getElementById('map-metric');
   mm.innerHTML = '';
   [['vic', T('m.vic')], ['rate', T('m.rate')]].forEach(([v, l]) => {
@@ -248,14 +285,28 @@ function renderFilters() {
     b.addEventListener('click', () => { mapMetric = v; render(); });
     mm.appendChild(b);
   });
-  const parts = [];
-  if (F.dep !== null) parts.push(meta.deps[F.dep][1]);
-  if (F.mode !== null) parts.push(T('modes')[F.mode]);
-  if (F.age !== null) parts.push(T('ages')[F.age]);
-  document.getElementById('active').textContent = parts.length ? `${T('active')} ${parts.join(' · ')}` : T('none');
+  // Pastilles : une par filtre actif, avec sa croix
+  const name = {
+    year: (v) => meta.years[v], ym: (v) => `${T('months')[v % 12]} ${meta.years[Math.floor(v / 12)]}`,
+    dowh: null, dep: (v) => meta.deps[v][1], lum: (v) => T('lum')[v], atm: (v) => T('atm')[v], route: (v) => T('route')[v],
+    agg: (v) => T('agg')[v], mode: (v) => T('modes')[v], age: (v) => T('ages')[v], grav: (v) => T(`g.${v}`), sexe: (v) => T('sexes')[v],
+  };
+  const items = [];
+  for (const d of DIMS) {
+    if (!F[d].size) continue;
+    let label;
+    if (d === 'dowh') {
+      const byDay = new Map();
+      [...F.dowh].sort((a, b) => a - b).forEach((k) => { const dd = Math.floor(k / 24); byDay.set(dd, [...(byDay.get(dd) || []), k % 24]); });
+      label = [...byDay].map(([dd, hs]) => `${T('days')[dd]} ${hs.length === 24 ? '' : hs.map((h) => h + 'h').join(' ')}`.trim()).join(', ');
+    } else label = [...F[d]].sort((a, b) => a - b).map(name[d]).join(', ');
+    if (label.length > 60) label = label.slice(0, 57) + '…';
+    items.push({ label, clear: () => setF(d, new Set()) });
+  }
+  pills(document.getElementById('active'), items, { none: T('none'), remove: T('remove') });
 }
-document.getElementById('f-dep').addEventListener('change', (e) => setF('dep', e.target.value === '' ? null : +e.target.value));
-document.getElementById('reset').addEventListener('click', () => { Object.keys(F).forEach((k) => { F[k] = null; }); render(); });
+document.getElementById('f-dep').addEventListener('change', (e) => setF('dep', e.target.value === '' ? new Set() : new Set([+e.target.value])));
+document.getElementById('reset').addEventListener('click', () => { DIMS.forEach((k) => { F[k] = new Set(); }); render(); });
 
 /* ---------- Enseignements : calculés sur l'ensemble des données ---------- */
 function renderInsights() {

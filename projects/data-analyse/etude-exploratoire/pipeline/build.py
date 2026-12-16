@@ -158,9 +158,65 @@ def gold(db):
     print('gold', len(out['communes']), 'lignes commune x type ;', out['meta']['ventes_mel'], 'ventes MEL analysées')
 
 
+def cube(db):
+    """Cube pour l'explorateur interactif (filtres croisés dans le navigateur).
+
+    Une cellule = commune × type de bien × année × nombre de pièces, avec des histogrammes
+    (prix au m², prix, surface) et les ventes par mois : le navigateur additionne les cellules
+    retenues par les filtres et en tire des médianes. Secret statistique : toute cellule de moins
+    de MIN_N ventes est versée dans « Autres communes » ; si ce regroupement reste sous MIN_N,
+    on fusionne aussi le nombre de pièces. Aucune vente individuelle n'est publiée.
+    """
+    src = f"'{SILVER}/ventes_mel.parquet'"
+    mel = json.load(open(ROOT / 'ref' / 'mel_communes.json'))['communes']
+    nom = {c['code']: c['nom'] for c in mel}
+    PIECES = ['1', '2', '3', '4', '5+']
+    B = {'prix': 250, 'valeur': 25000, 'surface': 10}
+    db.execute(f"""
+        CREATE OR REPLACE TEMP TABLE c0 AS
+        SELECT insee, type_bien, annee, mois, least(greatest(coalesce(pieces, 1), 1), 5) AS p,
+               floor(prix_m2 / {B['prix']})::INT AS bp, least(floor(valeur / {B['valeur']}), 59)::INT AS bv,
+               least(floor(surface / {B['surface']}), 39)::INT AS bs
+        FROM {src}""")
+    # 1. cellules trop petites → « Autres communes »
+    db.execute(f"""
+        CREATE OR REPLACE TEMP TABLE c1 AS
+        SELECT c0.* REPLACE (CASE WHEN n >= {MIN_N} THEN insee ELSE '_' END AS insee)
+        FROM c0 JOIN (SELECT insee, type_bien, annee, p, count(*) AS n FROM c0 GROUP BY ALL) k USING (insee, type_bien, annee, p)""")
+    # 2. regroupement encore trop petit → on fusionne aussi les pièces (p = 0 : « toutes »)
+    db.execute(f"""
+        CREATE OR REPLACE TEMP TABLE c2 AS
+        SELECT c1.* REPLACE (CASE WHEN n >= {MIN_N} THEN p ELSE 0 END AS p)
+        FROM c1 JOIN (SELECT insee, type_bien, annee, p, count(*) AS n FROM c1 GROUP BY ALL) k USING (insee, type_bien, annee, p)""")
+    small = db.execute(f"SELECT count(*) FROM (SELECT insee, type_bien, annee, p, count(*) n FROM c2 GROUP BY ALL) WHERE n < {MIN_N}").fetchone()[0]
+    assert small == 0, f'{small} cellules sous le secret statistique'
+    codes = sorted({r[0] for r in db.execute("SELECT DISTINCT insee FROM c2 WHERE insee <> '_'").fetchall()}, key=lambda c: nom[c])
+    ci = {c: i for i, c in enumerate(codes)}; ci['_'] = len(codes)
+    types = ['Appartement', 'Maison']
+    def hist(col):
+        return {tuple(r[:4]): r[4] for r in db.execute(f"""
+            SELECT insee, type_bien, annee, p, list(v ORDER BY v) FROM (
+              SELECT insee, type_bien, annee, p, [{col}, count(*)] AS v FROM c2 GROUP BY insee, type_bien, annee, p, {col})
+            GROUP BY ALL""").fetchall()}
+    hp, hv, hs, hm = hist('bp'), hist('bv'), hist('bs'), hist('mois')
+    cells = []
+    for (insee, t, y, p, n) in db.execute('SELECT insee, type_bien, annee, p, count(*) FROM c2 GROUP BY ALL ORDER BY ALL').fetchall():
+        k = (insee, t, y, p)
+        flat = lambda h: [x for pair in h for x in pair]
+        mois = [0] * 12
+        for m, c in hm[k]: mois[m - 1] = c
+        cells.append([ci[insee], types.index(t), YEARS.index(y), p, n, mois, flat(hp[k]), flat(hv[k]), flat(hs[k])])
+    out = {'communes': [[c, nom[c]] for c in codes] + [['_', 'Autres communes (petits effectifs)']],
+           'types': types, 'annees': YEARS, 'pieces': PIECES, 'bins': B, 'min_n': MIN_N, 'cells': cells}
+    (WEB / 'cube.json').write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')))
+    pooled = sum(c[4] for c in cells if c[0] == len(codes))
+    print('cube', len(cells), 'cellules ;', pooled, 'ventes regroupées dans « Autres communes »')
+
+
 if __name__ == '__main__':
     download()
     db = duckdb.connect(str(ROOT / 'data' / 'etude.duckdb'))
     bronze(db)
     silver(db)
     gold(db)
+    cube(db)
