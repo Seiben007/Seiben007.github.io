@@ -1,0 +1,145 @@
+// Génère workflow.json (le workflow n8n) à partir de ce fichier lisible : le code de chaque nœud
+// est écrit ici en clair, puis sérialisé au format d'import de n8n.
+// Usage : node build-workflow.mjs
+import { writeFileSync } from 'node:fs';
+
+const PLAYLIST = '1109890291';   // « Top France » de Deezer
+const JOURNAL = 'https://raw.githubusercontent.com/Seiben007/Seiben007.github.io/main/projects/ia-automatisation/chronique-top/web/data/journal.json';
+
+const code = {
+  // 3. Une ligne par titre
+  lignes: `// La réponse de Deezer contient 100 titres dans un tableau : on en fait 100 items n8n.
+const titres = $input.first().json.data || [];
+return titres.map((t, i) => ({ json: {
+  position: i + 1,
+  id: t.id,
+  titre: t.title_short || t.title,
+  artiste: t.artist?.name?.trim(),
+  duree_s: t.duration,
+  explicite: !!t.explicit_lyrics,
+  popularite: t.rank,
+  album_id: t.album?.id,
+  pochette: t.album?.cover_medium,
+} }));`,
+  // 6. Comparer et mesurer
+  comparer: `// Croise chaque titre avec la fiche de son album, puis compare au classement de l'édition précédente.
+const titres = $('Une ligne par titre').all().map((i) => i.json);
+const albums = $('Fiche de chaque album').all().map((i) => i.json);
+const prec = $('Édition précédente').first().json;
+const avant = (prec && Array.isArray(prec.editions) && prec.editions[0]) || null;
+const jour = new Date();
+const ageMois = (d) => (d ? (jour - new Date(d)) / (30.44 * 864e5) : null);
+
+const top = titres.map((t, i) => {
+  const a = albums[i] || {};
+  return { ...t, sortie: a.release_date || null, genre: a.genres?.data?.[0]?.name || 'Non renseigné' };
+});
+
+// Mouvements par rapport à l'édition précédente (même identifiant Deezer)
+const posAvant = new Map((avant?.top || []).map((t) => [t.id, t.position]));
+for (const t of top) {
+  const p = posAvant.get(t.id);
+  t.evolution = !avant ? null : p == null ? 'nouveau' : p - t.position;   // > 0 : le titre monte
+}
+const idsNow = new Set(top.map((t) => t.id));
+const sorties = (avant?.top || []).filter((t) => !idsNow.has(t.id)).slice(0, 10).map((t) => ({ titre: t.titre, artiste: t.artiste, position: t.position }));
+const entrees = top.filter((t) => t.evolution === 'nouveau');
+const montees = top.filter((t) => typeof t.evolution === 'number' && t.evolution > 0).sort((a, b) => b.evolution - a.evolution).slice(0, 5);
+
+// Mesures de l'édition
+const n = top.length;
+const ages = top.map((t) => ageMois(t.sortie)).filter((x) => x != null).sort((a, b) => a - b);
+const genres = {};
+top.forEach((t) => { genres[t.genre] = (genres[t.genre] || 0) + 1; });
+const mesures = {
+  titres: n,
+  duree_moyenne_min: +(top.reduce((s, t) => s + t.duree_s, 0) / n / 60).toFixed(2),
+  part_explicite: +(top.filter((t) => t.explicite).length / n).toFixed(2),
+  part_moins_un_an: +(ages.filter((a) => a <= 12).length / ages.length).toFixed(2),
+  age_median_mois: +ages[Math.floor(ages.length / 2)].toFixed(1),
+  genres: Object.entries(genres).sort((a, b) => b[1] - a[1]),
+  nouveaux: avant ? entrees.length : null,
+  sortis: avant ? (avant.top || []).filter((t) => !idsNow.has(t.id)).length : null,
+};
+
+return [{ json: {
+  date: jour.toISOString(),
+  precedente: avant ? avant.date : null,
+  mesures,
+  faits: {
+    numero_un: { titre: top[0].titre, artiste: top[0].artiste, evolution: top[0].evolution },
+    entrees: entrees.slice(0, 5).map((t) => ({ titre: t.titre, artiste: t.artiste, position: t.position })),
+    montees: montees.map((t) => ({ titre: t.titre, artiste: t.artiste, position: t.position, gain: t.evolution })),
+    sorties,
+  },
+  top,
+} }];`,
+  // 8. Mise en page de l'édition
+  publier: `// Assemble l'édition : la chronique de l'IA si elle est exploitable, sinon une chronique écrite à partir des faits.
+const e = $('Comparer et mesurer').first().json;
+const ia = $input.first().json;
+let texte = ia?.choices?.[0]?.message?.content?.trim() || '';
+let auteur = ia?.model?.includes('gpt') ? 'github-models' : 'pollinations';
+const plat = texte.replace(/[*#_>]/g, '').replace(/\\s+\\n/g, '\\n').trim();
+if (plat.length < 200 || plat.length > 2500 || !plat.includes(e.faits.numero_un.artiste.split(' ')[0])) {
+  auteur = 'modele';
+  const f = e.faits, m = e.mesures;
+  const p = (x) => Math.round(x * 100) + ' %';
+  texte = [
+    \`En tête cette fois : « \${f.numero_un.titre} » de \${f.numero_un.artiste}.\`,
+    !e.precedente ? 'Première édition du journal : les prochaines diront qui entre, qui sort et qui grimpe.'
+      : f.entrees.length ? \`Côté nouveautés, \${f.entrees.map((t) => \`« \${t.titre} » (\${t.artiste}, n° \${t.position})\`).join(', ')} font leur entrée.\` : 'Aucune nouvelle entrée depuis la dernière édition.',
+    f.montees.length ? \`La plus belle remontée : « \${f.montees[0].titre} » de \${f.montees[0].artiste}, qui gagne \${f.montees[0].gain} places.\` : '',
+    \`Le Top reste jeune : \${p(m.part_moins_un_an)} des titres sont sortis il y a moins d'un an, pour une durée moyenne de \${String(m.duree_moyenne_min).replace('.', ',')} minutes. Le genre dominant : \${m.genres[0][0]} (\${m.genres[0][1]} titres).\`,
+  ].filter(Boolean).join('\\n\\n');
+} else texte = plat;
+
+const edition = { ...e, chronique: texte, auteur };
+const prec = $('Édition précédente').first().json;
+const anciennes = Array.isArray(prec?.editions) ? prec.editions : [];
+// On garde le classement complet pour les 2 dernières éditions (utile aux comparaisons), les mesures pour toutes.
+const historique = [edition, ...anciennes].slice(0, 120).map((x, i) => (i < 2 ? x : { ...x, top: x.top?.slice(0, 10) }));
+return [{ json: { mis_a_jour: e.date, editions: historique } }];`,
+};
+
+const messages = `[
+    { role: 'system', content: "Tu es chroniqueur musical à la radio. Écris en français une chronique de 120 à 180 mots sur le Top France Deezer, à partir UNIQUEMENT des faits fournis (n'invente aucun chiffre, aucun titre, aucun artiste). Ton vivant, accessible, une pointe d'humour. Pas de titre, pas de liste, pas de markdown : 2 ou 3 paragraphes." },
+    { role: 'user', content: JSON.stringify({ date: $('Comparer et mesurer').first().json.date, premiere_edition: !$('Comparer et mesurer').first().json.precedente, faits: $('Comparer et mesurer').first().json.faits, mesures: $('Comparer et mesurer').first().json.mesures }) }
+  ]`;
+const body = (model) => `={{ JSON.stringify({ model: '${model}', temperature: 0.8, messages: ${messages} }) }}`;
+
+const node = (id, name, type, typeVersion, position, parameters, extra = {}) => ({ id, name, type, typeVersion, position, parameters, ...extra });
+const nodes = [
+  node('n1', 'Lundi et mercredi, 14 h', 'n8n-nodes-base.manualTrigger', 1, [0, 0], {}),
+  node('n2', 'Top France Deezer', 'n8n-nodes-base.httpRequest', 4.2, [220, 0], { url: `https://api.deezer.com/playlist/${PLAYLIST}/tracks?limit=100`, options: { timeout: 20000 } }),
+  node('n3', 'Une ligne par titre', 'n8n-nodes-base.code', 2, [440, 0], { mode: 'runOnceForAllItems', jsCode: code.lignes }),
+  node('n4', 'Fiche de chaque album', 'n8n-nodes-base.httpRequest', 4.2, [660, 0], {
+    url: '=https://api.deezer.com/album/{{ $json.album_id }}',
+    options: { batching: { batch: { batchSize: 10, batchInterval: 1200 } }, timeout: 20000 },
+  }, { onError: 'continueRegularOutput' }),
+  node('n5', 'Édition précédente', 'n8n-nodes-base.httpRequest', 4.2, [880, 0], { url: JOURNAL, options: { timeout: 20000 } }, { executeOnce: true, alwaysOutputData: true, onError: 'continueRegularOutput' }),
+  node('n6', 'Comparer et mesurer', 'n8n-nodes-base.code', 2, [1100, 0], { mode: 'runOnceForAllItems', jsCode: code.comparer }),
+  // GitHub Models : gratuit dans GitHub Actions avec le jeton automatique du dépôt (jamais écrit dans le code)
+  node('n7', 'Rédaction de la chronique (IA)', 'n8n-nodes-base.httpRequest', 4.2, [1320, 0], {
+    method: 'POST', url: 'https://models.github.ai/inference/chat/completions',
+    sendHeaders: true, headerParameters: { parameters: [{ name: 'Authorization', value: '=Bearer {{ $env.GITHUB_TOKEN }}' }] },
+    sendBody: true, specifyBody: 'json', jsonBody: body('openai/gpt-4.1-mini'), options: { timeout: 60000 },
+  }, { onError: 'continueRegularOutput' }),
+  node('n9', 'Chronique reçue ?', 'n8n-nodes-base.if', 2.2, [1540, 0], {
+    conditions: { options: { caseSensitive: true, leftValue: '', typeValidation: 'loose', version: 2 }, combinator: 'and',
+      conditions: [{ id: 'c1', leftValue: '={{ !!$json.choices?.[0]?.message?.content }}', rightValue: true, operator: { type: 'boolean', operation: 'true', singleValue: true } }] },
+    looseTypeValidation: true, options: {},
+  }),
+  node('n10', 'Plan B : Pollinations', 'n8n-nodes-base.httpRequest', 4.2, [1760, 160], {
+    method: 'POST', url: 'https://text.pollinations.ai/openai', sendBody: true, specifyBody: 'json', jsonBody: body('openai'), options: { timeout: 90000 },
+  }, { onError: 'continueRegularOutput', retryOnFail: true, maxTries: 2, waitBetweenTries: 5000 }),
+  node('n8', 'Mise en page de l’édition', 'n8n-nodes-base.code', 2, [1980, 0], { mode: 'runOnceForAllItems', jsCode: code.publier }),
+];
+const link = (to, index = 0) => ({ node: to, type: 'main', index });
+const chain = ['Lundi et mercredi, 14 h', 'Top France Deezer', 'Une ligne par titre', 'Fiche de chaque album', 'Édition précédente', 'Comparer et mesurer', 'Rédaction de la chronique (IA)', 'Chronique reçue ?'];
+const connections = Object.fromEntries(chain.slice(0, -1).map((name, i) => [name, { main: [[link(chain[i + 1])]] }]));
+connections['Chronique reçue ?'] = { main: [[link('Mise en page de l’édition')], [link('Plan B : Pollinations')]] };
+connections['Plan B : Pollinations'] = { main: [[link('Mise en page de l’édition')]] };
+const wf = { id: 'chroniqueTop01', name: 'La chronique du Top', active: false, nodes, connections, settings: { executionOrder: 'v1' }, pinData: {} };
+writeFileSync(new URL('./workflow.json', import.meta.url), JSON.stringify(wf, null, 2) + '\n');
+console.log('workflow.json :', nodes.length, 'nœuds');

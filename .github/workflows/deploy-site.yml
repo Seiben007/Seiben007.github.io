@@ -4,7 +4,7 @@ name: Déployer le site
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'projects/jeux-musique/the-master-of-the-shapes/**', 'projects/apps/budget-pwa/**', 'projects/apps/tableau-kanban/**', 'projects/machine-learning/the-way-of-the-maze/web/**', 'projects/ia-automatisation/chatbot-cv/web/**', 'projects/ia-automatisation/chatbot-cv/worker/**', 'projects/data-analyse/commun/**', 'projects/data-analyse/*/web/**', '.github/workflows/deploy-site.yml']
+    paths: ['site/**', 'projects/jeux-musique/the-master-of-the-shapes/**', 'projects/apps/budget-pwa/**', 'projects/apps/tableau-kanban/**', 'projects/machine-learning/the-way-of-the-maze/web/**', 'projects/ia-automatisation/chatbot-cv/web/**', 'projects/ia-automatisation/chatbot-cv/worker/**', 'projects/data-analyse/commun/**', 'projects/data-analyse/*/web/**', 'projects/ia-automatisation/chronique-top/web/**', '.github/workflows/deploy-site.yml']
   workflow_dispatch:
 
 permissions:
@@ -93,6 +93,9 @@ jobs:
           cp -r ../projects/data-analyse/dashboard-open-data/web dist/dashboard
           cp -r ../projects/data-analyse/etude-exploratoire/web dist/etude
           cp -r ../projects/data-analyse/musique-generations/web dist/musique
+      # La chronique du Top : pages statiques, données écrites par l'automate n8n (workflow chronique-top.yml)
+      - name: Ajouter la chronique du Top
+        run: cp -r ../projects/ia-automatisation/chronique-top/web dist/chronique
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site/dist
