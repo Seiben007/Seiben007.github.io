@@ -12,7 +12,8 @@ const wf = JSON.parse(readFileSync(new URL('../workflow.json', import.meta.url),
 const runData = run.data.resultData.runData;
 const out = (name, branch = 0) => runData[name]?.[0]?.data?.main?.[branch] || [];
 
-const final = out('Mise en page de l’édition')[0]?.json;
+// Le dernier nœud ajoute les liens d'écoute ; s'il manquait, l'édition de « Mise en page » suffit.
+const final = out('Ajouter les liens')[0]?.json || out('Mise en page de l’édition')[0]?.json;
 if (run.status !== 'success' || !final?.editions?.length) {
   console.error('Exécution incomplète :', run.status, run.data.resultData.error?.message);
   process.exit(1);
@@ -36,6 +37,8 @@ const summary = {
   'Comparer et mesurer': (items) => ({ mesures: items[0]?.json?.mesures, faits: clean(items[0]?.json?.faits) }),
   'Rédaction de la chronique (IA)': (items) => (items[0]?.json?.choices ? { modele: items[0].json.model, extrait: clean(items[0].json.choices[0].message.content).slice(0, 160) + '…' } : { echec: clean(String(items[0]?.json?.error?.message || items[0]?.json?.error || JSON.stringify(items[0]?.json || {}) || 'pas de réponse')).slice(0, 200) }),
   'Plan B : modèle léger': (items) => (items[0]?.json?.choices ? { modele: items[0].json.model, extrait: clean(items[0].json.choices[0].message.content).slice(0, 160) + '…' } : { echec: clean(String(items[0]?.json?.error?.message || items[0]?.json?.error || JSON.stringify(items[0]?.json || {}) || 'pas de réponse')).slice(0, 200) }),
+  'Liens d’écoute (Odesli)': (items) => ({ titres: items.length, relies_a_spotify: items.filter((i) => i.json?.linksByPlatform?.spotify).length, relies_a_apple_music: items.filter((i) => i.json?.linksByPlatform?.appleMusic).length, relies_a_youtube: items.filter((i) => i.json?.linksByPlatform?.youtubeMusic || i.json?.linksByPlatform?.youtube).length }),
+  'Ajouter les liens': (items) => ({ exemple: items[0]?.json?.editions?.[0]?.top?.[0]?.liens || 'aucun lien' }),
   'Chronique reçue ?': () => { const b = runData['Chronique reçue ?']?.[0]?.data?.main || []; return { branche: (b[0] || []).length ? 'vrai : la chronique de l’IA est utilisée' : 'faux : on passe au plan B' }; },
   'Mise en page de l’édition': (items) => { const e = items[0]?.json?.editions?.[0]; return { auteur: e?.auteur, longueur_chronique: e?.chronique?.length, editions_au_journal: items[0]?.json?.editions?.length }; },
 };

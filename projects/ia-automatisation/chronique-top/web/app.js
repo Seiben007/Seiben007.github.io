@@ -1,5 +1,6 @@
 // Le journal du Top : affiche la dernière édition écrite par l'automate n8n, ses mesures et les archives.
 import { initChrome, onLang, L, fmt, barsH, lines, onResize } from '../data-commun/kit.js';
+import { createPlayer } from './player.js';
 
 const DICT = {
   fr: {
@@ -15,6 +16,11 @@ const DICT = {
     top: 'Le top 10', topS: 'Évolution depuis l’édition précédente', genres: 'Les genres du Top', genresS: 'Nombre de titres sur 100, genre de l’album selon Deezer',
     nouveau: 'nouveau', stable: '=', first: 'première édition',
     trends: 'Les tendances, édition après édition', trendsS: 'Part du Top, en %', wait: 'La courbe se dessinera dès la deuxième édition, lundi prochain.', tRecent: 'Sortis il y a moins d’un an', tExpl: 'Paroles explicites', tRap: 'Rap / hip-hop',
+    'pl.region': 'Lecteur', 'pl.play': 'Lecture', 'pl.pause': 'Pause', 'pl.prev': 'Titre précédent', 'pl.next': 'Titre suivant', 'pl.close': 'Fermer le lecteur',
+    'pl.with': 'Écouter avec', 'pl.embed': 'Lecteur de la plateforme',
+    'pl.src': { extrait: 'Extraits (30 s)', spotify: 'Spotify', deezer: 'Deezer', apple: 'Apple Music', youtube: 'YouTube Music' },
+    'pl.noPreview': 'Pas d’extrait disponible pour ce titre.', 'pl.notFound': (p) => `Ce titre n’a pas encore de lien direct vers ${p}.`, 'pl.search': (p) => `Le chercher sur ${p}`,
+    listen: (t) => `Écouter « ${t} »`, ecoute: 'Cliquez sur un titre pour l’écouter. Extraits de 30 s par défaut ; avec Spotify, Deezer, Apple Music ou YouTube Music (menu du lecteur), le morceau entier si vous êtes connecté à ce service dans ce navigateur.',
     archive: 'Les éditions précédentes', titres: 'titres',
     empty: 'Première édition imminente', emptyP: 'L’automate publie sa première chronique ce mercredi à 14 h, puis chaque lundi et mercredi. En attendant, découvrez comment il fonctionne dans les coulisses.',
     G: { 'Rap/Hip Hop': 'Rap / hip-hop', Pop: 'Pop', 'African Music': 'Musique africaine', Alternative: 'Alternatif', Electro: 'Électro', 'Non renseigné': 'Non renseigné', Rock: 'Rock', 'R&B': 'R&B', Country: 'Country', Dance: 'Dance', Reggae: 'Reggae', 'Latin Music': 'Musique latine', Jazz: 'Jazz', 'Films/Games': 'Films et jeux', Classical: 'Classique', 'Chanson française': 'Chanson française' },
@@ -32,6 +38,11 @@ const DICT = {
     top: 'The top 10', topS: 'Change since the previous edition', genres: 'Genres in the chart', genresS: 'Number of tracks out of 100, album genre according to Deezer',
     nouveau: 'new', stable: '=', first: 'first edition',
     trends: 'Trends, edition after edition', trendsS: 'Share of the chart, in %', wait: 'The curve will appear from the second edition, next Monday.', tRecent: 'Released less than a year ago', tExpl: 'Explicit lyrics', tRap: 'Rap / hip-hop',
+    'pl.region': 'Player', 'pl.play': 'Play', 'pl.pause': 'Pause', 'pl.prev': 'Previous track', 'pl.next': 'Next track', 'pl.close': 'Close the player',
+    'pl.with': 'Listen with', 'pl.embed': 'Platform player',
+    'pl.src': { extrait: 'Previews (30 s)', spotify: 'Spotify', deezer: 'Deezer', apple: 'Apple Music', youtube: 'YouTube Music' },
+    'pl.noPreview': 'No preview available for this track.', 'pl.notFound': (p) => `This track has no direct ${p} link yet.`, 'pl.search': (p) => `Search it on ${p}`,
+    listen: (t) => `Play “${t}”`, ecoute: 'Click a track to play it. 30-second previews by default; with Spotify, Deezer, Apple Music or YouTube Music (player menu), the full song if you are signed in to that service in this browser.',
     archive: 'Previous editions', titres: 'tracks',
     empty: 'First edition coming soon', emptyP: 'The automation publishes its first chronicle this Wednesday at 2 pm, then every Monday and Wednesday. Meanwhile, see how it works behind the scenes.',
     G: { 'Rap/Hip Hop': 'Rap / hip-hop', 'African Music': 'African music', 'Latin Music': 'Latin music', 'Non renseigné': 'Not specified', 'Films/Games': 'Films and games' },
@@ -72,7 +83,7 @@ function render() {
   host.innerHTML = `
     <article class="ed">
       <p class="ed-date">${eq}${esc(T('edition')(day(e.date)))}</p>
-      <div class="n1">${cover(big(n1?.pochette))}
+      <div class="n1"><button type="button" class="n1-play" data-play="0" aria-label="${esc(T('listen')(e.faits.numero_un.titre))}">${cover(big(n1?.pochette))}<span class="pb" aria-hidden="true"></span></button>
         <div><p class="n1-l">${T('n1')}</p><h2 class="n1-t">${esc(e.faits.numero_un.titre)}</h2><p class="n1-a">${esc(e.faits.numero_un.artiste)}</p></div>
       </div>
       <div class="chron">${e.chronique.split(/\n+/).map((p) => `<p>${esc(p)}</p>`).join('')}
@@ -80,7 +91,8 @@ function render() {
       </div>
     </article>
     <section class="blk"><h2>${T('top')}</h2><p class="sub">${e.precedente ? T('topS') : T('first')}</p>
-      <ol class="top10">${e.top.slice(0, 10).map((t) => `<li><span class="p">${t.position}</span>${cover(t.pochette, 'width="40" height="40"')}<span class="t"><b>${esc(t.titre)}</b><span>${esc(t.artiste)}</span></span>${evo(t)}</li>`).join('')}</ol>
+      <ol class="top10">${e.top.slice(0, 10).map((t, k) => `<li><button type="button" class="tr" data-play="${k}" aria-label="${esc(T('listen')(t.titre))}"><span class="p">${t.position}</span><span class="cv">${cover(t.pochette, 'width="40" height="40"')}<span class="pb" aria-hidden="true"></span></span><span class="t"><b>${esc(t.titre)}</b><span>${esc(t.artiste)}</span></span>${evo(t)}</button></li>`).join('')}</ol>
+      <p class="hint-l">${T('ecoute')}</p>
     </section>
     <section class="blk"><h2>${T('nums')}</h2><p class="sub">${T('numsS')}</p>
       <div class="nums">${nums.map(([v, i]) => `<div><b>${v}</b><span>${T('k')[i]}</span></div>`).join('')}</div>
@@ -90,6 +102,9 @@ function render() {
       <div><h3>${T('trends')}</h3><p class="sub">${T('trendsS')}</p><div id="trends"></div><div class="legend" id="trends-l"></div></div>
     </section>
     ${J.editions.length > 1 ? `<section class="blk"><h2>${T('archive')}</h2><div class="archive">${J.editions.slice(1).map((x) => `<details><summary>${esc(day(x.date))}<span>n° 1 : « ${esc(x.faits.numero_un.titre)} » · ${esc(x.faits.numero_un.artiste)}</span></summary>${x.chronique.split(/\n+/).map((p) => `<p>${esc(p)}</p>`).join('')}</details>`).join('')}</div></section>` : ''}`;
+  player.setTracks(e.top.slice(0, 10));
+  host.querySelectorAll('[data-play]').forEach((b) => b.addEventListener('click', () => player.toggleOrPlay(Number(b.dataset.play))));
+  mark();
   barsH(document.getElementById('genres'), m.genres.map(([g, n]) => ({ label: gName(g), value: n, tip: `<b>${esc(gName(g))}</b><br>${n} ${T('titres')}` })), { labelW: 150 });
   if (J.editions.length < 2) { document.getElementById('trends').innerHTML = `<p class="wait">${T('wait')}</p>`; return; }
   const eds = [...J.editions].reverse();
@@ -102,6 +117,17 @@ function render() {
   lines(document.getElementById('trends'), eds.map((x) => new Date(x.date).toLocaleDateString(L() === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' })), series, { height: 200, yMin: 0, format: (v) => `${fmt(v, 0)} %` });
   document.getElementById('trends-l').innerHTML = series.map((s) => `<span><i style="background:${s.color}"></i>${s.name}</span>`).join('');
 }
+// Le titre en cours d'écoute est signalé dans la liste
+let enCours = [-1, false];
+function mark(k = enCours[0], p = enCours[1]) {
+  enCours = [k, p];
+  document.querySelectorAll('[data-play]').forEach((b) => {
+    const on = Number(b.dataset.play) === k;
+    b.classList.toggle('on', on);
+    b.classList.toggle('ing', on && p);
+  });
+}
+const player = createPlayer({ T, onChange: (k, p) => mark(k, p) });
 render();
-onLang(render);
+onLang(() => { render(); player.refresh(); });
 onResize(render);

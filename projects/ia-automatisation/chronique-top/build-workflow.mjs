@@ -101,6 +101,27 @@ const anciennes = Array.isArray(prec?.editions) ? prec.editions : [];
 // On garde le classement complet pour les 2 dernières éditions (utile aux comparaisons), les mesures pour toutes.
 const historique = [edition, ...anciennes].slice(0, 120).map((x, i) => (i < 2 ? x : { ...x, top: x.top?.slice(0, 10) }));
 return [{ json: { mis_a_jour: e.date, editions: historique } }];`,
+  relier: `// Les 10 premiers titres de l'édition, un item par titre : n8n fera une requête par item.
+return $input.first().json.editions[0].top.slice(0, 10).map((t) => ({ json: { position: t.position, id: t.id, url: 'https://www.deezer.com/track/' + t.id } }));`,
+  liens: `// Range les identifiants trouvés par Odesli dans chaque titre du top 10 : Spotify, YouTube (Music), Apple Music.
+// Ils servent au lecteur de la page. Si Odesli n'a rien trouvé pour un titre, il garde seulement Deezer.
+const journal = $('Mise en page de l’édition').first().json;
+const reponses = $input.all().map((i) => i.json);
+const id = (r, p) => {
+  const u = r?.linksByPlatform?.[p]?.entityUniqueId;
+  return u ? r.entitiesByUniqueId?.[u]?.id || null : null;
+};
+const top = journal.editions[0].top;
+reponses.forEach((r, k) => {
+  if (!top[k] || !r?.linksByPlatform) return;
+  top[k].liens = {
+    page: r.pageUrl || null,
+    spotify: id(r, 'spotify'),
+    youtube: id(r, 'youtubeMusic') || id(r, 'youtube'),
+    apple: r.linksByPlatform.appleMusic?.url || null,
+  };
+});
+return [{ json: journal }];`,
 };
 
 const messages = `[
@@ -138,12 +159,22 @@ const nodes = [
     sendBody: true, specifyBody: 'json', jsonBody: body('openai/gpt-oss-20b'), options: { timeout: 60000 },
   }, { onError: 'continueRegularOutput', retryOnFail: true, maxTries: 2, waitBetweenTries: 5000 }),
   node('n8', 'Mise en page de l’édition', 'n8n-nodes-base.code', 2, [1980, 0], { mode: 'runOnceForAllItems', jsCode: code.publier }),
+  node('n11', 'Les 10 titres à relier', 'n8n-nodes-base.code', 2, [2200, 0], { mode: 'runOnceForAllItems', jsCode: code.relier }),
+  // Odesli (song.link) : gratuit et sans clé, 10 requêtes par minute, d'où une requête toutes les 6,5 s
+  node('n12', 'Liens d’écoute (Odesli)', 'n8n-nodes-base.httpRequest', 4.2, [2420, 0], {
+    url: '=https://api.song.link/v1-alpha.1/links?userCountry=FR&url={{ encodeURIComponent($json.url) }}',
+    options: { batching: { batch: { batchSize: 1, batchInterval: 6500 } }, timeout: 20000 },
+  }, { onError: 'continueRegularOutput' }),
+  node('n13', 'Ajouter les liens', 'n8n-nodes-base.code', 2, [2640, 0], { mode: 'runOnceForAllItems', jsCode: code.liens }),
 ];
 const link = (to, index = 0) => ({ node: to, type: 'main', index });
 const chain = ['Lundi et mercredi, 14 h', 'Top France Deezer', 'Une ligne par titre', 'Fiche de chaque album', 'Édition précédente', 'Comparer et mesurer', 'Rédaction de la chronique (IA)', 'Chronique reçue ?'];
 const connections = Object.fromEntries(chain.slice(0, -1).map((name, i) => [name, { main: [[link(chain[i + 1])]] }]));
 connections['Chronique reçue ?'] = { main: [[link('Mise en page de l’édition')], [link('Plan B : modèle léger')]] };
 connections['Plan B : modèle léger'] = { main: [[link('Mise en page de l’édition')]] };
+connections['Mise en page de l’édition'] = { main: [[link('Les 10 titres à relier')]] };
+connections['Les 10 titres à relier'] = { main: [[link('Liens d’écoute (Odesli)')]] };
+connections['Liens d’écoute (Odesli)'] = { main: [[link('Ajouter les liens')]] };
 const wf = { id: 'chroniqueTop01', name: 'La chronique du Top', active: false, nodes, connections, settings: { executionOrder: 'v1' }, pinData: {} };
 writeFileSync(new URL('./workflow.json', import.meta.url), JSON.stringify(wf, null, 2) + '\n');
 // Copie servie avec la page « coulisses » (schéma et code de chaque nœud)

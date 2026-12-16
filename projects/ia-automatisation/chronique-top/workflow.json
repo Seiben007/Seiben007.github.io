@@ -214,6 +214,57 @@
         "mode": "runOnceForAllItems",
         "jsCode": "// Assemble l'édition : la chronique de l'IA si elle est exploitable, sinon une chronique écrite à partir des faits.\nconst e = $('Comparer et mesurer').first().json;\nconst ia = $input.first().json;\n// Les deux nœuds IA répondent au format OpenAI (choices) ; la taille du modèle dit lequel a écrit.\nlet texte = ia?.choices?.[0]?.message?.content?.trim() || '';\nlet auteur = String(ia?.model || '').endsWith('-20b') ? 'groq-secours' : 'groq';\nconst plat = texte.replace(/[*#_>]/g, '').replace(/\\s+\\n/g, '\\n').trim();\nif (plat.length < 200 || plat.length > 2500 || !plat.includes(e.faits.numero_un.artiste.split(' ')[0])) {\n  auteur = 'modele';\n  const f = e.faits, m = e.mesures;\n  const p = (x) => Math.round(x * 100) + ' %';\n  texte = [\n    `En tête cette fois : « ${f.numero_un.titre} » de ${f.numero_un.artiste}.`,\n    !e.precedente ? 'Première édition du journal : les prochaines diront qui entre, qui sort et qui grimpe.'\n      : f.entrees.length ? `Côté nouveautés, ${f.entrees.map((t) => `« ${t.titre} » (${t.artiste}, n° ${t.position})`).join(', ')} font leur entrée.` : 'Aucune nouvelle entrée depuis la dernière édition.',\n    f.montees.length ? `La plus belle remontée : « ${f.montees[0].titre} » de ${f.montees[0].artiste}, qui gagne ${f.montees[0].gain} places.` : '',\n    `Le Top reste jeune : ${p(m.part_moins_un_an)} des titres sont sortis il y a moins d'un an, pour une durée moyenne de ${String(m.duree_moyenne_min).replace('.', ',')} minutes. Le genre dominant : ${m.genres[0][0]} (${m.genres[0][1]} titres).`,\n  ].filter(Boolean).join('\\n\\n');\n} else texte = plat;\n\nconst edition = { ...e, chronique: texte, auteur };\nconst prec = $('Édition précédente').first().json;\nconst anciennes = Array.isArray(prec?.editions) ? prec.editions : [];\n// On garde le classement complet pour les 2 dernières éditions (utile aux comparaisons), les mesures pour toutes.\nconst historique = [edition, ...anciennes].slice(0, 120).map((x, i) => (i < 2 ? x : { ...x, top: x.top?.slice(0, 10) }));\nreturn [{ json: { mis_a_jour: e.date, editions: historique } }];"
       }
+    },
+    {
+      "id": "n11",
+      "name": "Les 10 titres à relier",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Les 10 premiers titres de l'édition, un item par titre : n8n fera une requête par item.\nreturn $input.first().json.editions[0].top.slice(0, 10).map((t) => ({ json: { position: t.position, id: t.id, url: 'https://www.deezer.com/track/' + t.id } }));"
+      }
+    },
+    {
+      "id": "n12",
+      "name": "Liens d’écoute (Odesli)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2420,
+        0
+      ],
+      "parameters": {
+        "url": "=https://api.song.link/v1-alpha.1/links?userCountry=FR&url={{ encodeURIComponent($json.url) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 6500
+            }
+          },
+          "timeout": 20000
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "n13",
+      "name": "Ajouter les liens",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Range les identifiants trouvés par Odesli dans chaque titre du top 10 : Spotify, YouTube (Music), Apple Music.\n// Ils servent au lecteur de la page. Si Odesli n'a rien trouvé pour un titre, il garde seulement Deezer.\nconst journal = $('Mise en page de l’édition').first().json;\nconst reponses = $input.all().map((i) => i.json);\nconst id = (r, p) => {\n  const u = r?.linksByPlatform?.[p]?.entityUniqueId;\n  return u ? r.entitiesByUniqueId?.[u]?.id || null : null;\n};\nconst top = journal.editions[0].top;\nreponses.forEach((r, k) => {\n  if (!top[k] || !r?.linksByPlatform) return;\n  top[k].liens = {\n    page: r.pageUrl || null,\n    spotify: id(r, 'spotify'),\n    youtube: id(r, 'youtubeMusic') || id(r, 'youtube'),\n    apple: r.linksByPlatform.appleMusic?.url || null,\n  };\n});\nreturn [{ json: journal }];"
+      }
     }
   ],
   "connections": {
@@ -317,6 +368,39 @@
         [
           {
             "node": "Mise en page de l’édition",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mise en page de l’édition": {
+      "main": [
+        [
+          {
+            "node": "Les 10 titres à relier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Les 10 titres à relier": {
+      "main": [
+        [
+          {
+            "node": "Liens d’écoute (Odesli)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Liens d’écoute (Odesli)": {
+      "main": [
+        [
+          {
+            "node": "Ajouter les liens",
             "type": "main",
             "index": 0
           }
