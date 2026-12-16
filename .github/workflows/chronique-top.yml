@@ -46,17 +46,28 @@ jobs:
       - if: steps.creneau.outputs.go == 'true'
         uses: actions/checkout@v4
 
-      - if: steps.creneau.outputs.go == 'true'
+      # Si GitHub déclenche le créneau avec beaucoup de retard après une édition lancée à la main, on ne publie pas deux fois le même jour.
+      - name: Édition du jour déjà publiée ?
+        id: deja
+        if: steps.creneau.outputs.go == 'true' && github.event_name == 'schedule'
+        run: |
+          f="$DOSSIER/web/data/journal.json"
+          jour=$(TZ=Europe/Paris date +%F)
+          dernier=$([ -f "$f" ] && node -e "const j=require(process.argv[1]);console.log(new Date(j.mis_a_jour).toLocaleDateString('sv-SE',{timeZone:'Europe/Paris'}))" "$PWD/$f" || echo aucune)
+          echo "Dernière édition : $dernier · aujourd'hui : $jour"
+          [ "$dernier" = "$jour" ] && echo "fait=true" >> "$GITHUB_OUTPUT" || true
+
+      - if: steps.creneau.outputs.go == 'true' && steps.deja.outputs.fait != 'true'
         uses: actions/setup-node@v4
         with:
           node-version: 24
 
       - name: Installer n8n (édition Community)
-        if: steps.creneau.outputs.go == 'true'
+        if: steps.creneau.outputs.go == 'true' && steps.deja.outputs.fait != 'true'
         run: npm install --global n8n@2.49.9 --no-audit --no-fund --loglevel=error
 
       - name: Lancer l'automate
-        if: steps.creneau.outputs.go == 'true'
+        if: steps.creneau.outputs.go == 'true' && steps.deja.outputs.fait != 'true'
         env:
           N8N_USER_FOLDER: ${{ runner.temp }}/n8n
           N8N_DIAGNOSTICS_ENABLED: 'false'
@@ -79,13 +90,13 @@ jobs:
           done
 
       - name: Écrire le journal et la trace des coulisses
-        if: steps.creneau.outputs.go == 'true'
+        if: steps.creneau.outputs.go == 'true' && steps.deja.outputs.fait != 'true'
         env:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: node "$DOSSIER/scripts/publier.mjs" "$RUNNER_TEMP/run.json"
 
       - name: Publier l'édition
-        if: steps.creneau.outputs.go == 'true' && (github.event_name == 'schedule' || inputs.publier)
+        if: steps.creneau.outputs.go == 'true' && steps.deja.outputs.fait != 'true' && (github.event_name == 'schedule' || inputs.publier)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
