@@ -80,7 +80,7 @@ const e = $('Comparer et mesurer').first().json;
 const ia = $input.first().json;
 // Les deux nœuds IA répondent au format OpenAI (choices) ; la taille du modèle dit lequel a écrit.
 let texte = ia?.choices?.[0]?.message?.content?.trim() || '';
-let auteur = String(ia?.model || '').includes('20b') ? 'groq-secours' : 'groq';
+let auteur = String(ia?.model || '').endsWith('-20b') ? 'groq-secours' : 'groq';
 const plat = texte.replace(/[*#_>]/g, '').replace(/\\s+\\n/g, '\\n').trim();
 if (plat.length < 200 || plat.length > 2500 || !plat.includes(e.faits.numero_un.artiste.split(' ')[0])) {
   auteur = 'modele';
