@@ -3,7 +3,7 @@
 Un portfolio vitrine : la page d'accueil **est** la démonstration (animations, interactions, bilingue FR/EN, mode clair/sombre), avec trois onglets :
 
 - **Me présenter** : le contenu de mon CV
-- **Découvrir mes projets** : des projets plus poussés (apps, IA, machine learning, data), chacun en ligne
+- **Découvrir mes projets** : des projets plus poussés en 3 catégories (applications & jeux ; IA, machine learning & automatisation ; analyse de données), chacun en ligne
 - **Me contacter** : un formulaire (avec pièces jointes) qui m'envoie un e-mail, plus mon e-mail et mon téléphone en accès direct
 
 Tout est hébergé **gratuitement**, voir [docs/HEBERGEMENT-GRATUIT.md](docs/HEBERGEMENT-GRATUIT.md).
@@ -21,7 +21,7 @@ projects/
   apps/                   Applications web
   ia-automatisation/      Robots et IA
   machine-learning/       Modèles de ML
-  data-analyse/           Dashboards et études
+  data-analyse/           Dashboard open data, étude exploratoire, musique et générations (+ commun/)
 docs/                     Documentation
 .github/workflows/        Mise en ligne automatique
 ```

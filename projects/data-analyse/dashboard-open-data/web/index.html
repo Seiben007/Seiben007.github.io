@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Accidents de la route en France · Dashboard open data</title>
+  <meta name="description" content="Tableau de bord interactif sur 276 000 accidents corporels de la route en France (2021-2025), données publiques data.gouv.fr." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='14' width='6' height='14' rx='2' fill='%23ff7a1a'/%3E%3Crect x='13' y='8' width='6' height='20' rx='2' fill='%23ff7a1a'/%3E%3Crect x='22' y='4' width='6' height='24' rx='2' fill='%23ff7a1a'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../data-commun/ui.css" />
+  <link rel="stylesheet" href="style.css" />
+  <script>try { if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark'); } catch {}</script>
+</head>
+<body>
+  <header class="bar"><div class="bar-in">
+    <a class="back" href="../projets/"><b>AP</b><span data-t="back">Mes projets</span></a>
+    <span class="sp"></span>
+    <button class="ctl" id="lang" type="button">EN</button>
+    <button class="ctl solid" id="theme" type="button" data-t-aria="theme" aria-label="Changer de thème">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    </button>
+  </div></header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="kicker" data-t="kicker">Dashboard open data · Sécurité routière</p>
+      <h1 data-t="h1">276 000 accidents de la route, <em>filtrables en direct.</em></h1>
+      <p data-t="lead">Toutes les victimes des accidents corporels en France entre 2021 et 2025, issues des fichiers publics du ministère de l’Intérieur. Cliquez sur un département, un mode de déplacement ou une tranche d’âge : tout le tableau se recalcule instantanément, dans votre navigateur.</p>
+      <div class="tags"><span class="tag">DuckDB · SQL</span><span class="tag">Parquet</span><span class="tag">data lake bronze / silver / gold</span><span class="tag">modèle en étoile</span><span class="tag">Power BI</span><span class="tag">JavaScript</span></div>
+    </section>
+
+    <section class="filters card" aria-label="Filtres" data-t-aria="filters">
+      <div class="f"><span class="fl" data-t="f.year">Année</span><div class="chips" id="f-year"></div></div>
+      <div class="f"><span class="fl" data-t="f.dep">Département</span><select class="chip" id="f-dep"></select></div>
+      <div class="f"><span class="fl" data-t="f.grav">Gravité</span><div class="chips" id="f-grav"></div></div>
+      <div class="f f-active"><span id="active" aria-live="polite"></span><button class="chip" id="reset" type="button" data-t="reset">Tout effacer</button></div>
+    </section>
+
+    <section class="kpis" id="kpis" aria-live="polite"></section>
+
+    <section class="row r1">
+      <div class="card">
+        <div class="head"><div><h2 data-t="map.t">Par département</h2><p class="sub" data-t="map.s">Cliquez pour filtrer.</p></div>
+          <div class="chips" id="map-metric"></div></div>
+        <div id="map"></div>
+        <div id="map-legend" class="scale"></div>
+        <div id="dom" class="dom"></div>
+      </div>
+      <div class="col">
+        <div class="card">
+          <h2 data-t="month.t">Mois après mois</h2><p class="sub" id="month-s"></p>
+          <div id="months"></div>
+        </div>
+        <div class="card">
+          <h2 data-t="heat.t">Jour et heure</h2><p class="sub" data-t="heat.s">Victimes selon le moment de l’accident.</p>
+          <div id="heat"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="row r2">
+      <div class="card"><h2 data-t="mode.t">Mode de déplacement de la victime</h2><p class="sub" data-t="click">Cliquez sur une barre pour filtrer.</p><div id="modes"></div></div>
+      <div class="card"><h2 data-t="age.t">Âge de la victime</h2><p class="sub" data-t="click">Cliquez sur une barre pour filtrer.</p><div id="ages"></div></div>
+    </section>
+    <section class="row r3">
+      <div class="card"><h2 data-t="lum.t">Luminosité</h2><div id="lum"></div></div>
+      <div class="card"><h2 data-t="route.t">Type de route</h2><div id="route"></div></div>
+      <div class="card"><h2 data-t="atm.t">Météo</h2><div id="atm"></div></div>
+    </section>
+
+    <section class="insights">
+      <h2 data-t="ins.t">Ce que disent les données</h2>
+      <div class="grid ins" id="insights"></div>
+    </section>
+
+    <section class="built">
+      <h2 data-t="how.t">Comment c’est construit</h2>
+      <div class="how">
+        <div class="card"><p class="n">01 · Bronze</p><p data-t="how.1">20 fichiers CSV bruts (4 tables × 5 ans) téléchargés via l’API de data.gouv.fr, gardés tels quels.</p></div>
+        <div class="card"><p class="n">02 · Silver</p><p data-t="how.2">DuckDB réunit les années, harmonise les colonnes qui changent de nom, corrige les types et écrit du Parquet.</p></div>
+        <div class="card"><p class="n">03 · Gold</p><p data-t="how.3">Un modèle en étoile : 2 tables de faits (accidents, victimes) et 8 dimensions, prêt pour Power BI.</p></div>
+        <div class="card"><p class="n">04 · Web</p><p data-t="how.4">Export en colonnes binaires : 2 Mo pour 640 000 lignes, filtrées en quelques millisecondes dans le navigateur.</p></div>
+      </div>
+      <p class="links"><a class="btn solid" href="https://github.com/Seiben007/Seiben007.github.io/tree/main/projects/data-analyse/dashboard-open-data" data-t="code">Voir le code et le kit Power BI</a></p>
+    </section>
+
+    <footer class="foot"><span data-t="src">Source : ONISR, ministère de l’Intérieur, bases annuelles des accidents corporels de la circulation routière, data.gouv.fr (Licence Ouverte 2.0). Fond de carte : IGN Admin Express via france-geojson. Données 2025 publiées en 2026.</span></footer>
+  </main>
+  <p id="loading" class="loading" data-t="loading">Chargement des données…</p>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

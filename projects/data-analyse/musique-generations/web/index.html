@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ce que l’âge fait à nos oreilles · Musique et générations</title>
+  <meta name="description" content="Analyse de données : styles de musique par tranche d’âge (sondage de 735 personnes) et évolution du son des années 1960 à 2010 (28 000 titres Spotify)." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='10' cy='24' r='5' fill='%23ff7a1a'/%3E%3Cpath d='M14 24V5l12-3v18' fill='none' stroke='%23ff7a1a' stroke-width='3'/%3E%3Ccircle cx='22' cy='21' r='4' fill='%23ff7a1a'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../data-commun/ui.css" />
+  <link rel="stylesheet" href="style.css" />
+  <script>try { if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark'); } catch {}</script>
+</head>
+<body>
+  <header class="bar"><div class="bar-in">
+    <a class="back" href="../projets/"><b>AP</b><span data-t="back">Mes projets</span></a>
+    <span class="sp"></span>
+    <button class="ctl" id="lang" type="button">EN</button>
+    <button class="ctl solid" id="theme" type="button" data-t-aria="theme" aria-label="Changer de thème">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    </button>
+  </div></header>
+
+  <main class="wrap story">
+    <section class="hero">
+      <p class="kicker" data-t="kicker">Analyse de données · Musique</p>
+      <h1 data-t="h1">Ce que l’âge fait <em>à nos oreilles.</em></h1>
+      <p data-t="lead">Deux jeux de données croisés : un sondage de 735 personnes sur leurs habitudes d’écoute, et 28 000 titres Spotify décrits par leurs caractéristiques audio. Quels styles écoute-t-on à chaque âge, et à quoi ressemblait la musique de vos 20 ans ?</p>
+      <div class="tags"><span class="tag">Python · pandas</span><span class="tag">DuckDB</span><span class="tag">statistiques (Spearman, V de Cramér)</span><span class="tag">modèle en étoile</span><span class="tag">Power BI</span></div>
+    </section>
+
+    <section class="you card">
+      <div class="you-in">
+        <label for="birth" class="g" data-t="you.l">Votre année de naissance</label>
+        <div class="you-ctl"><input id="birth" type="range" min="1945" max="2014" value="1995" /><output id="birth-v" for="birth">1995</output></div>
+      </div>
+      <div class="you-grid">
+        <div><p class="kicker" id="you-band"></p><p class="you-t" id="you-band-t"></p><div id="you-fav"></div></div>
+        <div><p class="kicker" id="you-dec"></p><p class="you-t" id="you-dec-t"></p><div id="you-feat"></div><ul class="top" id="you-top"></ul></div>
+      </div>
+    </section>
+
+    <section class="chap">
+      <p class="num">01</p>
+      <div><h2 data-t="c1.t">Qui écoute quoi, à quel âge</h2>
+      <p class="txt" data-t="c1.p">Part des répondants de chaque tranche d’âge qui écoutent un genre au moins « parfois ». Plus la case est foncée, plus le genre est partagé dans la tranche.</p></div>
+      <div class="card"><div id="heat"></div><p class="sub" id="heat-n"></p></div>
+    </section>
+
+    <section class="chap">
+      <p class="num">02</p>
+      <div><h2 data-t="c2.t">Les genres qui vieillissent, ceux qui rajeunissent</h2>
+      <p class="txt" data-t="c2.p">Corrélation de rang de Spearman entre l’âge et la fréquence d’écoute de chaque genre. À droite, on l’écoute davantage en vieillissant ; à gauche, c’est l’affaire des plus jeunes.</p></div>
+      <div class="card"><div id="corr"></div></div>
+    </section>
+
+    <section class="chap">
+      <p class="num">03</p>
+      <div><h2 data-t="c3.t">Avec l’âge, on écoute moins et on explore moins</h2>
+      <p class="txt" id="c3p"></p></div>
+      <div class="two">
+        <div class="card"><h3 data-t="c3.a">Explore de nouveaux artistes</h3><p class="sub" data-t="c3.as">Part des répondants, par tranche d’âge</p><div id="explo"></div></div>
+        <div class="card"><h3 data-t="c3.b">Service d’écoute principal</h3><p class="sub" data-t="c3.bs">Part des répondants, par tranche d’âge</p><div id="service"></div><div class="legend" id="service-l"></div></div>
+      </div>
+    </section>
+
+    <section class="chap">
+      <p class="num">04</p>
+      <div><h2 data-t="c4.t">Le son des décennies : plus fort, plus court, moins joyeux</h2>
+      <p class="txt" data-t="c4.p">Moyenne des caractéristiques audio calculées par Spotify (de 0 à 1) pour les titres de chaque décennie de sortie. La « positivité » (valence) chute dans les années 2010, la durée aussi, et le volume sonore n’a cessé de monter : c’est la « guerre du volume ».</p></div>
+      <div class="two">
+        <div class="card"><h3 data-t="c4.a">Énergie, dansabilité, positivité</h3><p class="sub" data-t="c4.as">Moyenne par décennie (0 à 1)</p><div id="feat"></div><div class="legend" id="feat-l"></div></div>
+        <div class="card"><h3 data-t="c4.b">Durée moyenne d’un titre</h3><p class="sub" data-t="c4.bs">En minutes</p><div id="dur"></div><h3 class="mt" data-t="c4.c">Volume sonore moyen</h3><p class="sub" data-t="c4.cs">En décibels (plus près de 0 = plus fort)</p><div id="loud"></div></div>
+      </div>
+    </section>
+
+    <section class="chap">
+      <p class="num">05</p>
+      <div><h2 data-t="c5.t">La musique fait du bien… à presque tout le monde</h2>
+      <p class="txt" id="c5p"></p></div>
+      <div class="card"><h3 data-t="c5.a">« La musique améliore mon état »</h3><p class="sub" data-t="c5.as">Part des répondants, selon leur genre préféré (au moins 20 répondants)</p><div id="wb"></div></div>
+    </section>
+
+    <section class="chap concl">
+      <p class="num">→</p>
+      <div><h2 data-t="cc.t">Limites et méthode</h2>
+      <p class="txt" data-t="cc.p">Le sondage a été diffusé en ligne en 2022 : les 18-24 ans y sont surreprésentés et les plus de 35 ans peu nombreux, d’où des effectifs affichés pour chaque tranche. Les réponses sont déclaratives et les liens observés sont des corrélations, pas des causes. Le catalogue Spotify vient de playlists de 2020 : il reflète ce qu’on écoute encore aujourd’hui de chaque décennie, pas toute sa production.</p></div>
+      <div class="how">
+        <div class="card"><p class="n">01 · Bronze</p><p data-t="h.1">Deux CSV publics : le sondage « Music &amp; Mental Health » (Kaggle, CC0) et le catalogue Spotify de TidyTuesday.</p></div>
+        <div class="card"><p class="n">02 · Silver</p><p data-t="h.2">Âges contrôlés, tranches, fréquences converties en échelle ordinale, titres dédoublonnés (un titre vit dans plusieurs playlists).</p></div>
+        <div class="card"><p class="n">03 · Gold</p><p data-t="h.3">Modèle en étoile : réponses, écoutes par genre (format long), titres, et leurs dimensions, en Parquet pour Power BI.</p></div>
+        <div class="card"><p class="n">04 · Stats</p><p data-t="h.4">Corrélations de Spearman, V de Cramér entre âge et genre préféré, agrégats restitués ici en direct.</p></div>
+      </div>
+      <p class="links"><a class="btn solid" href="https://github.com/Seiben007/Seiben007.github.io/tree/main/projects/data-analyse/musique-generations" data-t="code">Voir le code et le kit Power BI</a></p>
+    </section>
+
+    <footer class="foot"><span data-t="src">Sources : « Music &amp; Mental Health Survey Results » (Catherine Rasgaitis, Kaggle, 2022, domaine public CC0) ; « Spotify Songs » (TidyTuesday, 21/01/2020, données de l’API Spotify via spotifyr).</span></footer>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

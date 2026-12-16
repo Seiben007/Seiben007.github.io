@@ -1,0 +1,37 @@
+// Mesures DAX du rapport « Accidents de la route en France »
+// À créer dans une table de mesures vide (Accueil > Entrer des données > « _Mesures »).
+
+Accidents = DISTINCTCOUNT ( fact_accidents[num_acc] )
+
+Victimes = COUNTROWS ( fact_victimes )
+
+Tués = CALCULATE ( [Victimes], fact_victimes[grav] = 0 )
+
+Blessés hospitalisés = CALCULATE ( [Victimes], fact_victimes[grav] = 1 )
+
+Blessés légers = CALCULATE ( [Victimes], fact_victimes[grav] = 2 )
+
+// Indice de gravité : tués pour 100 accidents
+Tués pour 100 accidents = DIVIDE ( [Tués] * 100, [Accidents] )
+
+// Comparaison avec l'année précédente (dim_date marquée comme table de dates)
+Tués N-1 = CALCULATE ( [Tués], SAMEPERIODLASTYEAR ( dim_date[date] ) )
+
+Évolution tués % = DIVIDE ( [Tués] - [Tués N-1], [Tués N-1] )
+
+// Part d'un mode de déplacement dans le total, quel que soit le filtre sur ce mode
+Part des tués % =
+DIVIDE ( [Tués], CALCULATE ( [Tués], REMOVEFILTERS ( dim_mode ) ) )
+
+// Accidents de nuit (éclairée ou non)
+Accidents de nuit = CALCULATE ( [Accidents], fact_accidents[lum] IN { 2, 3 } )
+
+// Classement des départements par nombre de tués
+Rang département = RANKX ( ALL ( dim_departement ), [Tués], , DESC, DENSE )
+
+// Moyenne glissante sur 12 mois des victimes
+Victimes 12 mois glissants =
+CALCULATE (
+    [Victimes],
+    DATESINPERIOD ( dim_date[date], MAX ( dim_date[date] ), -12, MONTH )
+) / 12

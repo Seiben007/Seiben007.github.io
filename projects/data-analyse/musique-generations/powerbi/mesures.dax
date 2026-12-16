@@ -1,0 +1,33 @@
+// Mesures DAX du rapport « Musique et générations »
+
+Répondants = DISTINCTCOUNT ( fact_reponses[id] )
+
+// Part des répondants qui écoutent le genre au moins « parfois » (fréquence >= 2)
+Écoute régulière % =
+DIVIDE (
+    CALCULATE ( DISTINCTCOUNT ( fact_ecoute[id] ), fact_ecoute[frequence] >= 2 ),
+    CALCULATE ( DISTINCTCOUNT ( fact_ecoute[id] ), REMOVEFILTERS ( fact_ecoute[frequence] ) )
+)
+
+// Part des répondants dont c'est le genre préféré, dans la tranche d'âge filtrée
+Genre préféré % =
+DIVIDE ( [Répondants], CALCULATE ( [Répondants], REMOVEFILTERS ( dim_genre ) ) )
+
+Heures par jour (médiane) = MEDIAN ( fact_reponses[hours] )
+
+Explorateurs % = DIVIDE ( CALCULATE ( [Répondants], fact_reponses[exploratory] = TRUE () ), [Répondants] )
+
+La musique aide % = DIVIDE ( CALCULATE ( [Répondants], fact_reponses[effet_musique] = "Improve" ), [Répondants] )
+
+Anxiété moyenne = AVERAGE ( fact_reponses[anxiete] )
+
+// Catalogue Spotify
+Titres = COUNTROWS ( fact_titres )
+Énergie moyenne = AVERAGE ( fact_titres[energy] )
+Positivité moyenne = AVERAGE ( fact_titres[valence] )
+Durée moyenne (min) = AVERAGE ( fact_titres[duree_min] )
+Volume moyen (dB) = AVERAGE ( fact_titres[loudness] )
+
+// Écart à la moyenne de toutes les décennies
+Positivité vs moyenne =
+[Positivité moyenne] - CALCULATE ( [Positivité moyenne], REMOVEFILTERS ( fact_titres[decennie] ) )

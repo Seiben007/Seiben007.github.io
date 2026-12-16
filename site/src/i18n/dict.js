@@ -96,10 +96,12 @@ export const dict = {
 
     'projects.title': 'Découvrir mes projets',
     'projects.lead': 'Des projets plus poussés, chacun hébergé gratuitement : applications, automatisations IA, machine learning et analyse de données.',
-    'cat.apps': 'Applications',
+    'cat.apps': 'Applications & jeux',
     'cat.ia': 'IA, machine learning & automatisation',
     'cat.data': 'Analyse de données',
-    'cat.game': 'Jeux & musique',
+    'cat.apps.d': 'Des applis utiles au quotidien et des jeux multijoueurs, installables et sans serveur.',
+    'cat.ia.d': 'Chatbot, réseau de neurones entraîné de zéro et automatisations no-code (n8n, Make).',
+    'cat.data.d': 'Data lake, SQL, statistiques et BI : des jeux de données publics transformés en décisions.',
     'projects.soon': 'Bientôt',
     'projects.live': 'Essayer en ligne',
 
@@ -219,10 +221,12 @@ export const dict = {
 
     'projects.title': 'Explore my projects',
     'projects.lead': 'More advanced projects, each hosted for free: apps, AI automations, machine learning and data analysis.',
-    'cat.apps': 'Apps',
+    'cat.apps': 'Apps & games',
     'cat.ia': 'AI, machine learning & automation',
     'cat.data': 'Data analysis',
-    'cat.game': 'Games & music',
+    'cat.apps.d': 'Handy everyday apps and multiplayer games, installable and serverless.',
+    'cat.ia.d': 'A chatbot, a neural network trained from scratch and no-code automations (n8n, Make).',
+    'cat.data.d': 'Data lake, SQL, statistics and BI: public datasets turned into decisions.',
     'projects.soon': 'Coming soon',
     'projects.live': 'Try it online',
 

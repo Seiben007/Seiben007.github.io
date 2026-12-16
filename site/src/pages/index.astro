@@ -234,9 +234,17 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
     <div class="cats">
       {categories.map((c, i) => (
         <a class={`cat cat-${i} reveal`} href={base + 'projets/#' + c.id} data-tilt>
-          <span class="g cat-n">{String(count(c.id)).padStart(2, '0')}</span>
+          <span class="cat-top">
+            <span class="g cat-n">{String(count(c.id)).padStart(2, '0')}</span>
+            <span class="cat-arrow" aria-hidden="true">↗</span>
+          </span>
           <span class="g cat-name" data-i18n={c.key}>{t(c.key)}</span>
-          <span class="cat-arrow" aria-hidden="true">↗</span>
+          <span class="cat-d" data-i18n={c.key + '.d'}>{t(c.key + '.d')}</span>
+          <span class="cat-list">
+            {projects.filter((p) => p.cat === c.id).map((p) => (
+              <span class="cat-p" data-i18n={`p.${p.folder}.title`}>{t(`p.${p.folder}.title`)}</span>
+            ))}
+          </span>
         </a>
       ))}
     </div>
@@ -381,16 +389,18 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
   /* Aperçu projets */
   .teaser { padding-top: 120px; }
   .teaser-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; margin-bottom: 32px; }
-  .cats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
-  .cat { position: relative; overflow: hidden; border-radius: 28px; padding: 28px; min-height: 240px; display: flex; flex-direction: column; justify-content: space-between; }
+  .cats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .cat { position: relative; overflow: hidden; border-radius: 28px; padding: 30px; min-height: 380px; display: flex; flex-direction: column; gap: 14px; }
   .cat-0 { background: var(--orange); color: #111; }
   .cat-1 { background: var(--green); color: #04200f; }
   .cat-2 { background: var(--ink); color: var(--ink-fg); }
-  .cat-3 { background: var(--card); }
-  .cat-4 { background: color-mix(in srgb, var(--orange) 18%, var(--card)); }
-  .cat-n { font-size: 56px; font-weight: 700; letter-spacing: -0.05em; line-height: 1; }
-  .cat-name { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
-  .cat-arrow { position: absolute; right: 24px; top: 22px; font-size: 24px; transition: transform .3s; }
+  .cat-top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .cat-n { font-size: 72px; font-weight: 700; letter-spacing: -0.05em; line-height: 1; }
+  .cat-name { font-size: 28px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; margin-top: auto; }
+  .cat-d { font-size: 15px; line-height: 1.5; opacity: .82; }
+  .cat-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cat-p { font-size: 13px; font-weight: 600; padding: 6px 11px; border-radius: 999px; border: 1.5px solid currentColor; opacity: .9; }
+  .cat-arrow { font-size: 26px; transition: transform .3s; }
   .cat:hover .cat-arrow { transform: translate(4px, -4px); }
 
   /* CTA */
@@ -399,7 +409,9 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
   .cta p { margin: 20px 0 0; font-size: 18px; line-height: 1.55; opacity: .75; max-width: 460px; }
 
   @media (max-width: 900px) {
-    .cats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cats { grid-template-columns: minmax(0, 1fr); }
+    .cat { min-height: 0; }
+    .cat-name { margin-top: 8px; }
     .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 32px; }
     .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .playground, .music-box, .chat-box { padding: 32px 22px; }

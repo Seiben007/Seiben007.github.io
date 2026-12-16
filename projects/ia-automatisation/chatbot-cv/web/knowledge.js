@@ -58,6 +58,9 @@ export const facts = [
   { id: 'musique-site', theme: 'musique', fr: 'La musique de son portfolio est composée en code, dans le navigateur' },
   { id: 'shapes', theme: 'musique', fr: 'The Master of the Shapes : jeu multijoueur où l’on sculpte un mot en 3D' },
   { id: 'apps', theme: 'musique', fr: 'Appli de budget hors-ligne et Kanban collaboratif sans serveur' },
+  { id: 'dashboard', theme: 'competences', fr: 'Dashboard open data : 276 000 accidents de la route en tableau de bord à filtres croisés (DuckDB, modèle en étoile, kit Power BI)' },
+  { id: 'etude', theme: 'competences', fr: 'Étude exploratoire : 57 000 ventes immobilières de la métropole lilloise, issues de 15,8 millions de lignes DVF (data lake, notebook)' },
+  { id: 'musique-data', theme: 'musique', fr: 'Musique et générations : analyse des styles écoutés par tranche d’âge et du son des décennies (Spotify)' },
   { id: 'veilles', theme: 'musique', fr: 'Veilles écrites par lui : Unreal Engine, IA et son, musique qui soigne' },
   { id: 'chatbot', theme: 'musique', fr: 'Ce chatbot : conçu par Aymeric, ses réponses sont rédigées par une IA générative à partir de cette fiche' },
 ];

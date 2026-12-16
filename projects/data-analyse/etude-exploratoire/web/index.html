@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Acheter dans la métropole lilloise · Étude exploratoire</title>
+  <meta name="description" content="Étude exploratoire de 57 000 ventes immobilières dans la métropole lilloise (2022-2025), à partir des données publiques DVF." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 16 16 5l12 11v12H4z' fill='%23ff7a1a'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../data-commun/ui.css" />
+  <link rel="stylesheet" href="style.css" />
+  <script>try { if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark'); } catch {}</script>
+</head>
+<body>
+  <header class="bar"><div class="bar-in">
+    <a class="back" href="../projets/"><b>AP</b><span data-t="back">Mes projets</span></a>
+    <span class="sp"></span>
+    <button class="ctl" id="lang" type="button">EN</button>
+    <button class="ctl solid" id="theme" type="button" data-t-aria="theme" aria-label="Changer de thème">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    </button>
+  </div></header>
+
+  <main class="wrap story">
+    <section class="hero">
+      <p class="kicker" data-t="kicker">Étude exploratoire · Immobilier</p>
+      <h1 data-t="h1">Acheter dans la métropole lilloise : <em>ce que disent 57 000 ventes.</em></h1>
+      <p data-t="lead">Toutes les ventes immobilières de France sur quatre ans, réduites aux 95 communes de la métropole de Lille, nettoyées puis explorées. Combien coûte un m², où, pour quel bien, et comment le marché a-t-il encaissé la hausse des taux ?</p>
+      <div class="tags"><span class="tag">Python · pandas</span><span class="tag">DuckDB · SQL</span><span class="tag">Parquet</span><span class="tag">15,8 M de lignes</span><span class="tag">notebook Jupyter</span></div>
+    </section>
+
+    <section class="chap">
+      <p class="num">01</p>
+      <div><h2 data-t="c1.t">Du data lake à la vente analysable</h2>
+      <p class="txt" data-t="c1.p">Une vente s’étale sur plusieurs lignes (une par parcelle, local ou dépendance) avec la même valeur répétée : les additionner fausserait tout. Voici l’entonnoir de nettoyage, de la France entière jusqu’aux ventes d’un seul logement à un prix plausible.</p></div>
+      <div class="card"><p class="sub" id="funnel-fr"></p><div id="funnel"></div></div>
+    </section>
+
+    <section class="chap">
+      <p class="num">02</p>
+      <div><h2 data-t="c2.t">La hausse des taux a frappé les volumes, pas les prix</h2>
+      <p class="txt" id="c2p"></p></div>
+      <div class="two">
+        <div class="card"><h3 data-t="c2.a">Nombre de ventes, base 100 en 2022</h3><p class="sub" data-t="c2.as">Métropole lilloise et France entière</p><div id="vol"></div><div class="legend" id="vol-l"></div></div>
+        <div class="card"><h3 data-t="c2.b">Prix médian au m² dans la métropole</h3><p class="sub" data-t="c2.bs">En euros, ventes d’un seul logement</p><div id="prix"></div><div class="legend" id="prix-l"></div></div>
+      </div>
+    </section>
+
+    <section class="chap">
+      <p class="num">03</p>
+      <div><h2 data-t="c3.t">De Roubaix à Marcq-en-Barœul, presque du simple au triple</h2>
+      <p class="txt" data-t="c3.p">Prix médian au m² par commune sur 2022-2025 (au moins 10 ventes). Survolez une barre pour le détail ; Lille est en bleu.</p></div>
+      <div class="card">
+        <div class="tools"><div class="chips" id="c3-type"></div><div class="chips" id="c3-sort"></div></div>
+        <div id="communes" class="scroll"></div>
+      </div>
+    </section>
+
+    <section class="chap">
+      <p class="num">04</p>
+      <div><h2 data-t="c4.t">Combien de m² pour votre budget ?</h2>
+      <p class="txt" data-t="c4.p">Le budget divisé par le prix médian au m² de chaque commune : une première idée de ce que l’on peut acheter, hors frais de notaire.</p></div>
+      <div class="card">
+        <div class="tools budget">
+          <label for="budget" data-t="c4.l">Budget</label>
+          <input id="budget" type="range" min="80000" max="600000" step="10000" value="250000" />
+          <output id="budget-v" for="budget"></output>
+          <div class="chips" id="c4-type"></div>
+        </div>
+        <div id="m2"></div>
+      </div>
+    </section>
+
+    <section class="chap">
+      <p class="num">05</p>
+      <div><h2 data-t="c5.t">Plus c’est petit, plus c’est cher au m²</h2>
+      <p class="txt" data-t="c5.p"></p></div>
+      <div class="two">
+        <div class="card"><h3 data-t="c5.a">Prix médian au m² selon le nombre de pièces</h3><p class="sub" data-t="c5.as">Métropole lilloise, 2022-2025</p><div id="pieces"></div><div class="legend" id="pieces-l"></div></div>
+        <div class="card"><h3 data-t="c5.b">Répartition des prix au m²</h3><div class="chips small" id="c5-type"></div><div id="hist"></div></div>
+      </div>
+    </section>
+
+    <section class="chap">
+      <p class="num">06</p>
+      <div><h2 data-t="c6.t">Le marché vit au rythme des saisons</h2>
+      <p class="txt" data-t="c6.p"></p></div>
+      <div class="card"><div id="saison"></div></div>
+    </section>
+
+    <section class="chap concl">
+      <p class="num">→</p>
+      <div><h2 data-t="cc.t">À retenir</h2>
+      <ol class="txt" data-t="cc.l"><li><strong>Le volume a encaissé le choc des taux, pas le prix</strong> : près d’un tiers de ventes en moins entre 2022 et 2024, des prix médians en recul d’environ 5 %.</li><li><strong>Deux marchés</strong> : des appartements petits et chers au m² dans Lille, des maisons plus grandes et moins chères au m² dans la couronne.</li><li><strong>La géographie pèse plus que tout</strong> : presque un facteur 3 entre les communes extrêmes.</li><li><strong>Gare aux comparaisons naïves</strong> : le prix au m² dépend de la taille du logement.</li></ol></div>
+      <div class="how">
+        <div class="card"><p class="n">01 · Bronze</p><p data-t="h.1">4 archives DVF (300 Mo compressés) converties en Parquet sans modification : 15,8 millions de lignes.</p></div>
+        <div class="card"><p class="n">02 · Silver</p><p data-t="h.2">Typage, dédoublonnage, regroupement des lignes par vente, filtres de cohérence, zoom sur les 95 communes.</p></div>
+        <div class="card"><p class="n">03 · Gold</p><p data-t="h.3">Uniquement des agrégats d’au moins 10 ventes : aucune vente individuelle ni adresse n’est publiée.</p></div>
+        <div class="card"><p class="n">04 · Notebook</p><p data-t="h.4">L’analyse complète, pas à pas, avec ses graphiques et ses limites, lisible directement sur GitHub.</p></div>
+      </div>
+      <p class="links"><a class="btn solid" href="https://github.com/Seiben007/Seiben007.github.io/blob/main/projects/data-analyse/etude-exploratoire/etude.ipynb" data-t="nb">Lire le notebook</a> <a class="btn" href="https://github.com/Seiben007/Seiben007.github.io/tree/main/projects/data-analyse/etude-exploratoire" data-t="code">Voir le code</a></p>
+    </section>
+
+    <footer class="foot"><span data-t="src">Sources : DGFiP, Demandes de valeurs foncières (DVF), data.gouv.fr ; liste des communes : INSEE, Code officiel géographique. Ventes de 2022 à 2025, hors Alsace-Moselle et Mayotte (non couverts par DVF).</span></footer>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

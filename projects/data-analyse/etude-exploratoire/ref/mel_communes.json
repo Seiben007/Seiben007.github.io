@@ -1,0 +1,481 @@
+{
+ "source": "INSEE, Code officiel géographique, via @etalab/decoupage-administratif 6.1.0",
+ "epci": "Métropole Européenne de Lille",
+ "communes": [
+  {
+   "code": "59005",
+   "nom": "Allennes-les-Marais",
+   "population": 3545
+  },
+  {
+   "code": "59011",
+   "nom": "Annœullin",
+   "population": 10847
+  },
+  {
+   "code": "59013",
+   "nom": "Anstaing",
+   "population": 1631
+  },
+  {
+   "code": "59017",
+   "nom": "Armentières",
+   "population": 26998
+  },
+  {
+   "code": "59025",
+   "nom": "Aubers",
+   "population": 1749
+  },
+  {
+   "code": "59044",
+   "nom": "Baisieux",
+   "population": 5545
+  },
+  {
+   "code": "59052",
+   "nom": "Bauvin",
+   "population": 5249
+  },
+  {
+   "code": "59056",
+   "nom": "Beaucamps-Ligny",
+   "population": 845
+  },
+  {
+   "code": "59088",
+   "nom": "Bois-Grenier",
+   "population": 1775
+  },
+  {
+   "code": "59090",
+   "nom": "Bondues",
+   "population": 9747
+  },
+  {
+   "code": "59098",
+   "nom": "Bousbecque",
+   "population": 4978
+  },
+  {
+   "code": "59106",
+   "nom": "Bouvines",
+   "population": 766
+  },
+  {
+   "code": "59128",
+   "nom": "Capinghem",
+   "population": 2728
+  },
+  {
+   "code": "59133",
+   "nom": "Carnin",
+   "population": 1105
+  },
+  {
+   "code": "59146",
+   "nom": "Chéreng",
+   "population": 3078
+  },
+  {
+   "code": "59152",
+   "nom": "Comines",
+   "population": 12731
+  },
+  {
+   "code": "59163",
+   "nom": "Croix",
+   "population": 20566
+  },
+  {
+   "code": "59173",
+   "nom": "Deûlémont",
+   "population": 1778
+  },
+  {
+   "code": "59670",
+   "nom": "Don",
+   "population": 1387
+  },
+  {
+   "code": "59193",
+   "nom": "Emmerin",
+   "population": 3026
+  },
+  {
+   "code": "59195",
+   "nom": "Englos",
+   "population": 618
+  },
+  {
+   "code": "59196",
+   "nom": "Ennetières-en-Weppes",
+   "population": 1280
+  },
+  {
+   "code": "59201",
+   "nom": "Erquinghem-le-Sec",
+   "population": 620
+  },
+  {
+   "code": "59202",
+   "nom": "Erquinghem-Lys",
+   "population": 5341
+  },
+  {
+   "code": "59208",
+   "nom": "Escobecques",
+   "population": 302
+  },
+  {
+   "code": "59220",
+   "nom": "Faches-Thumesnil",
+   "population": 18619
+  },
+  {
+   "code": "59247",
+   "nom": "Forest-sur-Marque",
+   "population": 1662
+  },
+  {
+   "code": "59250",
+   "nom": "Fournes-en-Weppes",
+   "population": 2179
+  },
+  {
+   "code": "59252",
+   "nom": "Frelinghien",
+   "population": 2609
+  },
+  {
+   "code": "59256",
+   "nom": "Fretin",
+   "population": 3214
+  },
+  {
+   "code": "59257",
+   "nom": "Fromelles",
+   "population": 1161
+  },
+  {
+   "code": "59275",
+   "nom": "Gruson",
+   "population": 1207
+  },
+  {
+   "code": "59278",
+   "nom": "Hallennes-lez-Haubourdin",
+   "population": 4683
+  },
+  {
+   "code": "59279",
+   "nom": "Halluin",
+   "population": 20715
+  },
+  {
+   "code": "59281",
+   "nom": "Hantay",
+   "population": 1244
+  },
+  {
+   "code": "59286",
+   "nom": "Haubourdin",
+   "population": 15074
+  },
+  {
+   "code": "59299",
+   "nom": "Hem",
+   "population": 18582
+  },
+  {
+   "code": "59303",
+   "nom": "Herlies",
+   "population": 2267
+  },
+  {
+   "code": "59316",
+   "nom": "Houplin-Ancoisne",
+   "population": 3326
+  },
+  {
+   "code": "59317",
+   "nom": "Houplines",
+   "population": 7921
+  },
+  {
+   "code": "59320",
+   "nom": "Illies",
+   "population": 1712
+  },
+  {
+   "code": "59051",
+   "nom": "La Bassée",
+   "population": 6650
+  },
+  {
+   "code": "59143",
+   "nom": "La Chapelle-d'Armentières",
+   "population": 8754
+  },
+  {
+   "code": "59368",
+   "nom": "La Madeleine",
+   "population": 21790
+  },
+  {
+   "code": "59328",
+   "nom": "Lambersart",
+   "population": 27090
+  },
+  {
+   "code": "59332",
+   "nom": "Lannoy",
+   "population": 1812
+  },
+  {
+   "code": "59371",
+   "nom": "Le Maisnil",
+   "population": 628
+  },
+  {
+   "code": "59339",
+   "nom": "Leers",
+   "population": 9521
+  },
+  {
+   "code": "59343",
+   "nom": "Lesquin",
+   "population": 9600
+  },
+  {
+   "code": "59346",
+   "nom": "Lezennes",
+   "population": 2978
+  },
+  {
+   "code": "59350",
+   "nom": "Lille",
+   "population": 238246
+  },
+  {
+   "code": "59352",
+   "nom": "Linselles",
+   "population": 8161
+  },
+  {
+   "code": "59356",
+   "nom": "Lompret",
+   "population": 2155
+  },
+  {
+   "code": "59360",
+   "nom": "Loos",
+   "population": 22567
+  },
+  {
+   "code": "59367",
+   "nom": "Lys-lez-Lannoy",
+   "population": 14050
+  },
+  {
+   "code": "59378",
+   "nom": "Marcq-en-Barœul",
+   "population": 40184
+  },
+  {
+   "code": "59386",
+   "nom": "Marquette-lez-Lille",
+   "population": 12622
+  },
+  {
+   "code": "59388",
+   "nom": "Marquillies",
+   "population": 1961
+  },
+  {
+   "code": "59410",
+   "nom": "Mons-en-Barœul",
+   "population": 21105
+  },
+  {
+   "code": "59421",
+   "nom": "Mouvaux",
+   "population": 13369
+  },
+  {
+   "code": "59426",
+   "nom": "Neuville-en-Ferrain",
+   "population": 10002
+  },
+  {
+   "code": "59437",
+   "nom": "Noyelles-lès-Seclin",
+   "population": 838
+  },
+  {
+   "code": "59457",
+   "nom": "Pérenchies",
+   "population": 8455
+  },
+  {
+   "code": "59458",
+   "nom": "Péronne-en-Mélantois",
+   "population": 1025
+  },
+  {
+   "code": "59470",
+   "nom": "Prémesques",
+   "population": 2031
+  },
+  {
+   "code": "59477",
+   "nom": "Provin",
+   "population": 4428
+  },
+  {
+   "code": "59482",
+   "nom": "Quesnoy-sur-Deûle",
+   "population": 6805
+  },
+  {
+   "code": "59487",
+   "nom": "Radinghem-en-Weppes",
+   "population": 1410
+  },
+  {
+   "code": "59507",
+   "nom": "Ronchin",
+   "population": 19787
+  },
+  {
+   "code": "59508",
+   "nom": "Roncq",
+   "population": 14075
+  },
+  {
+   "code": "59512",
+   "nom": "Roubaix",
+   "population": 98286
+  },
+  {
+   "code": "59522",
+   "nom": "Sailly-lez-Lannoy",
+   "population": 1923
+  },
+  {
+   "code": "59523",
+   "nom": "Sainghin-en-Mélantois",
+   "population": 2840
+  },
+  {
+   "code": "59524",
+   "nom": "Sainghin-en-Weppes",
+   "population": 5638
+  },
+  {
+   "code": "59527",
+   "nom": "Saint-André-lez-Lille",
+   "population": 13233
+  },
+  {
+   "code": "59550",
+   "nom": "Salomé",
+   "population": 3182
+  },
+  {
+   "code": "59553",
+   "nom": "Santes",
+   "population": 5652
+  },
+  {
+   "code": "59560",
+   "nom": "Seclin",
+   "population": 13261
+  },
+  {
+   "code": "59566",
+   "nom": "Sequedin",
+   "population": 4675
+  },
+  {
+   "code": "59585",
+   "nom": "Templemars",
+   "population": 3669
+  },
+  {
+   "code": "59598",
+   "nom": "Toufflers",
+   "population": 3957
+  },
+  {
+   "code": "59599",
+   "nom": "Tourcoing",
+   "population": 98772
+  },
+  {
+   "code": "59602",
+   "nom": "Tressin",
+   "population": 1386
+  },
+  {
+   "code": "59609",
+   "nom": "Vendeville",
+   "population": 1654
+  },
+  {
+   "code": "59611",
+   "nom": "Verlinghem",
+   "population": 2682
+  },
+  {
+   "code": "59009",
+   "nom": "Villeneuve-d'Ascq",
+   "population": 62868
+  },
+  {
+   "code": "59636",
+   "nom": "Wambrechies",
+   "population": 11012
+  },
+  {
+   "code": "59643",
+   "nom": "Warneton",
+   "population": 231
+  },
+  {
+   "code": "59646",
+   "nom": "Wasquehal",
+   "population": 20726
+  },
+  {
+   "code": "59648",
+   "nom": "Wattignies",
+   "population": 15525
+  },
+  {
+   "code": "59650",
+   "nom": "Wattrelos",
+   "population": 40847
+  },
+  {
+   "code": "59653",
+   "nom": "Wavrin",
+   "population": 7758
+  },
+  {
+   "code": "59656",
+   "nom": "Wervicq-Sud",
+   "population": 5426
+  },
+  {
+   "code": "59658",
+   "nom": "Wicres",
+   "population": 581
+  },
+  {
+   "code": "59660",
+   "nom": "Willems",
+   "population": 2941
+  }
+ ]
+}

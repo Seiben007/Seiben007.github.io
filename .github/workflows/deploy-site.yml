@@ -4,7 +4,7 @@ name: Déployer le site
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'projects/jeux-musique/the-master-of-the-shapes/**', 'projects/apps/budget-pwa/**', 'projects/apps/tableau-kanban/**', 'projects/machine-learning/the-way-of-the-maze/web/**', 'projects/ia-automatisation/chatbot-cv/web/**', 'projects/ia-automatisation/chatbot-cv/worker/**', '.github/workflows/deploy-site.yml']
+    paths: ['site/**', 'projects/jeux-musique/the-master-of-the-shapes/**', 'projects/apps/budget-pwa/**', 'projects/apps/tableau-kanban/**', 'projects/machine-learning/the-way-of-the-maze/web/**', 'projects/ia-automatisation/chatbot-cv/web/**', 'projects/ia-automatisation/chatbot-cv/worker/**', 'projects/data-analyse/commun/**', 'projects/data-analyse/*/web/**', '.github/workflows/deploy-site.yml']
   workflow_dispatch:
 
 permissions:
@@ -86,6 +86,13 @@ jobs:
         run: |
           cp -r ../projects/ia-automatisation/chatbot-cv/web dist/chatbot
           if [ -n "$CHATBOT_API" ]; then printf "export const API = '%s';\n" "$CHATBOT_API" > dist/chatbot/config.js; fi
+      # Les 3 projets data sont des pages statiques (données déjà calculées par leurs pipelines) : simple copie.
+      - name: Ajouter les projets d'analyse de données
+        run: |
+          cp -r ../projects/data-analyse/commun dist/data-commun
+          cp -r ../projects/data-analyse/dashboard-open-data/web dist/dashboard
+          cp -r ../projects/data-analyse/etude-exploratoire/web dist/etude
+          cp -r ../projects/data-analyse/musique-generations/web dist/musique
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site/dist
