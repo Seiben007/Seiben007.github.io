@@ -67,6 +67,12 @@ jobs:
             https://models.github.ai/inference/chat/completions \
             -d '{"model":"openai/gpt-4.1-mini","messages":[{"role":"user","content":"Réponds juste OK."}],"max_tokens":5}'
           head -c 400 "$RUNNER_TEMP/models.txt"; echo
+          curl -sS -D - -o "$RUNNER_TEMP/models2.txt" -w 'Avec les en-têtes de n8n : HTTP %{http_code}\n' \
+            -H "Authorization: Bearer $GITHUB_TOKEN" -H 'Content-Type: application/json' -H 'User-Agent: n8n' \
+            -H 'Accept: application/json,text/html,application/xhtml+xml,application/xml,text/*;q=0.9, image/*;q=0.8, */*;q=0.7' \
+            https://models.github.ai/inference/chat/completions \
+            -d '{"model":"openai/gpt-4.1-mini","messages":[{"role":"user","content":"Dis bonjour."}],"max_tokens":5}' | grep -i '^content-type' || true
+          head -c 400 "$RUNNER_TEMP/models2.txt"; echo
 
       - name: Lancer l'automate
         if: steps.creneau.outputs.go == 'true'

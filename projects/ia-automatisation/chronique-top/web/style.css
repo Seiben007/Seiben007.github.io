@@ -1,0 +1,39 @@
+/* La chronique du Top : couleur de la catégorie IA & automatisation (vert), sur la base commune des projets data. */
+:root { --accent: #178a4a; --on-accent: #fff; --d1: #178a4a; --d2: #7c3aed; --d3: #c26a00; --seq0: #e8f6ee; }
+:root.dark { --accent: #3ddc84; --on-accent: #04200f; --d1: #3ddc84; --d2: #a07aff; --d3: #e07a1a; --seq0: #15261c; }
+
+.ed { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; margin-top: 8px; }
+.ed-main { padding: 28px 30px; }
+.ed-date { font: 600 12px var(--font-display); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+.ed-n1 { font: 700 clamp(26px, 3.2vw, 40px)/1.1 var(--font-display); letter-spacing: -0.02em; margin: 0 0 18px; }
+.ed-n1 small { display: block; font: 500 15px var(--font-body); color: var(--muted); margin-bottom: 6px; letter-spacing: 0; }
+.ed-txt p { font-size: 18px; line-height: 1.65; margin: 0 0 14px; max-width: 64ch; }
+.by { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); margin-top: 6px; }
+.by b { color: var(--fg); font-weight: 600; }
+.by i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.kpis.small .v { font-size: clamp(24px, 2.4vw, 32px); }
+.top10 { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 2px; }
+.top10 li { display: grid; grid-template-columns: 28px 44px 1fr auto; gap: 12px; align-items: center; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.top10 li:first-child { border-top: 0; }
+.top10 .p { font: 700 16px var(--font-display); text-align: right; }
+.top10 img { width: 44px; height: 44px; border-radius: 8px; display: block; background: var(--line); }
+.top10 .t b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top10 .t span { color: var(--muted); }
+.top10 .t { min-width: 0; }
+.ev { font: 600 12px var(--font-display); padding: 3px 7px; border-radius: 6px; background: var(--bg); color: var(--muted); white-space: nowrap; }
+.ev.up { color: var(--accent); }
+.ev.new { background: var(--accent); color: var(--on-accent); }
+.ev.down { color: var(--d2); }
+.cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.empty { padding: 40px 30px; text-align: center; }
+.empty h2 { margin: 0 0 8px; }
+.empty p { color: var(--muted); margin: 0 auto; max-width: 560px; }
+.archive { display: grid; gap: 10px; }
+.archive details { background: var(--card); border-radius: 16px; padding: 14px 20px; }
+.archive summary { cursor: pointer; font-weight: 600; display: flex; gap: 12px; flex-wrap: wrap; align-items: baseline; }
+.archive summary span { color: var(--muted); font-weight: 400; font-size: 14px; }
+.archive details p { color: var(--muted); margin: 10px 0 0; line-height: 1.6; }
+.sec { padding: 44px 0 0; }
+.sec > h2 { font-size: clamp(24px, 3vw, 34px); margin: 0 0 6px; }
+.sec > .sub { color: var(--muted); margin: 0 0 16px; }
+@media (max-width: 960px) { .ed { grid-template-columns: 1fr; } }

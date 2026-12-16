@@ -118,6 +118,10 @@
             {
               "name": "Authorization",
               "value": "=Bearer {{ $env.GITHUB_TOKEN }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
             }
           ]
         },

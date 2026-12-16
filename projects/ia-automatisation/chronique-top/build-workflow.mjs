@@ -122,7 +122,7 @@ const nodes = [
   // GitHub Models : gratuit dans GitHub Actions avec le jeton automatique du dépôt (jamais écrit dans le code)
   node('n7', 'Rédaction de la chronique (IA)', 'n8n-nodes-base.httpRequest', 4.2, [1320, 0], {
     method: 'POST', url: 'https://models.github.ai/inference/chat/completions',
-    sendHeaders: true, headerParameters: { parameters: [{ name: 'Authorization', value: '=Bearer {{ $env.GITHUB_TOKEN }}' }] },
+    sendHeaders: true, headerParameters: { parameters: [{ name: 'Authorization', value: '=Bearer {{ $env.GITHUB_TOKEN }}' }, { name: 'Accept', value: 'application/json' }] },
     sendBody: true, specifyBody: 'json', jsonBody: body('openai/gpt-4.1-mini'), options: { timeout: 60000 },
   }, { onError: 'continueRegularOutput' }),
   node('n9', 'Chronique reçue ?', 'n8n-nodes-base.if', 2.2, [1540, 0], {
@@ -142,4 +142,6 @@ connections['Chronique reçue ?'] = { main: [[link('Mise en page de l’édition
 connections['Plan B : Pollinations'] = { main: [[link('Mise en page de l’édition')]] };
 const wf = { id: 'chroniqueTop01', name: 'La chronique du Top', active: false, nodes, connections, settings: { executionOrder: 'v1' }, pinData: {} };
 writeFileSync(new URL('./workflow.json', import.meta.url), JSON.stringify(wf, null, 2) + '\n');
+// Copie servie avec la page « coulisses » (schéma et code de chaque nœud)
+writeFileSync(new URL('./web/data/workflow.json', import.meta.url), JSON.stringify(wf));
 console.log('workflow.json :', nodes.length, 'nœuds');
