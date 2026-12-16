@@ -66,3 +66,4 @@ writeFileSync(new URL('journal.json', web), JSON.stringify(final));
 writeFileSync(new URL('coulisses.json', web), JSON.stringify(coulisses));
 const e = final.editions[0];
 console.log(`Édition du ${e.date} : n° 1 « ${e.faits.numero_un.titre} », chronique ${e.auteur}, ${final.editions.length} édition(s) au journal.`);
+for (const n of nodes) if (/^(Rédaction|Chronique reçue|Plan B)/.test(n.name)) console.log(`  ${n.name} : ${n.executed ? JSON.stringify(n.sample) : 'non exécuté'}`);

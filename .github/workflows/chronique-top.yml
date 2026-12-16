@@ -66,11 +66,17 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           n8n import:workflow --input="$DOSSIER/workflow.json"
-          code=0
-          n8n execute --id chroniqueTop01 --rawOutput > "$RUNNER_TEMP/run.json" 2> "$RUNNER_TEMP/run.err" || code=$?
-          echo "n8n execute : code $code"
-          tail -c 3000 "$RUNNER_TEMP/run.err" || true
-          grep -m1 -n '^{' "$RUNNER_TEMP/run.json" || { echo "Pas de JSON dans la sortie :"; tail -c 4000 "$RUNNER_TEMP/run.json"; exit 1; }
+          # deux tentatives : une coupure réseau ponctuelle ne doit pas faire sauter l'édition
+          for essai in 1 2; do
+            code=0
+            n8n execute --id chroniqueTop01 --rawOutput > "$RUNNER_TEMP/run.json" 2> "$RUNNER_TEMP/run.err" || code=$?
+            echo "n8n execute (essai $essai) : code $code"
+            tail -c 3000 "$RUNNER_TEMP/run.err" || true
+            if grep -q '^{' "$RUNNER_TEMP/run.json"; then break; fi
+            echo "Pas de JSON dans la sortie :"; tail -c 4000 "$RUNNER_TEMP/run.json"
+            [ "$essai" = 2 ] && exit 1
+            sleep 20
+          done
 
       - name: Écrire le journal et la trace des coulisses
         if: steps.creneau.outputs.go == 'true'
