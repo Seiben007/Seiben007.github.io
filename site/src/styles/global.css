@@ -144,3 +144,16 @@ html:not([lang='en']) .l-en, html[lang='en'] .l-fr { display: none; }
 .eq i { width: 2px; background: currentColor; border-radius: 1px; animation: eq .9s ease-in-out infinite; }
 .eq i:nth-child(2) { animation-delay: .2s; } .eq i:nth-child(3) { animation-delay: .4s; }
 @keyframes eq { 0%,100% { height: 2px } 50% { height: 8px } }
+
+/* Fusée de la Terre quand elle sort faire un tour de la page */
+.rocket-fly { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; opacity: 0; transform-origin: 12px 26px; will-change: transform; }
+.rocket-fly.on { opacity: 1; }
+.rocket-fly svg { display: block; overflow: visible; }
+.rf-hull { fill: var(--earth-metal); stroke: color-mix(in srgb, var(--fg) 25%, transparent); stroke-width: .6; }
+.rf-nose, .rf-fin { fill: var(--orange); }
+.rf-win { fill: var(--earth-sea); stroke: var(--earth-deep); stroke-width: .8; }
+.rf-flame { fill: var(--orange); transform-origin: 12px 38px; animation: rf-flame .09s infinite alternate; }
+@keyframes rf-flame { to { transform: scaleY(1.6); opacity: .75; } }
+.rf-puff { position: fixed; left: 0; top: 0; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; pointer-events: none; z-index: 59;
+  background: color-mix(in srgb, var(--muted) 40%, var(--bg)); animation: rf-puff 1.2s ease-out forwards; }
+@keyframes rf-puff { from { opacity: .85; transform: translate(var(--x), var(--y)) scale(.5); } to { opacity: 0; transform: translate(var(--x), var(--y)) scale(2.6); } }

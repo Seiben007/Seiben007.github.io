@@ -370,8 +370,71 @@ function setup(root, THREE, data) {
   const hit = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), new THREE.MeshBasicMaterial({ visible: false }));
   hit.position.y = 0.05;
   rocket.add(hit);
-  let launchAt = -99, hover = false;
-  const launch = () => { if (clock - launchAt > 3.8 && !reduce) launchAt = clock; };
+  let launchAt = -99, landAt = -99, launching = false, hover = false;
+  const launch = () => {
+    if (reduce || launching || flight || clock - landAt < 1.2) return;
+    launchAt = clock; launching = true;
+  };
+
+  /* La fusée sort de la planète et fait un tour de la page avant de revenir se poser.
+     Hors du globe, c'est une petite fusée dessinée en SVG qui vole au-dessus de tout. */
+  const fly = document.createElement('div');
+  fly.className = 'rocket-fly';
+  fly.setAttribute('aria-hidden', 'true');
+  fly.innerHTML = '<svg viewBox="0 0 24 52" width="24" height="52"><path class="rf-flame" d="M8.5 38 Q12 52 15.5 38 Z"/><path class="rf-fin" d="M7 25 L1.5 37 L7 35.5 Z M17 25 L22.5 37 L17 35.5 Z"/><path class="rf-hull" d="M7 14 Q12 1 17 14 L16.5 38 L7.5 38 Z"/><path class="rf-nose" d="M7.9 11.5 Q12 1 16.1 11.5 Z"/><circle class="rf-win" cx="12" cy="21" r="2.6"/></svg>';
+  document.body.appendChild(fly);
+  const wp = new THREE.Vector3();
+  const screenOf = (y) => {   // position à l'écran d'un point situé à la hauteur y au-dessus du pas de tir
+    wp.set(0, y, 0); rocket.localToWorld(wp);
+    const q = toPx(wp), gr = canvas.getBoundingClientRect();
+    return { x: gr.left + q.x, y: gr.top + q.y };
+  };
+  const upOf = (y0, y1) => { const a = screenOf(y0), b = screenOf(y1), n = Math.hypot(b.x - a.x, b.y - a.y) || 1; return { a, ux: (b.x - a.x) / n, uy: (b.y - a.y) / n }; };
+  // Courbe lisse (Catmull-Rom) qui passe par tous les points
+  const curve = (P, u) => {
+    const n = P.length - 1, f = Math.min(n - 1e-6, u * n), i = Math.floor(f), t = f - i;
+    const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(n, i + 2)];
+    const c = (k) => 0.5 * (2 * p1[k] + (p2[k] - p0[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t * t + (3 * p1[k] - p0[k] - 3 * p2[k] + p3[k]) * t * t * t);
+    return [c(0), c(1)];
+  };
+  const turn = (a, b, k) => { let d = (b - a) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return a + d * k; };
+  const FLY = 6.5;
+  let flight = null, lastPuff = 0;
+  function startFlight() {
+    const { a, ux, uy } = upOf(0.3, 0.6);
+    const vw = document.documentElement.clientWidth, vh = innerHeight;
+    const cl = ([x, y]) => [Math.max(40, Math.min(vw - 40, x)), Math.max(70, Math.min(vh - 40, y))];
+    // Un grand tour : vers le haut, au-dessus du titre, le long du bord gauche, une boucle au milieu, puis retour.
+    const pts = [[a.x, a.y], [a.x + ux * 170, a.y + uy * 170], [vw * 0.6, vh * 0.14], [vw * 0.2, vh * 0.2], [vw * 0.08, vh * 0.55],
+      [vw * 0.3, vh * 0.85], [vw * 0.52, vh * 0.5], [vw * 0.36, vh * 0.32], [vw * 0.24, vh * 0.55], [vw * 0.45, vh * 0.7]].map(cl);
+    pts[0] = [a.x, a.y];
+    flight = { t0: performance.now(), pts };
+    fly.classList.add('on');
+    requestAnimationFrame(stepFlight);
+  }
+  function stepFlight(now) {
+    if (!flight) return;
+    const u = Math.min(1, (now - flight.t0) / 1000 / FLY);
+    const { a: end, ux, uy } = upOf(0.22, 0.6);   // le point de retour suit la Terre si elle tourne
+    const P = [...flight.pts, [end.x + ux * 230, end.y + uy * 230], [end.x, end.y]];
+    const s = u - Math.sin(u * 2 * Math.PI) / (2 * Math.PI) * 0.35; // départ et arrivée en douceur
+    const [x, y] = curve(P, s), [x2, y2] = curve(P, Math.min(1, s + 0.003));
+    let ang = Math.atan2(x2 - x, -(y2 - y));
+    ang = turn(ang, Math.atan2(ux, -uy), smooth(0.86, 0.96, s)); // pour atterrir, la fusée se redresse et descend sur sa flamme
+    const k = Math.max(0.45, Math.min(1.3, (canvas.clientWidth / 2 / GLOW) * 0.15 / 52 * 1.4));
+    fly.style.transform = `translate(${(x - 12).toFixed(1)}px, ${(y - 26).toFixed(1)}px) rotate(${ang.toFixed(3)}rad) scale(${k.toFixed(3)})`;
+    if (now - lastPuff > 34) {
+      lastPuff = now;
+      const d = document.createElement('i');
+      d.className = 'rf-puff';
+      d.style.setProperty('--x', `${(x - Math.sin(ang) * 22 * k).toFixed(1)}px`);
+      d.style.setProperty('--y', `${(y + Math.cos(ang) * 22 * k).toFixed(1)}px`);
+      d.addEventListener('animationend', () => d.remove());
+      document.body.appendChild(d);
+    }
+    if (u >= 1) { flight = null; fly.classList.remove('on'); landAt = clock; return; }
+    requestAnimationFrame(stepFlight);
+  }
   root.querySelector('.globe-launch').addEventListener('click', launch);
 
   /* ---------- 100/100 : un satellite qui file autour du globe ---------- */
@@ -450,7 +513,7 @@ function setup(root, THREE, data) {
       const Rc = R * GLOW;
       Object.assign(globe.style, { left: `${cx - Rc}px`, top: `${cy - Rc}px`, width: `${2 * Rc}px`, height: `${2 * Rc}px` });
       // Zone que le texte contourne : un cercle un peu plus grand que la Terre
-      const gap = 28, contentRight = hr.width - padR;
+      const gap = 64, contentRight = hr.width - padR;
       const fw = Math.max(0, contentRight - (cx - R - gap));
       const fh = hr.height - padT - padB;
       Object.assign(shape.style, {
@@ -654,16 +717,17 @@ function setup(root, THREE, data) {
       tail.rotation.x = (1 - up) * 0.6;
     }
     // La fusée : elle frémit au survol, décolle au clic, puis revient se poser.
-    const la = clock - launchAt;
+    const la = clock - launchAt, ld = clock - landAt;
     body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); body.visible = true; flame.visible = false;
-    if (la >= 0 && la < 1.6) {
-      body.position.y = 0.9 * (la / 1.6) ** 2.2;
+    if (launching && la >= 0.7) { launching = false; startFlight(); }
+    if (launching) {
+      body.position.y = 0.3 * (la / 0.7) ** 2;
       flame.visible = true; flame.scale.set(1, 0.8 + Math.random() * 0.6, 1);
       if (Math.random() < 0.5) smoke();
-    } else if (la >= 1.6 && la < 2.4) {
-      body.visible = false;
-    } else if (la >= 2.4 && la < 3.6) {
-      const p = 1 - (la - 2.4) / 1.2;
+    } else if (flight) {
+      body.visible = false;   // elle se balade sur la page
+    } else if (ld >= 0 && ld < 1.2) {
+      const p = 1 - ld / 1.2;
       body.position.y = 0.22 * p * p;
       flame.visible = true; flame.scale.set(1, 0.5 + Math.random() * 0.4, 1);
       if (Math.random() < 0.25) smoke();
