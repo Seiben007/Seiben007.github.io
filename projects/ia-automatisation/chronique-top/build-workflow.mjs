@@ -27,7 +27,10 @@ return titres.map((t, i) => ({ json: {
 const titres = $('Une ligne par titre').all().map((i) => i.json);
 const albums = $('Fiche de chaque album').all().map((i) => i.json);
 const prec = $('Édition précédente').first().json;
-const avant = (prec && Array.isArray(prec.editions) && prec.editions[0]) || null;
+const jourParis = (d) => new Date(d).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+const eds = prec && Array.isArray(prec.editions) ? prec.editions : [];
+// Relancé le même jour, l'automate remplace l'édition du jour : on se compare donc à celle d'avant.
+const avant = (eds[0] && jourParis(eds[0].date) === jourParis(new Date()) ? eds[1] : eds[0]) || null;
 const jour = new Date();
 const ageMois = (d) => (d ? (jour - new Date(d)) / (30.44 * 864e5) : null);
 
@@ -98,7 +101,9 @@ if (plat.length < 200 || plat.length > 2500 || !plat.includes(e.faits.numero_un.
 
 const edition = { ...e, chronique: texte, auteur };
 const prec = $('Édition précédente').first().json;
-const anciennes = Array.isArray(prec?.editions) ? prec.editions : [];
+const jourParis = (d) => new Date(d).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+// Une seule édition par jour : une relance remplace celle du jour au lieu de s'y ajouter.
+const anciennes = (Array.isArray(prec?.editions) ? prec.editions : []).filter((x) => jourParis(x.date) !== jourParis(e.date));
 // On garde le classement complet pour les 2 dernières éditions (utile aux comparaisons), les mesures pour toutes.
 const historique = [edition, ...anciennes].slice(0, 120).map((x, i) => (i < 2 ? x : { ...x, top: x.top?.slice(0, 10) }));
 return [{ json: { mis_a_jour: e.date, editions: historique } }];`,

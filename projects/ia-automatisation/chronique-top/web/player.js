@@ -123,16 +123,39 @@ export function createPlayer({ T, onChange }) {
   }
 
   // --- chaque source ---
-  async function playExtrait(t) {
+  // Adresses des extraits, demandées dès l'ouverture de la page : au clic, la lecture part tout de suite.
+  // C'est indispensable sur téléphone, où le son n'est autorisé que dans la foulée immédiate d'un geste.
+  const previews = new Map(); // id Deezer → { url, at }
+  const FRAIS = 20 * 60 * 1000; // les adresses Deezer expirent : on les renouvelle au-delà de 20 min
+  async function fetchPreview(id) {
+    const d = await jsonp(`https://api.deezer.com/track/${encodeURIComponent(id)}`);
+    if (!d?.preview) throw new Error('pas d’extrait');
+    previews.set(id, { url: d.preview, at: Date.now() });
+    return d.preview;
+  }
+  async function prefetch() {
+    for (const t of tracks) {
+      const c = previews.get(t.id);
+      if (!c || Date.now() - c.at > FRAIS) await fetchPreview(t.id).catch(() => {});
+    }
+  }
+
+  async function playExtrait(t, n) {
     tray.hidden = true;
+    const c = previews.get(t.id);
+    let url = c && Date.now() - c.at < FRAIS ? c.url : null;
     try {
-      const d = await jsonp(`https://api.deezer.com/track/${encodeURIComponent(t.id)}`);
-      if (!d?.preview) throw new Error('pas d’extrait');
-      audio.src = d.preview;
+      if (!url) {
+        url = await fetchPreview(t.id);
+        if (n !== seq) return; // un autre titre a été demandé entre-temps
+      }
+      audio.src = url;
       await audio.play();
-    } catch {
+    } catch (e) {
+      // Lecture interrompue par le clic suivant : ce n'est pas une erreur.
+      if (n !== seq || e?.name === 'AbortError') return;
       setPlaying(false);
-      say(T('pl.noPreview'));
+      say(e?.name === 'NotAllowedError' ? T('pl.tap') : T('pl.noPreview'));
     }
   }
 
@@ -200,8 +223,10 @@ export function createPlayer({ T, onChange }) {
     });
   }
 
+  let seq = 0; // numéro de la dernière demande : les réponses des demandes dépassées sont ignorées
   async function play(k) {
     if (!tracks.length) return;
+    const n = ++seq;
     i = (k + tracks.length) % tracks.length;
     const t = tracks[i];
     stopAll();
@@ -216,7 +241,7 @@ export function createPlayer({ T, onChange }) {
     if ('mediaSession' in navigator) {
       navigator.mediaSession.metadata = new window.MediaMetadata({ title: t.titre, artist: t.artiste, artwork: t.pochette ? [{ src: t.pochette, sizes: '250x250' }] : [] });
     }
-    if (src === 'extrait') return playExtrait(t);
+    if (src === 'extrait') return playExtrait(t, n);
     if (src === 'spotify') return playSpotify(t);
     if (src === 'youtube') return playYoutube(t);
     if (src === 'deezer') { setPlaying(false); return playIframe(`https://widget.deezer.com/widget/auto/track/${encodeURIComponent(t.id)}?tracklist=false&autoplay=true`, 150, 'deezer'); }
@@ -273,7 +298,11 @@ export function createPlayer({ T, onChange }) {
   }
 
   return {
-    setTracks(list) { tracks = list || []; },
+    setTracks(list) {
+      const ids = (list || []).map((t) => t.id).join();
+      if (ids !== tracks.map((t) => t.id).join()) { tracks = list || []; prefetch(); }
+      else tracks = list || [];
+    },
     play,
     toggleOrPlay(k) { if (k === i && bar.classList.contains('on')) toggle(); else play(k); },
     refresh: labels,
