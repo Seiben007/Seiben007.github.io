@@ -111,28 +111,27 @@
       ],
       "parameters": {
         "method": "POST",
-        "url": "https://models.github.ai/inference/chat/completions",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
             {
               "name": "Authorization",
-              "value": "=Bearer {{ $env.GITHUB_TOKEN }}"
-            },
-            {
-              "name": "Accept",
-              "value": "application/json"
+              "value": "=Bearer {{ $env.GROQ_API_KEY }}"
             }
           ]
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ model: 'openai/gpt-4.1-mini', temperature: 0.8, messages: [\n    { role: 'system', content: \"Tu es chroniqueur musical à la radio. Écris en français une chronique de 120 à 180 mots sur le Top France Deezer, à partir UNIQUEMENT des faits fournis (n'invente aucun chiffre, aucun titre, aucun artiste). Ton vivant, accessible, une pointe d'humour. Pas de titre, pas de liste, pas de markdown : 2 ou 3 paragraphes.\" },\n    { role: 'user', content: JSON.stringify({ date: $('Comparer et mesurer').first().json.date, premiere_edition: !$('Comparer et mesurer').first().json.precedente, faits: $('Comparer et mesurer').first().json.faits, mesures: $('Comparer et mesurer').first().json.mesures }) }\n  ] }) }}",
+        "jsonBody": "={{ JSON.stringify({ model: 'llama-3.3-70b-versatile', temperature: 0.8, messages: [\n    { role: 'system', content: \"Tu es chroniqueur musical à la radio. Écris en français une chronique de 120 à 180 mots sur le Top France Deezer, à partir UNIQUEMENT des faits fournis (n'invente aucun chiffre, aucun titre, aucun artiste). Ton vivant, accessible, une pointe d'humour. Pas de titre, pas de liste, pas de markdown : 2 ou 3 paragraphes.\" },\n    { role: 'user', content: JSON.stringify({ date: $('Comparer et mesurer').first().json.date, premiere_edition: !$('Comparer et mesurer').first().json.precedente, faits: $('Comparer et mesurer').first().json.faits, mesures: $('Comparer et mesurer').first().json.mesures }) }\n  ] }) }}",
         "options": {
           "timeout": 60000
         }
       },
-      "onError": "continueRegularOutput"
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000
     },
     {
       "id": "n9",
@@ -171,7 +170,7 @@
     },
     {
       "id": "n10",
-      "name": "Plan B : Pollinations",
+      "name": "Plan B : Workers AI",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -180,10 +179,19 @@
       ],
       "parameters": {
         "method": "POST",
-        "url": "https://text.pollinations.ai/openai",
+        "url": "=https://api.cloudflare.com/client/v4/accounts/{{ $env.CLOUDFLARE_ACCOUNT_ID }}/ai/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.CLOUDFLARE_API_TOKEN }}"
+            }
+          ]
+        },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ model: 'openai', temperature: 0.8, messages: [\n    { role: 'system', content: \"Tu es chroniqueur musical à la radio. Écris en français une chronique de 120 à 180 mots sur le Top France Deezer, à partir UNIQUEMENT des faits fournis (n'invente aucun chiffre, aucun titre, aucun artiste). Ton vivant, accessible, une pointe d'humour. Pas de titre, pas de liste, pas de markdown : 2 ou 3 paragraphes.\" },\n    { role: 'user', content: JSON.stringify({ date: $('Comparer et mesurer').first().json.date, premiere_edition: !$('Comparer et mesurer').first().json.precedente, faits: $('Comparer et mesurer').first().json.faits, mesures: $('Comparer et mesurer').first().json.mesures }) }\n  ] }) }}",
+        "jsonBody": "={{ JSON.stringify({ model: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', temperature: 0.8, messages: [\n    { role: 'system', content: \"Tu es chroniqueur musical à la radio. Écris en français une chronique de 120 à 180 mots sur le Top France Deezer, à partir UNIQUEMENT des faits fournis (n'invente aucun chiffre, aucun titre, aucun artiste). Ton vivant, accessible, une pointe d'humour. Pas de titre, pas de liste, pas de markdown : 2 ou 3 paragraphes.\" },\n    { role: 'user', content: JSON.stringify({ date: $('Comparer et mesurer').first().json.date, premiere_edition: !$('Comparer et mesurer').first().json.precedente, faits: $('Comparer et mesurer').first().json.faits, mesures: $('Comparer et mesurer').first().json.mesures }) }\n  ] }) }}",
         "options": {
           "timeout": 90000
         }
@@ -204,7 +212,7 @@
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "// Assemble l'édition : la chronique de l'IA si elle est exploitable, sinon une chronique écrite à partir des faits.\nconst e = $('Comparer et mesurer').first().json;\nconst ia = $input.first().json;\nlet texte = ia?.choices?.[0]?.message?.content?.trim() || '';\nlet auteur = ia?.model?.includes('gpt') ? 'github-models' : 'pollinations';\nconst plat = texte.replace(/[*#_>]/g, '').replace(/\\s+\\n/g, '\\n').trim();\nif (plat.length < 200 || plat.length > 2500 || !plat.includes(e.faits.numero_un.artiste.split(' ')[0])) {\n  auteur = 'modele';\n  const f = e.faits, m = e.mesures;\n  const p = (x) => Math.round(x * 100) + ' %';\n  texte = [\n    `En tête cette fois : « ${f.numero_un.titre} » de ${f.numero_un.artiste}.`,\n    !e.precedente ? 'Première édition du journal : les prochaines diront qui entre, qui sort et qui grimpe.'\n      : f.entrees.length ? `Côté nouveautés, ${f.entrees.map((t) => `« ${t.titre} » (${t.artiste}, n° ${t.position})`).join(', ')} font leur entrée.` : 'Aucune nouvelle entrée depuis la dernière édition.',\n    f.montees.length ? `La plus belle remontée : « ${f.montees[0].titre} » de ${f.montees[0].artiste}, qui gagne ${f.montees[0].gain} places.` : '',\n    `Le Top reste jeune : ${p(m.part_moins_un_an)} des titres sont sortis il y a moins d'un an, pour une durée moyenne de ${String(m.duree_moyenne_min).replace('.', ',')} minutes. Le genre dominant : ${m.genres[0][0]} (${m.genres[0][1]} titres).`,\n  ].filter(Boolean).join('\\n\\n');\n} else texte = plat;\n\nconst edition = { ...e, chronique: texte, auteur };\nconst prec = $('Édition précédente').first().json;\nconst anciennes = Array.isArray(prec?.editions) ? prec.editions : [];\n// On garde le classement complet pour les 2 dernières éditions (utile aux comparaisons), les mesures pour toutes.\nconst historique = [edition, ...anciennes].slice(0, 120).map((x, i) => (i < 2 ? x : { ...x, top: x.top?.slice(0, 10) }));\nreturn [{ json: { mis_a_jour: e.date, editions: historique } }];"
+        "jsCode": "// Assemble l'édition : la chronique de l'IA si elle est exploitable, sinon une chronique écrite à partir des faits.\nconst e = $('Comparer et mesurer').first().json;\nconst ia = $input.first().json;\n// Groq et Workers AI répondent tous deux au format OpenAI (choices) ; le modèle dit lequel a écrit.\nlet texte = ia?.choices?.[0]?.message?.content?.trim() || '';\nlet auteur = String(ia?.model || '').startsWith('@cf/') ? 'workers-ai' : 'groq';\nconst plat = texte.replace(/[*#_>]/g, '').replace(/\\s+\\n/g, '\\n').trim();\nif (plat.length < 200 || plat.length > 2500 || !plat.includes(e.faits.numero_un.artiste.split(' ')[0])) {\n  auteur = 'modele';\n  const f = e.faits, m = e.mesures;\n  const p = (x) => Math.round(x * 100) + ' %';\n  texte = [\n    `En tête cette fois : « ${f.numero_un.titre} » de ${f.numero_un.artiste}.`,\n    !e.precedente ? 'Première édition du journal : les prochaines diront qui entre, qui sort et qui grimpe.'\n      : f.entrees.length ? `Côté nouveautés, ${f.entrees.map((t) => `« ${t.titre} » (${t.artiste}, n° ${t.position})`).join(', ')} font leur entrée.` : 'Aucune nouvelle entrée depuis la dernière édition.',\n    f.montees.length ? `La plus belle remontée : « ${f.montees[0].titre} » de ${f.montees[0].artiste}, qui gagne ${f.montees[0].gain} places.` : '',\n    `Le Top reste jeune : ${p(m.part_moins_un_an)} des titres sont sortis il y a moins d'un an, pour une durée moyenne de ${String(m.duree_moyenne_min).replace('.', ',')} minutes. Le genre dominant : ${m.genres[0][0]} (${m.genres[0][1]} titres).`,\n  ].filter(Boolean).join('\\n\\n');\n} else texte = plat;\n\nconst edition = { ...e, chronique: texte, auteur };\nconst prec = $('Édition précédente').first().json;\nconst anciennes = Array.isArray(prec?.editions) ? prec.editions : [];\n// On garde le classement complet pour les 2 dernières éditions (utile aux comparaisons), les mesures pour toutes.\nconst historique = [edition, ...anciennes].slice(0, 120).map((x, i) => (i < 2 ? x : { ...x, top: x.top?.slice(0, 10) }));\nreturn [{ json: { mis_a_jour: e.date, editions: historique } }];"
       }
     }
   ],
@@ -297,14 +305,14 @@
         ],
         [
           {
-            "node": "Plan B : Pollinations",
+            "node": "Plan B : Workers AI",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Plan B : Pollinations": {
+    "Plan B : Workers AI": {
       "main": [
         [
           {

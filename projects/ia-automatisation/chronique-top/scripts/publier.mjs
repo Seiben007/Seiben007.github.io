@@ -20,7 +20,7 @@ if (run.status !== 'success' || !final?.editions?.length) {
 
 // Échantillon lisible d'une sortie : chaînes coupées, tableaux réduits, pas de trace d'erreur ni de jeton
 const clean = (v, depth = 0) => {
-  if (typeof v === 'string') return v.replace(/gh[sopu]_[A-Za-z0-9]{20,}/g, '***').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').slice(0, 180);
+  if (typeof v === 'string') return v.replace(/(?:gh[sopu]_|gsk_)[A-Za-z0-9]{20,}/g, '***').replace(/accounts\/[0-9a-f]{32}/g, 'accounts/***').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').slice(0, 180);
   if (Array.isArray(v)) return depth > 2 ? `[${v.length} éléments]` : v.slice(0, 3).map((x) => clean(x, depth + 1)).concat(v.length > 3 ? [`… ${v.length - 3} de plus`] : []);
   if (v && typeof v === 'object') {
     if (depth > 3) return '{…}';
@@ -35,7 +35,7 @@ const summary = {
   'Édition précédente': (items) => (items[0]?.json?.editions ? { editions_deja_publiees: items[0].json.editions.length, derniere: items[0].json.editions[0]?.date } : { premiere_edition: true, reponse: clean(items[0]?.json?.error?.message || '') }),
   'Comparer et mesurer': (items) => ({ mesures: items[0]?.json?.mesures, faits: clean(items[0]?.json?.faits) }),
   'Rédaction de la chronique (IA)': (items) => (items[0]?.json?.choices ? { modele: items[0].json.model, extrait: clean(items[0].json.choices[0].message.content).slice(0, 160) + '…' } : { echec: clean(String(items[0]?.json?.error?.message || items[0]?.json?.error || JSON.stringify(items[0]?.json || {}) || 'pas de réponse')).slice(0, 200) }),
-  'Plan B : Pollinations': (items) => (items[0]?.json?.choices ? { modele: items[0].json.model, extrait: clean(items[0].json.choices[0].message.content).slice(0, 160) + '…' } : { echec: clean(String(items[0]?.json?.error?.message || items[0]?.json?.error || JSON.stringify(items[0]?.json || {}) || 'pas de réponse')).slice(0, 200) }),
+  'Plan B : Workers AI': (items) => (items[0]?.json?.choices ? { modele: items[0].json.model, extrait: clean(items[0].json.choices[0].message.content).slice(0, 160) + '…' } : { echec: clean(String(items[0]?.json?.error?.message || items[0]?.json?.error || JSON.stringify(items[0]?.json || {}) || 'pas de réponse')).slice(0, 200) }),
   'Chronique reçue ?': () => { const b = runData['Chronique reçue ?']?.[0]?.data?.main || []; return { branche: (b[0] || []).length ? 'vrai : la chronique de GitHub Models est utilisée' : 'faux : on passe au plan B' }; },
   'Mise en page de l’édition': (items) => { const e = items[0]?.json?.editions?.[0]; return { auteur: e?.auteur, longueur_chronique: e?.chronique?.length, editions_au_journal: items[0]?.json?.editions?.length }; },
 };
