@@ -56,6 +56,18 @@ jobs:
         if: steps.creneau.outputs.go == 'true'
         run: npm install --global n8n@2.49.9 --no-audit --no-fund --loglevel=error
 
+      - name: Vérifier l'accès à GitHub Models
+        if: steps.creneau.outputs.go == 'true'
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl -sS -o "$RUNNER_TEMP/models.txt" -w 'GitHub Models : HTTP %{http_code}\n' \
+            -H "Authorization: Bearer $GITHUB_TOKEN" -H 'Content-Type: application/json' \
+            https://models.github.ai/inference/chat/completions \
+            -d '{"model":"openai/gpt-4.1-mini","messages":[{"role":"user","content":"Réponds juste OK."}],"max_tokens":5}'
+          head -c 400 "$RUNNER_TEMP/models.txt"; echo
+
       - name: Lancer l'automate
         if: steps.creneau.outputs.go == 'true'
         env:
