@@ -11,4 +11,4 @@ in
     Donnees
 
 // Puis une requête par table : = fxGold("fact_reponses")
-// Tables : fact_reponses, fact_ecoute, fact_titres, dim_genre, dim_tranche, dim_frequence
+// Tables : fact_reponses, fact_ecoute, fact_titres, fact_deezer_top, dim_genre, dim_tranche, dim_frequence

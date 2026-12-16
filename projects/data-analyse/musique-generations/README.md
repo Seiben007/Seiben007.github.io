@@ -7,6 +7,7 @@ Deux jeux de données publics croisés pour répondre à une question simple : *
 
 - **Sondage « Music & Mental Health »** (735 répondants, 2022) : âge, genre préféré, fréquence d'écoute de 16 genres, heures par jour, service de streaming, bien-être déclaré.
 - **Catalogue Spotify** (TidyTuesday, 28 000 titres uniques de 1960 à 2019) : caractéristiques audio (énergie, dansabilité, positivité, volume, durée).
+- **Classements Deezer** (API publique, sans clé) : les 100 titres du Top France et du Top Monde, avec date de sortie, durée, paroles explicites et genre de l'album. Une photographie datée, relancée à la demande.
 
 La page propose un « miroir » : entrez votre année de naissance, elle affiche les genres préférés de votre tranche d'âge et le son de vos 15-25 ans.
 
@@ -21,8 +22,10 @@ La page propose un « miroir » : entrez votre année de naissance, elle affiche
 ```bash
 pip install duckdb pandas numpy
 python pipeline/build.py
+python pipeline/deezer.py   # photographie des Top Deezer du jour
 ```
 
 ## Sources
 - *Music & Mental Health Survey Results*, Catherine Rasgaitis, Kaggle, 2022 (domaine public, CC0).
 - *Spotify Songs*, TidyTuesday 2020-01-21 (données de l'API Spotify collectées avec `spotifyr`).
+- Classements *Top France* et *Top Monde* de Deezer, via l'API publique `api.deezer.com` (consultation ponctuelle, sans clé).

@@ -9,6 +9,8 @@ const DICT = {
     kicker: 'Dashboard open data · Sécurité routière',
     h1: '276 000 accidents de la route, <em>filtrables en direct.</em>',
     lead: 'Toutes les victimes des accidents corporels en France entre 2021 et 2025, issues des fichiers publics du ministère de l’Intérieur. Cliquez sur un département, un mode de déplacement ou une tranche d’âge : tout le tableau se recalcule instantanément, dans votre navigateur.',
+    'src.a': '<strong>Ministère de l’Intérieur · ONISR</strong>Observatoire national interministériel de la sécurité routière, fichiers BAAC',
+    'src.b': '<strong>data.gouv.fr</strong>Plateforme ouverte des données publiques, Licence Ouverte 2.0',
     'f.year': 'Année', 'f.dep': 'Département', 'f.grav': 'Gravité', reset: 'Tout effacer', all: 'Toutes', france: 'France entière',
     'g.all': 'Toutes les victimes', 'g.0': 'Tués', 'g.1': 'Blessés hospitalisés', 'g.2': 'Blessés légers',
     'k.acc': 'accidents corporels', 'k.0': 'personnes tuées', 'k.1': 'blessés hospitalisés', 'k.2': 'blessés légers', 'k.rate': 'tués pour 100 accidents',
@@ -36,6 +38,8 @@ const DICT = {
   en: {
     title: 'Road accidents in France · Open data dashboard',
     back: 'My projects', theme: 'Toggle theme', filters: 'Filters', loading: 'Loading data…',
+    'src.a': '<strong>French Ministry of the Interior · ONISR</strong>National road safety observatory, BAAC files',
+    'src.b': '<strong>data.gouv.fr</strong>French open government data platform, Open Licence 2.0',
     kicker: 'Open data dashboard · Road safety',
     h1: '276,000 road accidents, <em>filtered live.</em>',
     lead: 'Every casualty of injury road accidents in France from 2021 to 2025, from the Ministry of the Interior’s public files. Click a département, a travel mode or an age group: the whole dashboard is recomputed instantly, in your browser.',

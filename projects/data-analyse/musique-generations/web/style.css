@@ -1,15 +1,30 @@
+/* Couleur de la page : violet. Séries validées : violet, ambre, vert (le vert suit Spotify). */
+:root { --accent: #7c3aed; --on-accent: #fff; --d1: #7c3aed; --d2: #c26a00; --d3: #1f9d55; --seq0: #f3edfe; }
+:root.dark { --accent: #a07aff; --on-accent: #12081f; --d1: #a07aff; --d2: #e07a1a; --d3: #22ad62; --seq0: #231b33; }
 .you { margin-top: 18px; padding: 26px 28px; }
 .you-in { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-bottom: 22px; }
 .you-in label { font-size: 20px; font-weight: 700; }
 .you-ctl { display: flex; align-items: center; gap: 16px; flex: 1 1 320px; }
-.you-ctl input { flex: 1; accent-color: var(--orange); }
-.you-ctl output { font: 700 34px var(--font-display); color: var(--orange); min-width: 90px; }
+.you-ctl input { flex: 1; accent-color: var(--accent); }
+.you-ctl output { font: 700 34px var(--font-display); color: var(--accent); min-width: 90px; }
 .you-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
 .you-t { font: 600 19px/1.3 var(--font-display); margin: 0 0 12px; }
-.you-t span { color: var(--orange); }
+.you-t span { color: var(--accent); }
 .top { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 6px; font-size: 14px; }
 .top li { display: flex; gap: 10px; align-items: baseline; }
 .top li b { font-weight: 600; }
 .top li i { font-style: normal; color: var(--muted); }
 .mt { margin-top: 18px !important; }
 @media (max-width: 860px) { .you-grid { grid-template-columns: 1fr; } }
+.dz-t { display: flex; align-items: center; gap: 12px; }
+.dz-t .logo { width: 30px; height: 30px; }
+.duel { display: grid; grid-template-columns: 1fr auto auto; gap: 0; font-size: 14px; }
+.duel > * { padding: 10px 0; border-top: 1px solid var(--line); }
+.duel .h { border-top: 0; padding-top: 0; font: 600 12px var(--font-display); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.duel b { font: 700 22px var(--font-display); text-align: right; }
+.duel b.fr { color: var(--accent); }
+.duel .h.r { text-align: right; }
+.top.dz { counter-reset: n; }
+.top.dz li { counter-increment: n; }
+.top.dz li::before { content: counter(n); font: 700 14px var(--font-display); color: var(--accent); min-width: 14px; }
+.duel b, .duel .h.r { padding-left: 22px; }

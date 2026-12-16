@@ -15,7 +15,20 @@ import { GITHUB_REPO } from '../config.js';
       <h2 class="g"><span class="dot" style={`background:${c.color}`}></span><span data-i18n={c.key}>{t(c.key)}</span></h2>
       <div class="grid">
         {projects.filter((p) => p.cat === c.id).map((p) => (
-          <a class="tile card reveal" href={p.url ?? `${GITHUB_REPO}/tree/main/projects/${p.folder}`} target="_blank" rel="noopener">
+          <a class="tile card reveal" href={p.url ?? `${GITHUB_REPO}/tree/main/projects/${p.folder}`} target="_blank" rel="noopener" style={`--cat:${c.color}`}>
+            <div class="shot">
+              {p.img && <img src={p.img} alt="" width="720" height="450" loading="lazy" decoding="async" />}
+              {p.illus === 'flow' && (
+                <svg class="flow" viewBox="0 0 360 225" aria-hidden="true">
+                  <path class="wire" d="M78 112 C110 112 110 62 142 62 M78 112 C110 112 110 162 142 162 M218 62 C250 62 250 112 282 112 M218 162 C250 162 250 112 282 112" />
+                  <rect class="node n1" x="22" y="84" width="56" height="56" rx="16" /><path class="ico" d="M42 102v20l16-10z" />
+                  <rect class="node n2" x="142" y="34" width="76" height="56" rx="16" /><text x="180" y="67">IA</text>
+                  <rect class="node n2" x="142" y="134" width="76" height="56" rx="16" /><text x="180" y="167">♪ ♫</text>
+                  <rect class="node n3" x="282" y="84" width="56" height="56" rx="16" /><path class="ico" d="M298 104h24M298 112h24M298 120h16" />
+                  <circle class="dot1" cx="110" cy="87" r="4" /><circle class="dot1" cx="250" cy="137" r="4" />
+                </svg>
+              )}
+            </div>
             <div class="top">
               <span class="host">{p.host}</span>
               {p.status !== 'live' && <span class="soon" data-i18n="projects.soon">{t('projects.soon')}</span>}
@@ -23,6 +36,12 @@ import { GITHUB_REPO } from '../config.js';
             </div>
             <h3 class="g" data-i18n={`p.${p.folder}.title`}>{t(`p.${p.folder}.title`)}</h3>
             <p data-i18n={`p.${p.folder}.desc`}>{t(`p.${p.folder}.desc`)}</p>
+            <div class="meta">
+              <p class="lbl" data-i18n="projects.skills">{t('projects.skills')}</p>
+              <ul class="skills">{(p.skills?.fr || []).map((_, i) => <li data-i18n={`p.${p.folder}.s${i}`}>{t(`p.${p.folder}.s${i}`)}</li>)}</ul>
+              <p class="lbl" data-i18n="projects.tech">{t('projects.tech')}</p>
+              <ul class="techs">{(p.tech || []).map((x) => <li>{x}</li>)}</ul>
+            </div>
             <span class="arrow" aria-hidden="true">↗</span>
           </a>
         ))}
@@ -35,14 +54,33 @@ import { GITHUB_REPO } from '../config.js';
   .cat { padding-top: 64px; }
   h2 { display: flex; align-items: center; gap: 14px; font-size: 32px; letter-spacing: -0.03em; margin: 0 0 20px; }
   .dot { width: 14px; height: 14px; border-radius: 50%; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
-  .card { background: var(--card); display: flex; flex-direction: column; gap: 10px; min-height: 220px; position: relative; }
-  .top { display: flex; gap: 8px; flex-wrap: wrap; padding-right: 32px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+  .card { background: var(--card); display: flex; flex-direction: column; gap: 10px; min-height: 220px; position: relative; padding: 14px 14px 26px; }
+  .card > :not(.shot) { margin-inline: 14px; }
+  .shot { aspect-ratio: 16 / 10; border-radius: calc(var(--radius) - 12px); overflow: hidden; background: var(--bg); margin-bottom: 6px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--fg) 8%, transparent); }
+  .shot img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; transition: transform .5s cubic-bezier(.2,.7,.2,1); }
+  .card:hover .shot img { transform: scale(1.04); }
+  .flow { width: 100%; height: 100%; display: block; background: color-mix(in srgb, var(--green) 14%, var(--bg)); }
+  .flow .wire { fill: none; stroke: var(--muted); stroke-width: 2; stroke-dasharray: 5 6; }
+  .flow .node { fill: var(--bg); stroke: var(--fg); stroke-width: 2; }
+  .flow .n1 { fill: var(--green); stroke: none; }
+  .flow .n3 { fill: var(--orange); stroke: none; }
+  .flow .ico { fill: none; stroke: #04200f; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .flow .n3 + .ico { stroke: #111; }
+  .flow text { font: 700 20px var(--font-display); fill: var(--fg); text-anchor: middle; }
+  .flow .dot1 { fill: var(--fg); }
+  .top { display: flex; gap: 8px; flex-wrap: wrap; }
   .host { font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 999px; background: var(--bg); }
   .live { font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 999px; background: var(--green); color: #04200f; }
   .soon { font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 999px; background: var(--orange); color: #111; }
-  h3 { margin: 8px 0 0; font-size: 26px; letter-spacing: -0.03em; }
+  h3 { margin: 4px 14px 0; font-size: 26px; letter-spacing: -0.03em; }
   p { margin: 0; line-height: 1.5; color: var(--muted); }
-  .arrow { position: absolute; right: 24px; top: 22px; font-size: 22px; transition: transform .3s; }
-  .card:hover .arrow { transform: translate(4px, -4px); color: var(--orange); }
+  .meta { margin-top: auto; padding-top: 8px; display: grid; gap: 6px; }
+  .lbl { font: 600 11px var(--font-display); letter-spacing: .1em; text-transform: uppercase; }
+  .skills, .techs { list-style: none; padding: 0; margin: 0 0 6px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .skills li { font-size: 13px; font-weight: 600; padding: 6px 11px; border-radius: 999px; background: color-mix(in srgb, var(--cat) 18%, var(--bg)); color: var(--fg); }
+  .techs li { font: 600 12px ui-monospace, SFMono-Regular, Menlo, monospace; padding: 5px 9px; border-radius: 8px; background: var(--bg); color: var(--fg); }
+  .arrow { position: absolute; right: 26px; top: 26px; font-size: 20px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--bg); color: var(--fg); transition: transform .3s; }
+  .card:hover .arrow { transform: translate(3px, -3px); }
+  @media (prefers-reduced-motion: reduce) { .card:hover .shot img { transform: none; } }
 </style>

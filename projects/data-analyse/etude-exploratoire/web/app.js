@@ -4,6 +4,8 @@ import { initChrome, onLang, L, fmt, barsH, lines, columns, onResize } from '../
 const DICT = {
   fr: {
     title: 'Acheter dans la métropole lilloise · Étude exploratoire', back: 'Mes projets', theme: 'Changer de thème',
+    'src.a': '<strong>Métropole Européenne de Lille</strong>Le périmètre étudié : ses 95 communes, de Lille à Roubaix, Tourcoing et Villeneuve-d’Ascq',
+    'src.b': '<strong>DGFiP · data.gouv.fr</strong>Demandes de valeurs foncières (DVF), toutes les ventes publiées par l’administration fiscale',
     kicker: 'Étude exploratoire · Immobilier',
     h1: 'Acheter dans la métropole lilloise : <em>ce que disent 57 000 ventes.</em>',
     lead: 'Toutes les ventes immobilières de France sur quatre ans, réduites aux 95 communes de la métropole de Lille, nettoyées puis explorées. Combien coûte un m², où, pour quel bien, et comment le marché a-t-il encaissé la hausse des taux ?',
@@ -39,6 +41,8 @@ const DICT = {
   },
   en: {
     title: 'Buying in the Lille metropolitan area · Exploratory study', back: 'My projects', theme: 'Toggle theme',
+    'src.a': '<strong>Lille European Metropolis (MEL)</strong>The area studied: its 95 towns, from Lille to Roubaix, Tourcoing and Villeneuve-d’Ascq',
+    'src.b': '<strong>DGFiP · data.gouv.fr</strong>DVF land value requests: every property sale published by the French tax administration',
     kicker: 'Exploratory study · Real estate',
     h1: 'Buying around Lille: <em>what 57,000 sales tell us.</em>',
     lead: 'Every property sale in France over four years, narrowed down to the 95 municipalities of the Lille metropolitan area, cleaned and explored. What does a square metre cost, where, for which kind of home, and how did the market absorb rising interest rates?',

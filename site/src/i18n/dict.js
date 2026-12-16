@@ -104,6 +104,8 @@ export const dict = {
     'cat.data.d': 'Data lake, SQL, statistiques et BI : des jeux de données publics transformés en décisions.',
     'projects.soon': 'Bientôt',
     'projects.live': 'Essayer en ligne',
+    'projects.tech': 'Technologies',
+    'projects.skills': 'Compétences',
 
     'contact.title': 'Me contacter',
     'contact.lead': 'Votre message arrive directement dans ma boîte mail. Je réponds en général sous 48 h.',
@@ -229,6 +231,8 @@ export const dict = {
     'cat.data.d': 'Data lake, SQL, statistics and BI: public datasets turned into decisions.',
     'projects.soon': 'Coming soon',
     'projects.live': 'Try it online',
+    'projects.tech': 'Technologies',
+    'projects.skills': 'Skills',
 
     'contact.title': 'Contact me',
     'contact.lead': 'Your message lands straight in my inbox. I usually reply within 48 hours.',
@@ -261,6 +265,7 @@ for (const p of projects) {
   for (const l of ['fr', 'en']) {
     dict[l][`p.${p.folder}.title`] = p[l].title;
     dict[l][`p.${p.folder}.desc`] = p[l].desc;
+    (p.skills?.[l] || []).forEach((sk, i) => { dict[l][`p.${p.folder}.s${i}`] = sk; });
   }
 }
 

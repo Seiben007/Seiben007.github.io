@@ -1,1 +1,4 @@
+/* Couleur de la page : rouge, en rappel de la Métropole Européenne de Lille. Séries validées en clair et en sombre. */
+:root { --accent: #e1000f; --on-accent: #fff; --d1: #e1000f; --d2: #2f7fd0; --d3: #1f9d55; --seq0: #fdeceb; --fr-blue: #000091; --fr-red: #e1000f; }
+:root.dark { --accent: #f9545c; --on-accent: #1a0507; --d1: #f9545c; --d2: #4d9cff; --d3: #22ad62; --seq0: #2c1a1b; --fr-blue: #6e8bff; --fr-red: #f9545c; }
 /* Le style des chapitres est dans ../data-commun/ui.css */

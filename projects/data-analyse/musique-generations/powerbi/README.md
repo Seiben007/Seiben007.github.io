@@ -7,6 +7,7 @@ dim_tranche ──┐
 dim_genre ────┘  (genre_prefere)                                       └── dim_genre (genre)
 
 fact_titres (1 ligne par titre Spotify : décennie, genre de playlist, caractéristiques audio)
+fact_deezer_top (1 ligne par titre des Top Deezer France et Monde : position, durée, sortie, explicite, genre)
 ```
 
 | Relation | Cardinalité |
