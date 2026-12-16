@@ -6,8 +6,10 @@ import { readFileSync, writeFileSync } from 'node:fs';
 
 const raw = readFileSync(process.argv[2], 'utf8');
 // n8n écrit d'abord quelques lignes de journal, puis le JSON de l'exécution (première ligne qui commence par « { »)
+// et, si un nœud a échoué, un message après lui : on ne garde que le bloc JSON (jusqu'à la dernière ligne « } »).
 const start = raw.search(/^\{/m);
-const run = JSON.parse(raw.slice(start));
+const end = raw.lastIndexOf('\n}');
+const run = JSON.parse(raw.slice(start, end > start ? end + 2 : undefined));
 const wf = JSON.parse(readFileSync(new URL('../workflow.json', import.meta.url), 'utf8'));
 const runData = run.data.resultData.runData;
 const out = (name, branch = 0) => runData[name]?.[0]?.data?.main?.[branch] || [];
@@ -15,7 +17,8 @@ const out = (name, branch = 0) => runData[name]?.[0]?.data?.main?.[branch] || []
 // Le dernier nœud ajoute les liens d'écoute ; s'il manquait, l'édition de « Mise en page » suffit.
 const final = out('Ajouter les liens')[0]?.json || out('Mise en page de l’édition')[0]?.json;
 if (run.status !== 'success' || !final?.editions?.length) {
-  console.error('Exécution incomplète :', run.status, run.data.resultData.error?.message);
+  const err = run.data.resultData.error;
+  console.error('Exécution incomplète :', run.status, '| nœud :', run.data.resultData.lastNodeExecuted, '|', `${err?.message || ''} ${err?.description || ''}`.replace(/(?:gh[sopu]_|gsk_|AIza)[A-Za-z0-9_-]{20,}/g, '***').replace(/([?&]key=)[^&\s"]+/g, '$1***').slice(0, 400));
   process.exit(1);
 }
 
