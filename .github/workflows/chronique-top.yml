@@ -52,27 +52,27 @@ jobs:
         with:
           node-version: 24
 
-      - name: Installer n8n (édition Community)
-        if: steps.creneau.outputs.go == 'true'
-        run: npm install --global n8n@2.49.9 --no-audit --no-fund --loglevel=error
-
       - name: Vérifier l'accès à GitHub Models
         if: steps.creneau.outputs.go == 'true'
         continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          curl -sS -o "$RUNNER_TEMP/models.txt" -w 'GitHub Models : HTTP %{http_code}\n' \
-            -H "Authorization: Bearer $GITHUB_TOKEN" -H 'Content-Type: application/json' \
-            https://models.github.ai/inference/chat/completions \
-            -d '{"model":"openai/gpt-4.1-mini","messages":[{"role":"user","content":"Réponds juste OK."}],"max_tokens":5}'
-          head -c 400 "$RUNNER_TEMP/models.txt"; echo
-          curl -sS -D - -o "$RUNNER_TEMP/models2.txt" -w 'Avec les en-têtes de n8n : HTTP %{http_code}\n' \
-            -H "Authorization: Bearer $GITHUB_TOKEN" -H 'Content-Type: application/json' -H 'User-Agent: n8n' \
-            -H 'Accept: application/json,text/html,application/xhtml+xml,application/xml,text/*;q=0.9, image/*;q=0.8, */*;q=0.7' \
-            https://models.github.ai/inference/chat/completions \
-            -d '{"model":"openai/gpt-4.1-mini","messages":[{"role":"user","content":"Dis bonjour."}],"max_tokens":5}' | grep -i '^content-type' || true
-          head -c 400 "$RUNNER_TEMP/models2.txt"; echo
+          corps='{"model":"openai/gpt-4.1-mini","messages":[{"role":"user","content":"Dis bonjour."}],"max_tokens":8}'
+          for url in https://models.github.ai/inference/chat/completions \
+                     https://models.github.ai/orgs/${{ github.repository_owner }}/inference/chat/completions \
+                     https://models.inference.ai.azure.com/chat/completions; do
+            echo "== $url"
+            curl -sS -o "$RUNNER_TEMP/m.txt" -w 'HTTP %{http_code} · %{content_type} · IP %{remote_ip} · %{time_total}s\n' \
+              -H "Authorization: Bearer $GITHUB_TOKEN" -H 'Content-Type: application/json' -H 'Accept: application/json' "$url" -d "$corps" || true
+            head -c 300 "$RUNNER_TEMP/m.txt"; echo
+          done
+          getent hosts models.github.ai || true
+          env | grep -i proxy | sed 's/=.*/=…/' || true
+
+      - name: Installer n8n (édition Community)
+        if: steps.creneau.outputs.go == 'true'
+        run: npm install --global n8n@2.49.9 --no-audit --no-fund --loglevel=error
 
       - name: Lancer l'automate
         if: steps.creneau.outputs.go == 'true'
