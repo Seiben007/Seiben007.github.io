@@ -1,30 +1,42 @@
-// La Terre de l'accueil (Three.js). À l'arrivée : elle surgit de loin en tournant, se
-// rapproche jusqu'à déborder du cadre, plonge sur la France puis sur Lille, où un coup de
-// pinceau orange (le même style que la traînée d'encre) marque l'endroit où vit Aymeric.
-// Elle recule ensuite à sa place, et les cinq démonstrations de la page s'y accrochent.
+// La Terre de l'accueil (Three.js). À l'arrivée (4 s et demie) : elle surgit de loin en
+// tournant, plonge sur Lille où un coup de pinceau orange (le style de la traînée d'encre)
+// marque l'endroit où vit Aymeric, puis se pose à droite de l'écran, qu'elle déborde.
+// Le texte d'accueil s'écrit alors à côté, en suivant sa courbe.
+// Sur la planète, chaque démonstration est à sa place logique :
+//  - Animations : l'Atlantique, dont les vagues bougent, éclaboussent puis laissent sortir
+//    une queue de baleine (bouger, surprendre, convaincre) ;
+//  - Interactions : une fusée sur la base de Kourou, à survoler et à lancer d'un clic ;
+//  - 100/100 : un satellite qui file autour du globe, au-dessus du Sahara ;
+//  - Effets fluides en cascade : des aurores boréales au-dessus de l'Atlantique nord.
 // Cartes : Natural Earth (domaine public), via le paquet world-atlas, préparées dans
 // public/earth/earth.json (monde simplifié + Europe détaillée pour le zoom).
 
 const D = Math.PI / 180;
 const LILLE = { lat: 50.63, lon: 3.06 };
-const REST = { lat: 38, lon: 4 };           // vue posée : l'Europe et l'Afrique du Nord en face
+const KOUROU = { lat: 5.2, lon: -52.8 };
+const WHALE = { lat: 22, lon: -40 };
+const REST = { lat: 28, lon: -22 };           // vue posée : l'Atlantique, l'Europe et l'Afrique
+const GLOW = 1.14;                            // le cadre rond laisse de la place au halo
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const easeOut = (t) => 1 - (1 - t) ** 3;
 const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+const tr = (k) => window.__dict?.[document.documentElement.lang]?.[k] ?? window.__dict?.fr?.[k] ?? k;
 
 export function initEarth() {
   const root = document.querySelector('[data-earth]');
   if (!root) return;
-  // Three.js et les cartes ne sont chargés que lorsque la Terre est bien visible.
+  const giveUp = () => document.documentElement.classList.remove('earth-intro');
   const io = new IntersectionObserver(async ([e]) => {
     if (!e.isIntersecting) return;
     io.disconnect();
     try {
       const [THREE, data] = await Promise.all([import('three'), fetch(root.dataset.earth).then((r) => r.json())]);
-      setup(root, THREE, data);
-    } catch { /* WebGL ou cartes indisponibles : les cinq étiquettes restent affichées en liste */ }
-  }, { threshold: 0.3 });
+      await Promise.all(['700 80px "Space Grotesk"', '600 40px "Space Grotesk"'].map((f) => document.fonts.load(f))).catch(() => {});
+      if (!setup(root, THREE, data)) giveUp();
+    } catch { giveUp(); /* 3D ou cartes indisponibles : l'accueil reste en texte seul */ }
+  }, { threshold: 0.1 });
   io.observe(root);
+  setTimeout(() => { if (!root.classList.contains('live')) giveUp(); }, 5000); // filet de sécurité
 }
 
 /* ---------- Textures : la Terre peinte à plat (projection équirectangulaire) ---------- */
@@ -125,22 +137,20 @@ function makeTextures(THREE, data, colors, maxSize) {
 
 /* ---------- Scène ---------- */
 function setup(root, THREE, data) {
-  const stage = root.querySelector('.earth-stage');
+  const globe = root.querySelector('.globe');
+  const shape = root.querySelector('.globe-shape');
   const canvas = root.querySelector('.earth-canvas');
   const inkCv = root.querySelector('.earth-ink');
-  const spots = [...root.querySelectorAll('.spot')].map((el) => ({
-    el, card: el.querySelector('.spot-card'), line: el.querySelector('.spot-line'),
-    lat: Number(el.dataset.lat), lon: Number(el.dataset.lon),
-  }));
-  const lilleLabel = root.querySelector('.spot-lille');
+  const lilleLabel = root.querySelector('.globe-lille');
+  const lead = root.querySelector('.lead');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 
   let renderer;
-  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); } catch { return; }
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); } catch { return false; }
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  stage.classList.add('live');
+  root.classList.add('live');
 
   const colors = {
     sea: css('--earth-sea'), deep: css('--earth-deep'), land: css('--earth-land'), france: css('--earth-france'),
@@ -152,7 +162,8 @@ function setup(root, THREE, data) {
   const camera = new THREE.PerspectiveCamera(30, 1, 0.005, 400);
   const earth = new THREE.Group();
   scene.add(earth);
-  earth.add(new THREE.Mesh(new THREE.SphereGeometry(1, 128, 96), new THREE.MeshStandardMaterial({ map: globeTex, roughness: 0.82, metalness: 0 })));
+  const ground = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 96), new THREE.MeshStandardMaterial({ map: globeTex, roughness: 0.82, metalness: 0 }));
+  earth.add(ground);
   const B = data.box;
   const patch = new THREE.SphereGeometry(1.0004, 128, 96, (B[0] + 180) * D, (B[2] - B[0]) * D, (90 - B[3]) * D, (B[3] - B[1]) * D);
   earth.add(new THREE.Mesh(patch, new THREE.MeshStandardMaterial({ map: detailTex, roughness: 0.82, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2 })));
@@ -176,53 +187,332 @@ function setup(root, THREE, data) {
     const phi = (lon + 180) * D, th = (90 - lat) * D;
     return new THREE.Vector3(-r * Math.cos(phi) * Math.sin(th), r * Math.cos(th), r * Math.sin(phi) * Math.sin(th));
   };
+  // Pose un objet debout sur la planète : son axe Y suit la verticale du lieu.
+  const standOn = (obj, lat, lon) => {
+    const n = ll(lat, lon);
+    obj.position.copy(n);
+    obj.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
+    return n;
+  };
+  let clock = 0; // temps des animations (s)
 
-  /* ---------- Taille et cadrage ---------- */
-  // Les deux calques couvrent toute la fenêtre : la Terre peut déborder du cadre où elle se pose.
-  let W = 1, H = 1, dRest = 3.5, inkCtx = inkCv.getContext('2d'), dpr = 1;
-  function resize() {
-    W = canvas.clientWidth; H = canvas.clientHeight;
-    renderer.setSize(W, H, false);
-    camera.aspect = W / H; camera.updateProjectionMatrix();
+  /* ---------- Textes peints sur la planète ---------- */
+  // Un morceau de sphère transparent, juste au-dessus du sol, avec sa propre petite texture.
+  const labels = [];
+  const REF = 360; // rayon de référence (px) pour donner aux textes une taille lisible à l'écran
+  function label(lat0, lat1, lon0, lon1, draw) {
+    const mid = (lat0 + lat1) / 2, w = 1024;
+    const h = Math.round(w * (lat1 - lat0) / ((lon1 - lon0) * Math.cos(mid * D)));
+    const k = w / ((lon1 - lon0) * Math.cos(mid * D) * D * REF); // px de texture par px d'écran
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d');
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0 });
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(1.0016, 48, 24, (lon0 + 180) * D, (lon1 - lon0) * D, (90 - lat1) * D, (lat1 - lat0) * D), mat);
+    mesh.renderOrder = 3;
+    earth.add(mesh);
+    const l = { mat, redraw() { ctx.clearRect(0, 0, w, h); draw(ctx, w, h, k); tex.needsUpdate = true; } };
+    l.redraw();
+    labels.push(l);
+    return l;
+  }
+  const ink = { text: css('--earth-label'), shade: css('--earth-label-shade') };
+  function write(ctx, str, x, y, size, { weight = 600, color = ink.text, align = 'left', maxW = Infinity, lh = 1.12 } = {}) {
+    ctx.font = `${weight} ${size}px "Space Grotesk", Inter, sans-serif`;
+    ctx.textAlign = align; ctx.textBaseline = 'top';
+    ctx.lineJoin = 'round'; ctx.lineWidth = size * 0.2; ctx.strokeStyle = ink.shade; ctx.fillStyle = color;
+    // Retour à la ligne si besoin
+    const lines = [];
+    let line = '';
+    for (const word of str.split(' ')) {
+      const test = line ? `${line} ${word}` : word;
+      if (ctx.measureText(test).width > maxW && line) { lines.push(line); line = word; } else line = test;
+    }
+    lines.push(line);
+    lines.forEach((l, i) => { ctx.strokeText(l, x, y + i * size * lh); ctx.fillText(l, x, y + i * size * lh); });
+    return y + lines.length * size * lh;
+  }
+  const WORDS = ['home.m1', 'home.m2', 'home.m3'];
+  let word = 0;
+  // Les tailles ci-dessous sont en pixels à l'écran (multipliées par k pour la texture).
+  const anim = label(27, 49, -72, -20, (ctx, w, h, k) => {
+    const y = write(ctx, `${tr('home.k1').toUpperCase()} · ${tr(WORDS[word]).toUpperCase()}`, 20, 14, 15 * k, { weight: 700, color: css('--orange') });
+    write(ctx, tr('home.t1'), 20, y + 4 * k, 19 * k, { maxW: w - 40 });
+  });
+  const click = label(7, 23, -50, -16, (ctx, w, h, k) => {
+    const y = write(ctx, tr('home.t3'), 16, 10, 17 * k, { maxW: w - 30 });
+    write(ctx, `↙ ${tr('home.earth.rocket')}`, 16, y + 4 * k, 13 * k, { weight: 500, color: css('--orange') });
+  });
+  const perf = label(13, 31, -17, 13, (ctx, w, h, k) => {
+    const y = write(ctx, '100/100', w / 2, 6, 40 * k, { weight: 700, align: 'center' });
+    write(ctx, tr('home.t2'), w / 2, y, 14 * k, { align: 'center', maxW: w - 20 });
+  });
+  const flow = label(50, 64, -62, -2, (ctx, w, h, k) => {
+    const y = write(ctx, tr('home.t4'), 16, 10, 17 * k, { maxW: w - 30 });
+    write(ctx, `↑ ${tr('home.earth.aurora')}`, 16, y + 2 * k, 13 * k, { weight: 500, color: css('--green') });
+  });
+  new MutationObserver(() => labels.forEach((l) => l.redraw())).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+
+  /* ---------- Animations : l'Atlantique bouge, éclabousse, et une baleine en sort ---------- */
+  const SEA = [0, 55, -78, -8]; // lat0, lat1, lon0, lon1
+  const seaMask = (() => {
+    const w = 512, h = Math.round(512 * (SEA[1] - SEA[0]) / (SEA[3] - SEA[2]));
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const c = cv.getContext('2d');
+    c.fillStyle = '#fff'; c.fillRect(0, 0, w, h);
+    c.filter = 'blur(2px)'; c.fillStyle = '#000';
+    c.beginPath();
+    for (const r of data.world) {
+      for (let i = 0; i < r.length; i += 2) {
+        const x = (r[i] / 10 - SEA[2]) / (SEA[3] - SEA[2]) * w, y = (SEA[1] - r[i + 1] / 10) / (SEA[1] - SEA[0]) * h;
+        if (i) c.lineTo(x, y); else c.moveTo(x, y);
+      }
+      c.closePath();
+    }
+    c.fill('evenodd');
+    const t = new THREE.CanvasTexture(cv);
+    return t;
+  })();
+  const seaAspect = (SEA[3] - SEA[2]) * Math.cos(28 * D) / (SEA[1] - SEA[0]);
+  const waves = new THREE.Mesh(
+    new THREE.SphereGeometry(1.001, 96, 64, (SEA[2] + 180) * D, (SEA[3] - SEA[2]) * D, (90 - SEA[1]) * D, (SEA[1] - SEA[0]) * D),
+    new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 }, uBoost: { value: 0 }, uMask: { value: seaMask }, uAspect: { value: new THREE.Vector2(seaAspect, 1) }, uRings: { value: Array.from({ length: 6 }, () => new THREE.Vector3(0, 0, -99)) }, uShow: { value: 0 } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `
+        uniform float uTime, uBoost, uShow; uniform sampler2D uMask; uniform vec2 uAspect; uniform vec3 uRings[6];
+        varying vec2 vUv;
+        void main(){
+          float m = texture2D(uMask, vUv).r;
+          vec2 p = vUv * uAspect * 6.0;
+          float s = 1.0 + uBoost * 1.6;
+          // Des crêtes de vagues courtes et irrégulières qui avancent (plus vives quand « ça bouge »)
+          float n = sin(p.x * 2.1 + p.y * 1.3) * sin(p.y * 2.9 - p.x * 0.7 + uTime * 0.3);
+          float w1 = sin(p.x * 7.0 + p.y * 2.0 + n * 2.5 - uTime * 2.0 * s);
+          float crest = smoothstep(0.965 - uBoost * 0.05, 1.0, w1) * smoothstep(-0.2, 0.6, n);
+          float sparkle = smoothstep(0.985, 1.0, sin(p.x * 23.0 + uTime * 1.3 * s) * sin(p.y * 19.0 - uTime * 1.1 * s));
+          float a = crest * (0.45 + uBoost * 0.35) + sparkle * 0.5;
+          for (int i = 0; i < 6; i++) {
+            vec3 r = uRings[i]; float age = uTime - r.z;
+            if (age > 0.0 && age < 2.4) {
+              float d = length((vUv - r.xy) * uAspect); float rad = age * 0.09; float f = 1.0 - age / 2.4;
+              a += smoothstep(0.008, 0.0, abs(d - rad)) * f + smoothstep(0.006, 0.0, abs(d - rad * 0.6)) * f * 0.6;
+            }
+          }
+          vec2 e = min(vUv, 1.0 - vUv); float edge = smoothstep(0.0, 0.1, min(e.x, e.y));
+          gl_FragColor = vec4(1.0, 1.0, 1.0, clamp(a, 0.0, 1.0) * m * edge * 0.85 * uShow);
+        }`,
+      transparent: true, depthWrite: false,
+    }),
+  );
+  waves.renderOrder = 2;
+  earth.add(waves);
+  const seaUv = (lat, lon) => new THREE.Vector2((lon - SEA[2]) / (SEA[3] - SEA[2]), (lat - SEA[0]) / (SEA[1] - SEA[0]));
+  let ringIdx = 0;
+  const splash = (lat, lon, delay = 0) => {
+    const uv = seaUv(lat, lon);
+    waves.material.uniforms.uRings.value[ringIdx++ % 6].set(uv.x, uv.y, clock + delay);
+  };
+
+  // Queue de baleine, en relief
+  const fluke = new THREE.Shape();
+  fluke.moveTo(-0.08, 0); fluke.lineTo(-0.06, 0.45);
+  fluke.quadraticCurveTo(-0.35, 0.52, -0.58, 0.86); fluke.quadraticCurveTo(-0.3, 0.74, -0.03, 0.7);
+  fluke.lineTo(0.03, 0.7); fluke.quadraticCurveTo(0.3, 0.74, 0.58, 0.86);
+  fluke.quadraticCurveTo(0.35, 0.52, 0.06, 0.45); fluke.lineTo(0.08, 0);
+  const tailGeo = new THREE.ExtrudeGeometry(fluke, { depth: 0.07, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 2 });
+  tailGeo.translate(0, 0, -0.035);
+  const tail = new THREE.Mesh(tailGeo, new THREE.MeshStandardMaterial({ color: css('--earth-whale'), roughness: 0.5 }));
+  const whale = new THREE.Group();
+  whale.add(tail);
+  standOn(whale, WHALE.lat, WHALE.lon);
+  earth.add(whale);
+  tail.scale.setScalar(0.07);
+  tail.visible = false;
+  let whaleAt = -99;
+
+  /* ---------- Interactions : une fusée à Kourou ---------- */
+  const rocket = new THREE.Group();
+  const body = new THREE.Group(); // ce qui décolle
+  const metal = new THREE.MeshStandardMaterial({ color: css('--earth-metal'), roughness: 0.35, metalness: 0.3 });
+  const orange = new THREE.MeshStandardMaterial({ color: css('--orange'), roughness: 0.5 });
+  const hull = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.015, 0.06, 20), metal); hull.position.y = 0.04;
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.013, 0.028, 20), orange); nose.position.y = 0.084;
+  body.add(hull, nose);
+  for (let i = 0; i < 3; i++) {
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.02, 0.016), orange);
+    fin.position.set(Math.cos(i * 2.09) * 0.016, 0.018, Math.sin(i * 2.09) * 0.016);
+    fin.rotation.y = -i * 2.09;
+    body.add(fin);
+  }
+  const flame = new THREE.Mesh(new THREE.ConeGeometry(0.01, 0.04, 14), new THREE.MeshBasicMaterial({ color: css('--orange'), transparent: true, opacity: 0.9 }));
+  flame.rotation.x = Math.PI; flame.position.y = -0.008; flame.visible = false;
+  body.add(flame);
+  rocket.add(body);
+  // Anneau qui pulse au sol : « on peut cliquer ici »
+  const pad = new THREE.Mesh(new THREE.RingGeometry(0.03, 0.036, 40), new THREE.MeshBasicMaterial({ color: css('--orange'), transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+  pad.rotation.x = -Math.PI / 2; pad.position.y = 0.002;
+  rocket.add(pad);
+  // Fumée
+  const puffs = Array.from({ length: 10 }, () => {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 8), new THREE.MeshBasicMaterial({ color: css('--earth-ice'), transparent: true, opacity: 0, depthWrite: false }));
+    rocket.add(m);
+    return { m, born: -99, dir: new THREE.Vector3() };
+  });
+  let puff = 0;
+  const smoke = () => {
+    const p = puffs[puff++ % puffs.length];
+    p.born = clock; p.dir.set((Math.random() - 0.5) * 0.06, 0.005, (Math.random() - 0.5) * 0.06);
+    p.m.position.copy(body.position);
+  };
+  rocket.scale.setScalar(1.5);
+  standOn(rocket, KOUROU.lat, KOUROU.lon);
+  earth.add(rocket);
+  const hit = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), new THREE.MeshBasicMaterial({ visible: false }));
+  hit.position.y = 0.05;
+  rocket.add(hit);
+  let launchAt = -99, hover = false;
+  const launch = () => { if (clock - launchAt > 3.8 && !reduce) launchAt = clock; };
+  root.querySelector('.globe-launch').addEventListener('click', launch);
+
+  /* ---------- 100/100 : un satellite qui file autour du globe ---------- */
+  const orbit = new THREE.Group();
+  orbit.rotation.set(0.35, 0, 0.95); // orbite inclinée
+  const spin = new THREE.Group();
+  orbit.add(spin);
+  earth.add(orbit);
+  const RO = 1.1;
+  const sat = new THREE.Group();
+  sat.add(new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.022, 0.03), metal));
+  const panelMat = new THREE.MeshStandardMaterial({ color: css('--earth-deep'), roughness: 0.3, metalness: 0.4 });
+  for (const s of [-1, 1]) { const pnl = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.05, 0.022), panelMat); pnl.position.y = s * 0.038; sat.add(pnl); }
+  sat.position.set(RO, 0, 0);
+  spin.add(sat);
+  // Traînée : un arc de l'orbite derrière le satellite, de plus en plus transparent
+  const arc = new THREE.CatmullRomCurve3(Array.from({ length: 24 }, (_, i) => { const a = i / 23 * 1.1; return new THREE.Vector3(RO * Math.cos(a), 0, RO * Math.sin(a)); }));
+  const trail = new THREE.Mesh(new THREE.TubeGeometry(arc, 64, 0.004, 6, false), new THREE.ShaderMaterial({
+    uniforms: { color: { value: new THREE.Color(css('--orange')) } },
+    vertexShader: 'varying float vA; void main(){ vA = 1.0 - uv.x; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform vec3 color; varying float vA; void main(){ gl_FragColor = vec4(color, vA * vA * 0.9); }',
+    transparent: true, depthWrite: false,
+  }));
+  spin.add(trail);
+
+  /* ---------- Effets fluides en cascade : des aurores boréales ---------- */
+  const auroraGeo = (() => {
+    const N = 180, pos = [], uv = [], idx = [];
+    for (let i = 0; i <= N; i++) {
+      const lon = -180 + i / N * 360, lat = 66 + 2.5 * Math.sin(lon * D * 3) + 1.5 * Math.sin(lon * D * 7);
+      const a = ll(lat, lon, 1.004), b = ll(lat + 2, lon, 1.05);
+      pos.push(a.x, a.y, a.z, b.x, b.y, b.z);
+      uv.push(i / N, 0, i / N, 1);
+      if (i < N) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    return g;
+  })();
+  const aurora = new THREE.Mesh(auroraGeo, new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uShow: { value: 0 } },
+    vertexShader: 'varying vec2 vUv; varying float vFace; void main(){ vUv = uv; vFace = dot(normalize(position), normalize(cameraPosition)); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `
+      uniform float uTime, uShow; varying vec2 vUv; varying float vFace;
+      void main(){
+        float u = vUv.x, v = vUv.y;
+        float curtain = 0.5 + 0.5 * sin(u * 140.0 + uTime * 1.1 + sin(u * 23.0 - uTime * 0.5) * 3.0);
+        float fall = 0.55 + 0.45 * sin(v * 18.0 + uTime * 4.5 + u * 60.0);   // des bandes qui descendent en cascade
+        float body = smoothstep(0.0, 0.15, v) * pow(1.0 - v, 1.4);
+        vec3 col = mix(vec3(0.25, 1.0, 0.55), vec3(0.55, 0.45, 1.0), smoothstep(0.3, 1.0, v));
+        float a = curtain * fall * body * uShow * smoothstep(0.05, 0.3, vFace) * 0.9;
+        gl_FragColor = vec4(col, a);
+      }`,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  }));
+  aurora.renderOrder = 4;
+  earth.add(aurora);
+
+  /* ---------- Taille et place ---------- */
+  // Grand écran : la Terre à droite, qui déborde de l'écran ; le texte suit sa courbe (shape-outside).
+  // Petit écran : la Terre sous le titre, un peu décalée vers la droite.
+  let S = 1, dpr = 1, dRest = 3.5;
+  const inkCtx = inkCv.getContext('2d');
+  function layout() {
+    const wide = innerWidth >= 860;
+    if (wide) {
+      const hr = root.getBoundingClientRect(), cs = getComputedStyle(root);
+      const vw = document.documentElement.clientWidth;
+      const padL = parseFloat(cs.paddingLeft), padR = parseFloat(cs.paddingRight), padT = parseFloat(cs.paddingTop), padB = parseFloat(cs.paddingBottom);
+      const R = Math.min(hr.height * 0.47, vw * 0.34, 560);
+      const cx = vw - 0.55 * R - hr.left, cy = hr.height / 2 + 6; // centre, dans le repère de l'accueil
+      const Rc = R * GLOW;
+      Object.assign(globe.style, { left: `${cx - Rc}px`, top: `${cy - Rc}px`, width: `${2 * Rc}px`, height: `${2 * Rc}px` });
+      // Zone que le texte contourne : un cercle un peu plus grand que la Terre
+      const gap = 28, contentRight = hr.width - padR;
+      const fw = Math.max(0, contentRight - (cx - R - gap));
+      const fh = hr.height - padT - padB;
+      Object.assign(shape.style, {
+        width: `${fw}px`, height: `${fh}px`,
+        shapeOutside: `circle(${R + gap}px at ${cx - (contentRight - fw)}px ${cy - padT}px)`,
+      });
+    } else {
+      globe.removeAttribute('style'); shape.removeAttribute('style');
+    }
+    S = canvas.clientWidth || 1;
     dpr = Math.min(devicePixelRatio || 1, 2);
-    inkCv.width = W * dpr; inkCv.height = H * dpr;
-    // Distance de repos : le globe occupe une bonne part du cadre et laisse de la place aux étiquettes.
-    const sw = stage.clientWidth, sh = stage.clientHeight;
-    const rpx = Math.min(sh * 0.37, sw * (sw < 700 ? 0.34 : 0.27));
-    const t = (rpx / (H / 2)) * Math.tan(camera.fov / 2 * D);
+    renderer.setSize(S, S, false);
+    camera.aspect = 1; camera.updateProjectionMatrix();
+    inkCv.width = S * dpr; inkCv.height = S * dpr;
+    // Distance de repos : la Terre remplit le cercle, en laissant la place du halo.
+    const t = Math.tan(camera.fov / 2 * D) / GLOW;
     dRest = Math.sqrt(1 + 1 / (t * t));
   }
-  resize();
-  addEventListener('resize', resize);
+  layout();
+  new ResizeObserver(layout).observe(root);
+  addEventListener('resize', layout);
 
   /* ---------- Le voyage d'arrivée ---------- */
-  const view = { lat: REST.lat, lon: REST.lon, d: 3.5 };
+  const view = { lat: REST.lat, lon: REST.lon, d: dRest };
   const user = { lon: 0, lat: 0, vlon: 0 }; // rotation donnée à la main
-  // Étapes : [début (s), fin (s), cible, courbe]. La cible peut dépendre de la taille (dRest).
   const steps = [
-    [0, 2.8, () => ({ lat: 46.5, lon: 2.5, d: dRest * 0.92 }), easeOut],  // arrive de loin en tournant
-    [2.8, 4.3, () => ({ lat: 46.8, lon: 2.6, d: 1.55 }), easeInOut],      // se rapproche, déborde du cadre
-    [4.3, 5.9, () => ({ ...LILLE, d: 1.17 }), easeInOut],                  // plonge sur Lille
-    [7.3, 9.3, () => ({ ...REST, d: dRest }), easeInOut],                  // reprend sa place
+    [0, 1.5, () => ({ lat: 47, lon: 2.6, d: dRest * 1.05 }), easeOut],  // arrive de loin en tournant
+    [1.5, 2.6, () => ({ ...LILLE, d: 1.19 }), easeInOut],               // plonge sur Lille
+    [3.2, 4.5, () => ({ ...REST, d: dRest }), easeInOut],               // se pose
   ];
-  const START = { lat: 12, lon: REST.lon - 320, d: 60 };
-  const END = 9.3, PIN = [5.7, 6.8], SPOTS = 7.9;
-  let t0 = null, from = { ...START }, segStart = { ...START }, seg = -1, skipped = false;
-  if (reduce) { t0 = -Infinity; Object.assign(view, REST, { d: dRest }); }
+  const START = { lat: 8, lon: REST.lon - 250, d: 40 };
+  const END = 4.5, PIN = [2.45, 3.15], TEXT = 3.7, FX = 4.0;
+  let t0 = null, segStart = { ...START }, seg = -1, skipped = false, written = false;
 
   function intro(t) {
     if (t >= END) { Object.assign(view, REST, { d: dRest }); return; }
-    // Étape en cours (ou pause entre deux étapes)
-    let i = steps.findIndex(([a, b]) => t >= a && t < b);
-    if (i < 0) return; // pause : on reste sur Lille
-    if (i !== seg) { seg = i; segStart = { ...view }; if (i === 0) segStart = { ...START }; }
+    const i = steps.findIndex(([a, b]) => t >= a && t < b);
+    if (i < 0) return; // pause sur Lille, le temps du coup de pinceau
+    if (i !== seg) { seg = i; segStart = i === 0 ? { ...START } : { ...view }; }
     const [a, b, target, ease] = steps[i];
     const to = target(), u = (t - a) / (b - a), p = ease(u);
     view.lat = segStart.lat + (to.lat - segStart.lat) * p;
     view.lon = segStart.lon + (to.lon - segStart.lon) * p;
-    // La distance varie en échelle logarithmique : l'approche paraît régulière (et lente au début, quand elle vient de loin).
-    const pd = i === 0 ? easeInOut(u) : p;
-    view.d = Math.exp(Math.log(segStart.d) + (Math.log(to.d) - Math.log(segStart.d)) * pd);
+    // La distance varie en échelle logarithmique : l'approche paraît régulière.
+    view.d = Math.exp(Math.log(segStart.d) + (Math.log(to.d) - Math.log(segStart.d)) * (i === 0 ? easeInOut(u) : p));
+  }
+
+  // Le texte d'accueil s'écrit mot à mot à côté de la Terre, puis redevient un texte normal
+  // (pour que le changement de langue continue de fonctionner).
+  function writeLead() {
+    written = true;
+    root.classList.add('ready');
+    const html = document.documentElement;
+    if (!html.classList.contains('earth-intro')) return;
+    const text = lead.textContent;
+    lead.textContent = '';
+    text.split(' ').forEach((w, i) => {
+      const s = document.createElement('span');
+      s.className = 'w'; s.textContent = w; s.style.animationDelay = `${i * 28}ms`;
+      lead.append(s, ' ');
+    });
+    html.classList.remove('earth-intro');
+    setTimeout(() => { if (lead.querySelector('.w')) lead.textContent = text; }, text.split(' ').length * 28 + 700);
   }
 
   /* ---------- Pinceau sur Lille ---------- */
@@ -231,7 +521,7 @@ function setup(root, THREE, data) {
   const drops = Array.from({ length: 5 }, () => ({ a: Math.random() * 7, r: 1.25 + Math.random() * 0.35, s: 1 + Math.random() * 2 }));
   function drawPin(x, y, p, R) {
     inkCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    inkCtx.clearRect(0, 0, W, H);
+    inkCtx.clearRect(0, 0, S, S);
     if (p <= 0) return;
     const ink = css('--orange');
     inkCtx.strokeStyle = ink; inkCtx.fillStyle = ink; inkCtx.lineCap = 'round';
@@ -258,138 +548,158 @@ function setup(root, THREE, data) {
     inkCtx.globalAlpha = 1;
   }
 
-  /* ---------- Étiquettes accrochées au globe ---------- */
-  const v = new THREE.Vector3(), camDir = new THREE.Vector3();
-  // Coordonnées dans la fenêtre (px)
-  const toScreen = (p) => { v.copy(p).project(camera); return { x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H }; };
-  function place(t, sr) {
-    camDir.copy(camera.position).normalize();
-    const sw = sr.width, sh = sr.height;
-    const toStage = (p) => { const q = toScreen(p); return { x: q.x - sr.left, y: q.y - sr.top }; };
-    const cs = toStage(new THREE.Vector3());
-
-    // Lille : le coup de pinceau et son étiquette (à droite du point, ou à gauche s'il n'y a pas la place)
-    const lp = ll(LILLE.lat, LILLE.lon);
-    const lq = toStage(lp), lv = toScreen(lp), lFacing = lp.dot(camDir);
-    const pin = reduce ? 1 : smooth(PIN[0], PIN[1], t);
-    const R = Math.max(14, Math.min(46, 30 / (view.d - 1))); // plus gros de près
-    drawPin(lv.x, lv.y, lFacing > 0.1 ? pin : 0, R);
-    const lw = lilleLabel.offsetWidth, lh = lilleLabel.offsetHeight;
-    let lx = lq.x + R + 10;
-    if (lx + lw > sw - 6 && lq.x - R - 10 - lw > 6) lx = lq.x - R - 10 - lw;
-    const lille = { left: lx, top: lq.y - lh / 2, w: lw, h: lh };
-    const lo = smooth(PIN[1] - 0.3, PIN[1] + 0.3, t) * smooth(0.1, 0.3, lFacing);
-    lilleLabel.style.opacity = lo.toFixed(3);
-    lilleLabel.style.transform = `translate(${lille.left.toFixed(1)}px, ${lille.top.toFixed(1)}px)`;
-
-    // Les cinq étiquettes : chacune part vers l'extérieur du globe depuis son point d'ancrage.
-    const boxes = spots.map((s, i) => {
-      const p = ll(s.lat, s.lon);
-      const q = toStage(p);
-      let dx = q.x - cs.x, dy = q.y - cs.y; const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
-      const shown = reduce ? 1 : smooth(SPOTS + i * 0.18, SPOTS + i * 0.18 + 0.6, t);
-      const o = smooth(0.02, 0.3, p.dot(camDir)) * shown;
-      const L = 26 + 14 * (1 - shown), w = s.card.offsetWidth, h = s.card.offsetHeight;
-      const left = q.x + dx * L - (dx < -0.2 ? w : dx > 0.2 ? 0 : w / 2);
-      const top = q.y + dy * L - (dy < -0.6 ? h : dy > 0.6 ? 0 : h / 2);
-      return { s, q, o, left, top, w, h };
-    });
-    // Pas de chevauchement : on écarte verticalement les étiquettes qui se touchent
-    // (celle de Lille ne bouge pas), puis on les garde dans le cadre.
-    const live = boxes.filter((b) => b.o > 0.05);
-    const fixed = lo > 0.05 ? [lille] : [];
-    const hit = (a, b) => a.left < b.left + b.w + 8 && b.left < a.left + a.w + 8 && a.top < b.top + b.h + 8 && b.top < a.top + a.h + 8;
-    const clamp = (b) => { b.left = Math.min(Math.max(6, b.left), sw - b.w - 6); b.top = Math.min(Math.max(6, b.top), sh - b.h - 6); };
-    for (let it = 0; it < 8; it++) {
-      live.forEach(clamp);
-      let moved = false;
-      for (let i = 0; i < live.length; i++) {
-        const a = live[i];
-        for (const f of fixed) if (hit(a, f)) { a.top += a.top + a.h / 2 < f.top + f.h / 2 ? f.top - 8 - a.h - a.top : f.top + f.h + 8 - a.top; moved = true; }
-        for (let j = i + 1; j < live.length; j++) {
-          const b = live[j];
-          if (!hit(a, b)) continue;
-          const [up, down] = a.top + a.h / 2 <= b.top + b.h / 2 ? [a, b] : [b, a];
-          const over = up.top + up.h + 8 - down.top;
-          up.top -= over / 2; down.top += over / 2; moved = true;
-        }
-      }
-      if (!moved) break;
-    }
-    live.forEach(clamp);
-    boxes.forEach(({ s, q, o, left, top, w, h }) => {
-      s.el.style.opacity = o.toFixed(3);
-      s.el.style.pointerEvents = o > 0.4 ? '' : 'none';
-      s.el.style.transform = `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px)`;
-      s.card.style.transform = `translate(${(left - q.x).toFixed(1)}px, ${(top - q.y).toFixed(1)}px)`;
-      // Le trait relie le point au bord le plus proche de l'étiquette.
-      const ex = Math.min(Math.max(q.x, left), left + w) - q.x, ey = Math.min(Math.max(q.y, top), top + h) - q.y;
-      s.line.style.transform = `rotate(${Math.atan2(ey, ex)}rad) scaleX(${(Math.hypot(ex, ey) / 30).toFixed(3)})`;
-    });
-  }
-
-  /* ---------- Faire tourner à la main ---------- */
+  /* ---------- Survol et clic ---------- */
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  const overRocket = (e) => {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hits = ray.intersectObjects([hit, ground]);
+    return hits[0]?.object === hit;
+  };
   let drag = null, lastInteract = -Infinity;
-  stage.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('a, button')) return;
+  canvas.addEventListener('pointerdown', (e) => {
     if (t0 !== null && !reduce && (performance.now() - t0) / 1000 < END && !skipped) {
-      // Un clic pendant le voyage : on le termine plus vite.
-      skipped = true; t0 = performance.now() - 7.3 * 1000; seg = -1;
+      // Un clic pendant l'arrivée : on la termine tout de suite.
+      skipped = true; t0 = performance.now() - steps[2][0] * 1000; seg = -1;
+      return;
     }
+    if (overRocket(e)) { launch(); return; }
     drag = { x: e.clientX, y: e.clientY, lon: user.lon, lat: user.lat, t: performance.now(), px: e.clientX };
-    stage.setPointerCapture(e.pointerId);
-    stage.classList.add('grab');
+    canvas.setPointerCapture(e.pointerId);
+    globe.classList.add('grab');
   });
-  stage.addEventListener('pointermove', (e) => {
-    if (!drag) return;
-    const k = 0.22 * (view.d - 1) / (dRest - 1 || 1);
+  canvas.addEventListener('pointermove', (e) => {
+    if (!drag) {
+      if (e.pointerType === 'mouse') { hover = overRocket(e); globe.classList.toggle('over', hover); }
+      return;
+    }
+    const k = 0.25;
     user.lon = drag.lon - (e.clientX - drag.x) * k;
-    user.lat = Math.max(-45, Math.min(35, drag.lat + (e.clientY - drag.y) * k));
+    user.lat = Math.max(-40, Math.min(40, drag.lat + (e.clientY - drag.y) * k));
     const now = performance.now();
     user.vlon = -(e.clientX - drag.px) * k / Math.max(1, now - drag.t) * 16;
     drag.px = e.clientX; drag.t = now;
     lastInteract = now;
   });
-  const release = () => { if (drag) { drag = null; stage.classList.remove('grab'); lastInteract = performance.now(); } };
-  stage.addEventListener('pointerup', release);
-  stage.addEventListener('pointercancel', release);
+  canvas.addEventListener('pointerleave', () => { hover = false; globe.classList.remove('over'); });
+  const release = () => { if (drag) { drag = null; globe.classList.remove('grab'); lastInteract = performance.now(); } };
+  canvas.addEventListener('pointerup', release);
+  canvas.addEventListener('pointercancel', release);
+
+  /* ---------- Placement de l'étiquette de Lille ---------- */
+  const v = new THREE.Vector3(), camDir = new THREE.Vector3();
+  const toPx = (p) => { v.copy(p).project(camera); return { x: (v.x + 1) / 2 * S, y: (1 - v.y) / 2 * S }; };
 
   /* ---------- Boucle ---------- */
   let visible = true;
-  new IntersectionObserver(([e]) => {
-    visible = e.isIntersecting;
-    canvas.style.visibility = inkCv.style.visibility = visible ? '' : 'hidden';
-  }, { rootMargin: '25% 0px' }).observe(stage);
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(globe);
+  let prev = performance.now();
   function frame(now) {
     requestAnimationFrame(frame);
-    if (!visible) return; // hors de l'écran : rien à dessiner
+    if (!visible) { prev = now; return; }
+    const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
     if (t0 === null) t0 = now;
-    const t = reduce ? END + 1 : (now - t0) / 1000;
+    const t = reduce ? END + 9 : (now - t0) / 1000;
+    if (!reduce) clock += dt;
     intro(t);
-    // Après le voyage : un léger balancement, l'élan de la main, puis un retour doux en place.
+    if (!written && t >= TEXT) writeLead();
+
+    // Une fois posée : un léger balancement, l'élan de la main, puis un retour doux en place.
     let lat = view.lat, lon = view.lon;
     if (t >= END) {
       if (!drag) {
         user.lon += user.vlon; user.vlon *= 0.92;
-        if (now - lastInteract > 2500) { user.lon *= 0.985; user.lat *= 0.985; }
+        if (now - lastInteract > 3000) { user.lon *= 0.985; user.lat *= 0.985; }
       }
       const sway = reduce ? 0 : smooth(END, END + 2, t);
-      lon += user.lon + Math.sin((t - END) * 0.35) * 7 * sway;
-      lat += user.lat + Math.sin((t - END) * 0.23) * 2.5 * sway;
+      lon += user.lon + Math.sin((t - END) * 0.3) * 6 * sway;
+      lat += user.lat + Math.sin((t - END) * 0.21) * 2 * sway;
     }
-    // Pendant le voyage, la Terre vient au centre de l'écran ; au repos, au centre de son cadre.
-    const sr = stage.getBoundingClientRect();
-    const k = reduce ? 0 : smooth(0.6, 2.8, t) * (1 - smooth(7.3, 9.3, t));
-    const cx = sr.left + sr.width / 2 + (W / 2 - sr.left - sr.width / 2) * k;
-    const cy = sr.top + sr.height / 2 + (H / 2 - sr.top - sr.height / 2) * k;
-    camera.setViewOffset(W, H, W / 2 - cx, H / 2 - cy, W, H);
     camera.position.copy(ll(lat, lon, view.d));
     camera.up.set(0, 1, 0);
     camera.lookAt(0, 0, 0);
-    // Le soleil éclaire toujours la face visible, un peu par le haut à gauche.
-    sun.position.copy(ll(lat + 25, lon - 35, 10));
+    sun.position.copy(ll(lat + 25, lon - 35, 10)); // la face visible reste éclairée
+
+    // Les démonstrations apparaissent une fois la Terre posée.
+    const fx = reduce ? 1 : smooth(FX, FX + 1, t);
+    labels.forEach((l) => { l.mat.opacity = fx; });
+    waves.material.uniforms.uShow.value = fx;
+    aurora.material.uniforms.uShow.value = fx;
+    rocket.visible = whale.visible = orbit.visible = fx > 0.01;
+    rocket.scale.setScalar(1.5 * Math.max(0.001, fx));
+    orbit.scale.setScalar(Math.max(0.001, fx));
+    waves.material.uniforms.uTime.value = clock;
+    aurora.material.uniforms.uTime.value = clock;
+
+    // Bouger, surprendre, convaincre : le mot change toutes les 2,6 s, et l'océan avec lui.
+    if (!reduce && fx > 0.5) {
+      const w = Math.floor(clock / 2.6) % 3;
+      if (w !== word) {
+        word = w; anim.redraw();
+        if (w === 1) for (let k = 0; k < 4; k++) splash(30 + Math.random() * 15, -60 + Math.random() * 25, k * 0.25);
+        if (w === 2) { whaleAt = clock; splash(WHALE.lat, WHALE.lon, 0.2); splash(WHALE.lat, WHALE.lon, 1.6); }
+      }
+      const target = w === 0 ? 1 : 0.25;
+      waves.material.uniforms.uBoost.value += (target - waves.material.uniforms.uBoost.value) * 0.05;
+    }
+    // La baleine sort de l'eau, montre sa queue, puis replonge.
+    const wa = clock - whaleAt;
+    tail.visible = wa > 0 && wa < 2.4;
+    if (tail.visible) {
+      const up = Math.sin(Math.min(1, wa / 2.4) * Math.PI);
+      tail.position.y = -0.06 + up * 0.065;
+      tail.rotation.x = (1 - up) * 0.6;
+    }
+    // La fusée : elle frémit au survol, décolle au clic, puis revient se poser.
+    const la = clock - launchAt;
+    body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); body.visible = true; flame.visible = false;
+    if (la >= 0 && la < 1.6) {
+      body.position.y = 0.9 * (la / 1.6) ** 2.2;
+      flame.visible = true; flame.scale.set(1, 0.8 + Math.random() * 0.6, 1);
+      if (Math.random() < 0.5) smoke();
+    } else if (la >= 1.6 && la < 2.4) {
+      body.visible = false;
+    } else if (la >= 2.4 && la < 3.6) {
+      const p = 1 - (la - 2.4) / 1.2;
+      body.position.y = 0.22 * p * p;
+      flame.visible = true; flame.scale.set(1, 0.5 + Math.random() * 0.4, 1);
+      if (Math.random() < 0.25) smoke();
+    } else if (hover) {
+      body.rotation.z = Math.sin(clock * 30) * 0.06;
+      body.position.y = 0.004 + Math.abs(Math.sin(clock * 12)) * 0.004;
+    }
+    const pulse = (clock * 0.8) % 1;
+    pad.scale.setScalar(1 + pulse * (hover ? 1.6 : 1.1));
+    pad.material.opacity = (1 - pulse) * (hover ? 1 : 0.7);
+    puffs.forEach((p) => {
+      const age = clock - p.born;
+      p.m.visible = age < 1.4;
+      if (!p.m.visible) return;
+      p.m.position.addScaledVector(p.dir, dt * 2);
+      p.m.scale.setScalar(1 + age * 2.5);
+      p.m.material.opacity = 0.7 * (1 - age / 1.4);
+    });
+    // Le satellite fait le tour en 7 s.
+    spin.rotation.y = -clock * (2 * Math.PI / 7);
+
     renderer.render(scene, camera);
-    place(t, sr);
+
+    // Lille : le coup de pinceau et son étiquette
+    camDir.copy(camera.position).normalize();
+    const lp = ll(LILLE.lat, LILLE.lon), lq = toPx(lp), facing = lp.dot(camDir);
+    const pin = reduce ? 1 : smooth(PIN[0], PIN[1], t);
+    const R = Math.max(12, Math.min(44, 26 / (view.d - 1)));
+    drawPin(lq.x, lq.y, facing > 0.1 ? pin : 0, R);
+    lilleLabel.style.opacity = (smooth(PIN[1] - 0.3, PIN[1] + 0.2, t) * smooth(0.1, 0.3, facing)).toFixed(3);
+    const gr = globe.getBoundingClientRect(), lw = lilleLabel.offsetWidth;
+    const lh = lilleLabel.offsetHeight;
+    // À droite du point s'il y a la place, sinon au-dessus (pour ne pas cacher les textes de l'océan)
+    const right = gr.left + lq.x + R + 8 + lw <= document.documentElement.clientWidth - 8;
+    const lx = right ? lq.x + R + 8 : Math.min(lq.x - lw / 2, document.documentElement.clientWidth - 8 - gr.left - lw);
+    const ly = right ? lq.y - lh / 2 : lq.y - R - 6 - lh;
+    lilleLabel.style.transform = `translate(${lx.toFixed(1)}px, ${ly.toFixed(1)}px)`;
   }
   requestAnimationFrame(frame);
+  return true;
 }

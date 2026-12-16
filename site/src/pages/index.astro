@@ -4,7 +4,6 @@ import { t } from '../i18n/dict.js';
 import { categories, projects } from '../data/projects.js';
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
-const dots = ['var(--orange)', 'var(--green)', 'var(--fg)', 'var(--orange)', 'var(--green)', 'var(--fg)'];
 const stats = [
   { n: 60, key: 'home.s1' },
   { n: 2, key: 'home.s2' },
@@ -30,8 +29,13 @@ const padNotes = [57, 60, 62, 64, 67, 69, 72, 74].map((midi) => ({ midi, name: [
 const count = (id) => projects.filter((p) => p.cat === id).length;
 ---
 <Base>
-  <!-- 1 · Hero : titre animé + boutons magnétiques -->
-  <section class="wrap hero">
+  <!-- 1 · Accueil : la Terre en 3D (arrivée, plongée sur Lille), le texte épouse sa courbe -->
+  <section class="wrap hero" data-earth={base + 'earth/earth.json'}>
+    <script is:inline>
+      // L'arrivée de la Terre se joue avant que le texte d'accueil s'écrive à côté.
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('earth-intro');
+    </script>
+    <div class="globe-shape" aria-hidden="true"></div>
     <h1 class="g">
       <span data-i18n="home.h1">{t('home.h1')}</span><br />
       <span class="rotator"><span class="rotator-track">
@@ -41,62 +45,25 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
         <span style="color: var(--orange)" data-i18n="home.w1" aria-hidden="true">{t('home.w1')}</span>
       </span></span>
     </h1>
-    <div class="hero-row">
-      <p class="lead" data-i18n="home.lead">{t('home.lead')}</p>
-      <div class="hero-ctas">
-        <a class="btn btn-orange" data-magnetic href={base + 'projets/'} data-i18n="home.cta">{t('home.cta')}</a>
-        <a class="btn btn-outline" data-magnetic href={base + 'contact/'} data-i18n="nav.contact">{t('nav.contact')}</a>
-      </div>
-    </div>
-  </section>
-
-  <!-- 2 · La Terre en 3D : arrivée depuis l'espace, zoom sur Lille, puis les démonstrations accrochées au globe -->
-  <section class="wrap earth-wrap" data-earth={base + 'earth/earth.json'}>
-    <div class="earth-stage">
+    <div class="globe">
       <canvas class="earth-canvas" aria-hidden="true"></canvas>
       <canvas class="earth-ink" aria-hidden="true"></canvas>
-      <ul class="spots">
-        <li class="spot s-orange" data-lat="63" data-lon="-38">
-          <span class="spot-line" aria-hidden="true"></span><span class="spot-dot" aria-hidden="true"></span>
-          <div class="spot-card">
-            <p class="g spot-k"><span data-i18n="home.k1">{t('home.k1')}</span> · <span class="spot-words" aria-hidden="true"><span class="spot-track">
-              {['home.m1', 'home.m2', 'home.m3', 'home.m1'].map((k) => <span data-i18n={k}>{t(k)}</span>)}
-            </span></span></p>
-            <p class="spot-t" data-i18n="home.t1">{t('home.t1')}</p>
-          </div>
-        </li>
-        <li class="spot s-green" data-lat="63" data-lon="42">
-          <span class="spot-line" aria-hidden="true"></span><span class="spot-dot" aria-hidden="true"></span>
-          <div class="spot-card">
-            <p class="g spot-score">100<span>/100</span></p>
-            <p class="spot-t" data-i18n="home.t2">{t('home.t2')}</p>
-          </div>
-        </li>
-        <li class="spot s-ink" data-lat="22" data-lon="-46">
-          <span class="spot-line" aria-hidden="true"></span><span class="spot-dot pulse" aria-hidden="true"></span>
-          <div class="spot-card">
-            <p class="spot-t" data-i18n="home.t3">{t('home.t3')}</p>
-          </div>
-        </li>
-        <li class="spot s-soft" data-lat="26" data-lon="50">
-          <span class="spot-line" aria-hidden="true"></span><span class="spot-dot" aria-hidden="true"></span>
-          <div class="spot-card">
-            <span class="spot-dots" aria-hidden="true">{dots.slice(0, 4).map((c, i) => <span style={`background:${c};animation-delay:${i * 0.12}s`}></span>)}</span>
-            <p class="spot-t" data-i18n="home.t4">{t('home.t4')}</p>
-          </div>
-        </li>
-        <li class="spot s-soft" data-lat="12" data-lon="8">
-          <span class="spot-line" aria-hidden="true"></span><span class="spot-dot" aria-hidden="true"></span>
-          <div class="spot-card">
-            <span class="spot-chips" aria-hidden="true"><span class="chip solid">FR</span><span class="chip">EN</span></span>
-            <p class="spot-t" data-i18n="home.t5">{t('home.t5')}</p>
-          </div>
-        </li>
-      </ul>
-      <p class="spot-lille" aria-hidden="true"><strong class="g">Lille</strong> <span data-i18n="home.earth.home">{t('home.earth.home')}</span></p>
-      <p class="earth-hint" data-i18n="home.earth.hint">{t('home.earth.hint')}</p>
+      <p class="globe-lille" aria-hidden="true"><strong class="g">Lille</strong> <span data-i18n="home.earth.home">{t('home.earth.home')}</span></p>
+      <button type="button" class="sr-only globe-launch" data-i18n="home.earth.launch">{t('home.earth.launch')}</button>
+      <p class="globe-hint" data-i18n="home.earth.hint">{t('home.earth.hint')}</p>
     </div>
-    <p class="tech-row"><span class="tech">Three.js · WebGL</span><span class="tech">Natural Earth</span><span class="tech">Canvas 2D</span></p>
+    <p class="lead" data-i18n="home.lead">{t('home.lead')}</p>
+    <div class="hero-ctas">
+      <a class="btn btn-orange" data-magnetic href={base + 'projets/'} data-i18n="home.cta">{t('home.cta')}</a>
+      <a class="btn btn-outline" data-magnetic href={base + 'contact/'} data-i18n="nav.contact">{t('nav.contact')}</a>
+    </div>
+    <!-- Ce que montre la Terre, pour les lecteurs d'écran -->
+    <ul class="sr-only">
+      <li><span data-i18n="home.k1">{t('home.k1')}</span> : <span data-i18n="home.t1">{t('home.t1')}</span></li>
+      <li>100/100 : <span data-i18n="home.t2">{t('home.t2')}</span></li>
+      <li><span data-i18n="home.t3">{t('home.t3')}</span></li>
+      <li><span data-i18n="home.t4">{t('home.t4')}</span></li>
+    </ul>
   </section>
 
   <!-- 3 · Phrase qui s'allume mot à mot au scroll -->
@@ -289,65 +256,42 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
 
 <style>
   section { scroll-margin-top: 24px; }
-  .hero { padding-block: 72px 56px; }
-  h1 { margin: 0; font-size: clamp(52px, 9vw, 112px); line-height: 1.05; letter-spacing: -0.05em; font-weight: 700; }
+  .hero { padding-block: 64px 56px; position: relative; display: flow-root; }
+  h1 { margin: 0; font-size: clamp(52px, 8vw, 104px); line-height: 1.05; letter-spacing: -0.05em; font-weight: 700; }
   .rotator { display: inline-block; height: 1.05em; overflow: hidden; vertical-align: bottom; }
   .rotator-track { display: flex; flex-direction: column; animation: words 7s cubic-bezier(.7,0,.2,1) infinite; }
   .rotator-track > span { height: 1.05em; }
-  .hero-row { margin-top: 36px; display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-end; justify-content: space-between; }
-  .hero-ctas { display: flex; gap: 12px; flex-wrap: wrap; }
-  .tech-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 20px 0 0; }
+  .hero .lead { margin: 36px 0 0; }
+  .hero-ctas { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 32px; }
 
-  /* La Terre */
-  .earth-wrap { padding-block: 8px 40px; }
-  .earth-stage { position: relative; }
-  .earth-canvas, .earth-ink { display: none; }
-  .spots { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
-  .spot-line, .spot-dot, .spot-lille, .earth-hint { display: none; }
-  .spot-card { border-radius: 18px; padding: 14px 16px; background: var(--card); }
-  .s-orange .spot-card { background: var(--orange); color: #111; }
-  .s-green .spot-card { background: var(--green); color: #04200f; }
-  .s-ink .spot-card { background: var(--ink); color: var(--ink-fg); }
-  .spot-k { margin: 0 0 4px; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; display: flex; gap: 6px; align-items: baseline; }
-  .spot-words { display: inline-block; height: 1.05em; overflow: hidden; vertical-align: bottom; }
-  .spot-track { display: flex; flex-direction: column; animation: words 7s cubic-bezier(.7,0,.2,1) infinite; }
-  .spot-track > span { height: 1.05em; line-height: 1.05em; }
-  .spot-t { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.3; }
-  .spot-score { margin: 0 0 2px; font-size: 30px; font-weight: 700; letter-spacing: -0.04em; line-height: 1; }
-  .spot-score span { font-size: 15px; }
-  .spot-dots { display: flex; gap: 5px; align-items: flex-end; height: 30px; margin-bottom: 4px; }
-  .spot-dots span { width: 10px; height: 10px; border-radius: 50%; animation: wave 1.4s ease-in-out infinite; }
-  .spot-chips { display: flex; gap: 6px; margin-bottom: 8px; }
-  .chip { padding: 4px 8px; border-radius: 8px; border: 2px solid var(--fg); font-weight: 700; font-size: 12px; }
-  .chip.solid { background: var(--fg); color: var(--bg); }
-
-  /* Version 3D : le globe déborde du cadre pendant son arrivée */
-  .earth-stage.live { height: clamp(520px, 76vh, 800px); touch-action: pan-y; cursor: grab; user-select: none; }
-  .earth-stage.live.grab { cursor: grabbing; }
-  .live .earth-canvas, .live .earth-ink { display: block; position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
-  .live .earth-ink { z-index: 2; }
-  .live .spots { display: block; position: absolute; inset: 0; z-index: 3; pointer-events: none; }
-  .live .spot { position: absolute; left: 0; top: 0; opacity: 0; will-change: transform, opacity; }
-  .live .spot-dot { display: block; position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: var(--fg); box-shadow: 0 0 0 3px var(--bg); }
-  .live .s-orange .spot-dot { background: var(--orange); }
-  .live .s-green .spot-dot { background: var(--green); }
-  .live .spot-dot.pulse::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid var(--orange); animation: ripple 1.8s ease-out infinite; }
-  .live .spot-line { display: block; position: absolute; left: 0; top: -1px; width: 30px; height: 2px; background: var(--fg); opacity: .5; transform-origin: 0 50%; }
-  .live .spot-card { position: absolute; left: 0; top: 0; width: max-content; max-width: 230px; box-shadow: 0 10px 30px -12px rgba(0,0,0,.35); pointer-events: auto; transition: scale .25s; }
-  .live .spot-card:hover { scale: 1.05; }
-  .live .spot-lille { display: block; position: absolute; left: 0; top: 0; z-index: 3; margin: 0; opacity: 0; padding: 6px 12px; border-radius: 999px; background: var(--bg); box-shadow: 0 8px 24px -10px rgba(0,0,0,.4); font-size: 14px; white-space: nowrap; pointer-events: none; }
-  .live .spot-lille strong { color: var(--orange); font-size: 18px; margin-right: 4px; }
-  .live .spot-lille span { color: var(--muted); }
-  .live .earth-hint { display: block; position: absolute; left: 0; right: 0; bottom: 8px; margin: 0; text-align: center; font-size: 13px; color: var(--muted); z-index: 3; pointer-events: none; }
-  @media (max-width: 700px) {
-    .live .spot-card { max-width: 136px; padding: 8px 10px; border-radius: 14px; }
-    .live .spot-t { font-size: 12px; }
-    .live .spot-k { font-size: 11px; }
-    .live .spot-score { font-size: 20px; }
-    .live .spot-chips .chip { padding: 2px 6px; font-size: 11px; }
-    .live .spot-lille { font-size: 12px; padding: 4px 10px; }
-    .live .spot-lille strong { font-size: 15px; }
+  /* La Terre (affichée seulement quand la 3D est disponible) */
+  .globe-shape, .globe { display: none; }
+  .hero.live .globe { display: block; position: relative; width: 100%; aspect-ratio: 1; margin: 12px 0 0 14%; }
+  .globe canvas { position: absolute; inset: 0; width: 100%; height: 100%; clip-path: circle(50%); touch-action: pan-y; }
+  .globe .earth-canvas { cursor: grab; }
+  .globe.grab .earth-canvas { cursor: grabbing; }
+  .globe.over .earth-canvas { cursor: pointer; }
+  .globe .earth-ink { pointer-events: none; }
+  .globe-lille { position: absolute; left: 0; top: 0; margin: 0; opacity: 0; padding: 6px 12px; border-radius: 999px; background: var(--bg); box-shadow: 0 8px 24px -10px rgba(0,0,0,.4); font-size: 14px; white-space: nowrap; pointer-events: none; }
+  .globe-lille strong { color: var(--orange); font-size: 18px; margin-right: 4px; }
+  .globe-lille span { color: var(--muted); }
+  .globe-hint { position: absolute; left: 0; right: 0; bottom: 2%; margin: 0; text-align: center; font-size: 13px; color: var(--muted); pointer-events: none; opacity: 0; transition: opacity .6s; }
+  .hero.ready .globe-hint { opacity: 1; }
+  @media (min-width: 860px) {
+    /* La Terre se pose à droite et déborde de l'écran ; le texte suit sa courbe. */
+    .hero.live { min-height: clamp(620px, calc(100svh - 110px), 920px); }
+    .hero.live h1 { font-size: clamp(48px, 6.6vw, 96px); }
+    .hero.live .globe-shape { display: block; float: right; }
+    .hero.live .globe { position: absolute; margin: 0; width: auto; aspect-ratio: auto; }
+    .hero.live .lead { font-size: 22px; line-height: 1.6; max-width: none; text-align: justify; hyphens: auto; }
   }
+  /* Le texte d'accueil s'écrit une fois la Terre posée */
+  :global(.earth-intro) .hero .lead, :global(.earth-intro) .hero-ctas { opacity: 0; }
+  .hero-ctas { transition: opacity .8s .2s; }
+  .lead :global(.w) { display: inline-block; opacity: 0; transform: translateY(6px); animation: write .55s ease forwards; }
+  @keyframes write { to { opacity: 1; transform: none; } }
+
+  .tech-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 20px 0 0; }
 
   /* Phrase */
   .statement-wrap { padding-block: 120px; }
