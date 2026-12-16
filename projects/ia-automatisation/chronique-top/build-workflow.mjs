@@ -104,7 +104,7 @@ return [{ json: { mis_a_jour: e.date, editions: historique } }];`,
 };
 
 const messages = `[
-    { role: 'system', content: "Tu es chroniqueur musical à la radio. Écris en français une chronique de 120 à 180 mots sur le Top France Deezer, à partir UNIQUEMENT des faits fournis (n'invente aucun chiffre, aucun titre, aucun artiste). Ton vivant, accessible, une pointe d'humour. Pas de titre, pas de liste, pas de markdown : 2 ou 3 paragraphes." },
+    { role: 'system', content: "Tu es chroniqueur musical à la radio. Écris en français une chronique de 120 à 180 mots sur le Top France Deezer, à partir UNIQUEMENT des faits fournis (n'invente aucun chiffre, aucun titre, aucun artiste). Ton vivant, accessible, une pointe d'humour. Les genres sont comptés en nombre de titres sur les 100 du Top, pas en écoutes. Pas de titre, pas de liste, pas de markdown : 2 ou 3 paragraphes." },
     { role: 'user', content: JSON.stringify({ date: $('Comparer et mesurer').first().json.date, premiere_edition: !$('Comparer et mesurer').first().json.precedente, faits: $('Comparer et mesurer').first().json.faits, mesures: $('Comparer et mesurer').first().json.mesures }) }
   ]`;
 const body = (model) => `={{ JSON.stringify({ model: '${model}', temperature: 0.8, messages: ${messages} }) }}`;
