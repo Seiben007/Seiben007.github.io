@@ -277,20 +277,19 @@ function setup(root, THREE, data) {
   const waves = new THREE.Mesh(
     new THREE.SphereGeometry(1.001, 96, 64, (SEA[2] + 180) * D, (SEA[3] - SEA[2]) * D, (90 - SEA[1]) * D, (SEA[1] - SEA[0]) * D),
     new THREE.ShaderMaterial({
-      uniforms: { uTime: { value: 0 }, uBoost: { value: 0 }, uMask: { value: seaMask }, uAspect: { value: new THREE.Vector2(seaAspect, 1) }, uRings: { value: Array.from({ length: 6 }, () => new THREE.Vector3(0, 0, -99)) }, uShow: { value: 0 } },
+      uniforms: { uTime: { value: 0 }, uPhase: { value: 0 }, uBoost: { value: 0 }, uMask: { value: seaMask }, uAspect: { value: new THREE.Vector2(seaAspect, 1) }, uRings: { value: Array.from({ length: 6 }, () => new THREE.Vector3(0, 0, -99)) }, uShow: { value: 0 } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: `
-        uniform float uTime, uBoost, uShow; uniform sampler2D uMask; uniform vec2 uAspect; uniform vec3 uRings[6];
+        uniform float uTime, uPhase, uBoost, uShow; uniform sampler2D uMask; uniform vec2 uAspect; uniform vec3 uRings[6];
         varying vec2 vUv;
         void main(){
           float m = texture2D(uMask, vUv).r;
           vec2 p = vUv * uAspect * 6.0;
-          float s = 1.0 + uBoost * 1.6;
           // Des crêtes de vagues courtes et irrégulières qui avancent (plus vives quand « ça bouge »)
           float n = sin(p.x * 2.1 + p.y * 1.3) * sin(p.y * 2.9 - p.x * 0.7 + uTime * 0.3);
-          float w1 = sin(p.x * 7.0 + p.y * 2.0 + n * 2.5 - uTime * 2.0 * s);
+          float w1 = sin(p.x * 7.0 + p.y * 2.0 + n * 2.5 - uPhase * 2.0);
           float crest = smoothstep(0.965 - uBoost * 0.05, 1.0, w1) * smoothstep(-0.2, 0.6, n);
-          float sparkle = smoothstep(0.985, 1.0, sin(p.x * 23.0 + uTime * 1.3 * s) * sin(p.y * 19.0 - uTime * 1.1 * s));
+          float sparkle = smoothstep(0.985, 1.0, sin(p.x * 23.0 + uPhase * 1.3) * sin(p.y * 19.0 - uPhase * 1.1));
           float a = crest * (0.45 + uBoost * 0.35) + sparkle * 0.5;
           for (int i = 0; i < 6; i++) {
             vec3 r = uRings[i]; float age = uTime - r.z;
@@ -447,7 +446,7 @@ function setup(root, THREE, data) {
       const R = Math.min(hr.height * 0.47, vw * 0.34, 560);
       // Centre, dans le repère de l'accueil : la Terre déborde du bord droit de l'écran sur les écrans moyens,
       // mais sur un grand écran elle reste près du contenu au lieu de partir tout à droite.
-      const cx = Math.min(vw - 0.55 * R - hr.left, hr.width - padR - 0.1 * R), cy = hr.height / 2 + 6;
+      const cx = Math.min(vw - 0.62 * R - hr.left, hr.width - padR - 0.45 * R), cy = hr.height / 2 + 6;
       const Rc = R * GLOW;
       Object.assign(globe.style, { left: `${cx - Rc}px`, top: `${cy - Rc}px`, width: `${2 * Rc}px`, height: `${2 * Rc}px` });
       // Zone que le texte contourne : un cercle un peu plus grand que la Terre
@@ -632,6 +631,7 @@ function setup(root, THREE, data) {
     rocket.scale.setScalar(1.5 * Math.max(0.001, fx));
     orbit.scale.setScalar(Math.max(0.001, fx));
     waves.material.uniforms.uTime.value = clock;
+    if (!reduce) waves.material.uniforms.uPhase.value += dt * (1 + waves.material.uniforms.uBoost.value * 1.6); // phase accumulée : changer de vitesse ne fait pas sauter les vagues
     aurora.material.uniforms.uTime.value = clock;
 
     // Bouger, surprendre, convaincre : le mot change toutes les 2,6 s, et l'océan avec lui.
