@@ -445,7 +445,9 @@ function setup(root, THREE, data) {
       const vw = document.documentElement.clientWidth;
       const padL = parseFloat(cs.paddingLeft), padR = parseFloat(cs.paddingRight), padT = parseFloat(cs.paddingTop), padB = parseFloat(cs.paddingBottom);
       const R = Math.min(hr.height * 0.47, vw * 0.34, 560);
-      const cx = vw - 0.55 * R - hr.left, cy = hr.height / 2 + 6; // centre, dans le repère de l'accueil
+      // Centre, dans le repère de l'accueil : la Terre déborde du bord droit de l'écran sur les écrans moyens,
+      // mais sur un grand écran elle reste près du contenu au lieu de partir tout à droite.
+      const cx = Math.min(vw - 0.55 * R - hr.left, hr.width - padR - 0.1 * R), cy = hr.height / 2 + 6;
       const Rc = R * GLOW;
       Object.assign(globe.style, { left: `${cx - Rc}px`, top: `${cy - Rc}px`, width: `${2 * Rc}px`, height: `${2 * Rc}px` });
       // Zone que le texte contourne : un cercle un peu plus grand que la Terre
@@ -634,7 +636,7 @@ function setup(root, THREE, data) {
 
     // Bouger, surprendre, convaincre : le mot change toutes les 2,6 s, et l'océan avec lui.
     if (!reduce && fx > 0.5) {
-      const w = Math.floor(clock / 2.6) % 3;
+      const w = ((Math.floor(clock / 2.6) % 3) + 3) % 3;
       if (w !== word) {
         word = w; anim.redraw();
         if (w === 1) for (let k = 0; k < 4; k++) splash(30 + Math.random() * 15, -60 + Math.random() * 25, k * 0.25);

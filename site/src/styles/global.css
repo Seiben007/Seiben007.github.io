@@ -21,7 +21,7 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; scroll-padding-top: 96px; }
 body {
   margin: 0; overflow-x: clip; /* la Terre déborde du cadre sans créer de défilement horizontal */ background: var(--bg); color: var(--fg);
   font-family: var(--font-body); -webkit-font-smoothing: antialiased;
@@ -34,6 +34,10 @@ a { color: inherit; text-decoration: none; }
 :focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; border-radius: 6px; }
 
 /* Header */
+.topbar { position: sticky; top: 0; z-index: 40; background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); transition: transform .35s ease; }
+.topbar.scrolled { box-shadow: 0 1px 0 color-mix(in srgb, var(--fg) 10%, transparent); }
+.topbar.hide { transform: translateY(-100%); }
+@media (prefers-reduced-motion: reduce) { .topbar { transition: none; } }
 .site-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-block: 22px; }
 .logo { font-size: 22px; font-weight: 700; display: flex; gap: 10px; align-items: center; }
 .logo-mark { width: 34px; height: 34px; border-radius: 10px; background: var(--orange); color: #111; display: grid; place-items: center; font-size: 16px; }

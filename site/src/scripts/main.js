@@ -498,5 +498,24 @@ export function initCopyButtons() {
 
 export function initAll() {
   initTheme(); initLang(); initReveal(); initInkTrail(); initMagnetic();
-  initTilt(); initCounters(); initScrollWords(); initSteps(); initPlayground3D(); initEarth(); initMusicSection(); initProgress(); initVeilleToc(); initContactForm(); initCopyButtons();
+  initTilt(); initCounters(); initScrollWords(); initSteps(); initPlayground3D(); initEarth(); initMusicSection(); initProgress(); initVeilleToc(); initContactForm(); initCopyButtons(); initStickyHeader();
+}
+
+/* En-tête collé en haut : plus compact une fois qu'on a défilé.
+   Sur téléphone (en-tête sur plusieurs lignes), il se cache en descendant et revient en remontant. */
+function initStickyHeader() {
+  const bar = document.querySelector('.topbar');
+  if (!bar) return;
+  let last = scrollY, ticking = false;
+  const update = () => {
+    ticking = false;
+    const y = scrollY;
+    bar.classList.toggle('scrolled', y > 8);
+    if (Math.abs(y - last) < 8) return; // ignore les petits à-coups
+    const tall = bar.offsetHeight > 100;
+    bar.classList.toggle('hide', tall && y > last && y > bar.offsetHeight);
+    last = y;
+  };
+  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+  update();
 }
