@@ -78,9 +78,9 @@ return [{ json: {
   publier: `// Assemble l'édition : la chronique de l'IA si elle est exploitable, sinon une chronique écrite à partir des faits.
 const e = $('Comparer et mesurer').first().json;
 const ia = $input.first().json;
-// Groq et Workers AI répondent tous deux au format OpenAI (choices) ; le modèle dit lequel a écrit.
+// Les deux nœuds IA répondent au format OpenAI (choices) ; la taille du modèle dit lequel a écrit.
 let texte = ia?.choices?.[0]?.message?.content?.trim() || '';
-let auteur = String(ia?.model || '').startsWith('@cf/') ? 'workers-ai' : 'groq';
+let auteur = String(ia?.model || '').includes('20b') ? 'groq-secours' : 'groq';
 const plat = texte.replace(/[*#_>]/g, '').replace(/\\s+\\n/g, '\\n').trim();
 if (plat.length < 200 || plat.length > 2500 || !plat.includes(e.faits.numero_un.artiste.split(' ')[0])) {
   auteur = 'modele';
@@ -124,26 +124,26 @@ const nodes = [
   node('n7', 'Rédaction de la chronique (IA)', 'n8n-nodes-base.httpRequest', 4.2, [1320, 0], {
     method: 'POST', url: 'https://api.groq.com/openai/v1/chat/completions',
     sendHeaders: true, headerParameters: { parameters: [{ name: 'Authorization', value: '=Bearer {{ $env.GROQ_API_KEY }}' }] },
-    sendBody: true, specifyBody: 'json', jsonBody: body('llama-3.3-70b-versatile'), options: { timeout: 60000 },
+    sendBody: true, specifyBody: 'json', jsonBody: body('openai/gpt-oss-120b'), options: { timeout: 60000 },
   }, { onError: 'continueRegularOutput', retryOnFail: true, maxTries: 2, waitBetweenTries: 5000 }),
   node('n9', 'Chronique reçue ?', 'n8n-nodes-base.if', 2.2, [1540, 0], {
     conditions: { options: { caseSensitive: true, leftValue: '', typeValidation: 'loose', version: 2 }, combinator: 'and',
       conditions: [{ id: 'c1', leftValue: '={{ !!$json.choices?.[0]?.message?.content }}', rightValue: true, operator: { type: 'boolean', operation: 'true', singleValue: true } }] },
     looseTypeValidation: true, options: {},
   }),
-  // Cloudflare Workers AI : offre gratuite (10 000 « neurones » par jour), même compte que le relais du chatbot
-  node('n10', 'Plan B : Workers AI', 'n8n-nodes-base.httpRequest', 4.2, [1760, 160], {
-    method: 'POST', url: '=https://api.cloudflare.com/client/v4/accounts/{{ $env.CLOUDFLARE_ACCOUNT_ID }}/ai/v1/chat/completions',
-    sendHeaders: true, headerParameters: { parameters: [{ name: 'Authorization', value: '=Bearer {{ $env.CLOUDFLARE_API_TOKEN }}' }] },
-    sendBody: true, specifyBody: 'json', jsonBody: body('@cf/meta/llama-3.3-70b-instruct-fp8-fast'), options: { timeout: 90000 },
+  // Plan B : un modèle plus léger chez Groq, qui a son propre quota gratuit
+  node('n10', 'Plan B : modèle léger', 'n8n-nodes-base.httpRequest', 4.2, [1760, 160], {
+    method: 'POST', url: 'https://api.groq.com/openai/v1/chat/completions',
+    sendHeaders: true, headerParameters: { parameters: [{ name: 'Authorization', value: '=Bearer {{ $env.GROQ_API_KEY }}' }] },
+    sendBody: true, specifyBody: 'json', jsonBody: body('openai/gpt-oss-20b'), options: { timeout: 60000 },
   }, { onError: 'continueRegularOutput', retryOnFail: true, maxTries: 2, waitBetweenTries: 5000 }),
   node('n8', 'Mise en page de l’édition', 'n8n-nodes-base.code', 2, [1980, 0], { mode: 'runOnceForAllItems', jsCode: code.publier }),
 ];
 const link = (to, index = 0) => ({ node: to, type: 'main', index });
 const chain = ['Lundi et mercredi, 14 h', 'Top France Deezer', 'Une ligne par titre', 'Fiche de chaque album', 'Édition précédente', 'Comparer et mesurer', 'Rédaction de la chronique (IA)', 'Chronique reçue ?'];
 const connections = Object.fromEntries(chain.slice(0, -1).map((name, i) => [name, { main: [[link(chain[i + 1])]] }]));
-connections['Chronique reçue ?'] = { main: [[link('Mise en page de l’édition')], [link('Plan B : Workers AI')]] };
-connections['Plan B : Workers AI'] = { main: [[link('Mise en page de l’édition')]] };
+connections['Chronique reçue ?'] = { main: [[link('Mise en page de l’édition')], [link('Plan B : modèle léger')]] };
+connections['Plan B : modèle léger'] = { main: [[link('Mise en page de l’édition')]] };
 const wf = { id: 'chroniqueTop01', name: 'La chronique du Top', active: false, nodes, connections, settings: { executionOrder: 'v1' }, pinData: {} };
 writeFileSync(new URL('./workflow.json', import.meta.url), JSON.stringify(wf, null, 2) + '\n');
 // Copie servie avec la page « coulisses » (schéma et code de chaque nœud)

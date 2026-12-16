@@ -62,10 +62,8 @@ jobs:
           N8N_DIAGNOSTICS_ENABLED: 'false'
           N8N_VERSION_NOTIFICATIONS_ENABLED: 'false'
           N8N_BLOCK_ENV_ACCESS_IN_NODE: 'false'   # les nœuds IA lisent leurs clés dans l'environnement
-          # clés des offres gratuites, rangées dans les secrets du dépôt (déjà utilisées par le chatbot)
+          # clé de l'offre gratuite de Groq, rangée dans les secrets du dépôt (la même que pour le chatbot)
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           n8n import:workflow --input="$DOSSIER/workflow.json"
           # deux tentatives : une coupure réseau ponctuelle ne doit pas faire sauter l'édition
