@@ -83,6 +83,8 @@ jobs:
           # facultatif : application Spotify gratuite, pour relier le top 10 à Spotify (sans elle, la page propose une recherche)
           SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
           SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
+          # facultatif : clé gratuite YouTube Data API (Google Cloud), pour jouer les titres en entier via YouTube
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: |
           n8n import:workflow --input="$DOSSIER/workflow.json"
           # deux tentatives : une coupure réseau ponctuelle ne doit pas faire sauter l'édition

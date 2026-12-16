@@ -21,7 +21,7 @@ if (run.status !== 'success' || !final?.editions?.length) {
 
 // Échantillon lisible d'une sortie : chaînes coupées, tableaux réduits, pas de trace d'erreur ni de jeton
 const clean = (v, depth = 0) => {
-  if (typeof v === 'string') return v.replace(/(?:gh[sopu]_|gsk_)[A-Za-z0-9]{20,}/g, '***').replace(/accounts\/[0-9a-f]{32}/g, 'accounts/***').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').slice(0, 180);
+  if (typeof v === 'string') return v.replace(/(?:gh[sopu]_|gsk_)[A-Za-z0-9]{20,}/g, '***').replace(/accounts\/[0-9a-f]{32}/g, 'accounts/***').replace(/AIza[0-9A-Za-z_-]{20,}/g, '***').replace(/([?&]key=)[^&\s"]+/g, '$1***').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').slice(0, 180);
   if (Array.isArray(v)) return depth > 2 ? `[${v.length} éléments]` : v.slice(0, 3).map((x) => clean(x, depth + 1)).concat(v.length > 3 ? [`… ${v.length - 3} de plus`] : []);
   if (v && typeof v === 'object') {
     if (depth > 3) return '{…}';
@@ -38,9 +38,10 @@ const summary = {
   'Rédaction de la chronique (IA)': (items) => (items[0]?.json?.choices ? { modele: items[0].json.model, extrait: clean(items[0].json.choices[0].message.content).slice(0, 160) + '…' } : { echec: clean(String(items[0]?.json?.error?.message || items[0]?.json?.error || JSON.stringify(items[0]?.json || {}) || 'pas de réponse')).slice(0, 200) }),
   'Plan B : modèle léger': (items) => (items[0]?.json?.choices ? { modele: items[0].json.model, extrait: clean(items[0].json.choices[0].message.content).slice(0, 160) + '…' } : { echec: clean(String(items[0]?.json?.error?.message || items[0]?.json?.error || JSON.stringify(items[0]?.json || {}) || 'pas de réponse')).slice(0, 200) }),
   'Apple Music (recherche iTunes)': (items) => ({ recherches: items.length, avec_resultats: items.filter((i) => i.json?.resultCount > 0).length, exemple: items[0]?.json?.results?.[0] ? { titre: items[0].json.results[0].trackName, artiste: items[0].json.results[0].artistName } : clean(items[0]?.json) }),
+  'YouTube (recherche)': (items) => ({ recherches: items.length, trouves: items.filter((i) => i.json?.items?.[0]?.id?.videoId).length, ...(items[0]?.json?.error ? { echec: clean(String(items[0].json.error.message || items[0].json.error)).slice(0, 160) } : {}) }),
   'Jeton Spotify': (items) => (items[0]?.json?.access_token ? { jeton: 'reçu (masqué)', valable_s: items[0].json.expires_in } : { echec: clean(String(items[0]?.json?.error?.message || items[0]?.json?.error || 'pas de jeton')).slice(0, 160) }),
   'Spotify (recherche par ISRC)': (items) => ({ recherches: items.length, trouves: items.filter((i) => i.json?.tracks?.items?.length).length }),
-  'Ajouter les liens': (items) => { const top = items[0]?.json?.editions?.[0]?.top?.slice(0, 10) || []; return { apple_music: top.filter((t) => t.liens?.apple).length + ' / 10', spotify: top.filter((t) => t.liens?.spotify).length + ' / 10', exemple: top[0]?.liens || 'aucun lien' }; },
+  'Ajouter les liens': (items) => { const top = items[0]?.json?.editions?.[0]?.top?.slice(0, 10) || []; return { apple_music: top.filter((t) => t.liens?.apple).length + ' / 10', spotify: top.filter((t) => t.liens?.spotify).length + ' / 10', youtube: top.filter((t) => t.liens?.youtube).length + ' / 10', exemple: top[0]?.liens || 'aucun lien' }; },
   'Chronique reçue ?': () => { const b = runData['Chronique reçue ?']?.[0]?.data?.main || []; return { branche: (b[0] || []).length ? 'vrai : la chronique de l’IA est utilisée' : 'faux : on passe au plan B' }; },
   'Mise en page de l’édition': (items) => { const e = items[0]?.json?.editions?.[0]; return { auteur: e?.auteur, longueur_chronique: e?.chronique?.length, editions_au_journal: items[0]?.json?.editions?.length }; },
 };
@@ -71,4 +72,4 @@ writeFileSync(new URL('journal.json', web), JSON.stringify(final));
 writeFileSync(new URL('coulisses.json', web), JSON.stringify(coulisses));
 const e = final.editions[0];
 console.log(`Édition du ${e.date} : n° 1 « ${e.faits.numero_un.titre} », chronique ${e.auteur}, ${final.editions.length} édition(s) au journal.`);
-for (const n of nodes) if (/^(Rédaction|Chronique reçue|Plan B|Apple|Jeton|Spotify|Ajouter)/.test(n.name)) console.log(`  ${n.name} : ${n.executed ? JSON.stringify(n.sample) : 'non exécuté'}`);
+for (const n of nodes) if (/^(Rédaction|Chronique reçue|Plan B|YouTube|Apple|Jeton|Spotify|Ajouter)/.test(n.name)) console.log(`  ${n.name} : ${n.executed ? JSON.stringify(n.sample) : 'non exécuté'}`);

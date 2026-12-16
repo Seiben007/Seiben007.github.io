@@ -230,8 +230,8 @@
       }
     },
     {
-      "id": "n12",
-      "name": "Apple Music (recherche iTunes)",
+      "id": "n16",
+      "name": "YouTube (recherche)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -239,7 +239,30 @@
         0
       ],
       "parameters": {
-        "url": "=https://itunes.apple.com/search?entity=song&country=FR&limit=5&term={{ encodeURIComponent($json.titre + ' ' + $json.artiste) }}",
+        "url": "=https://www.googleapis.com/youtube/v3/search?part=id&type=video&videoEmbeddable=true&videoCategoryId=10&regionCode=FR&maxResults=1&q={{ encodeURIComponent($('Les 10 titres à relier').all()[$itemIndex].json.titre + ' ' + $('Les 10 titres à relier').all()[$itemIndex].json.artiste) }}&key={{ $env.YOUTUBE_API_KEY }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 200
+            }
+          },
+          "timeout": 20000
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "n12",
+      "name": "Apple Music (recherche iTunes)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2640,
+        0
+      ],
+      "parameters": {
+        "url": "=https://itunes.apple.com/search?entity=song&country=FR&limit=5&term={{ encodeURIComponent($('Les 10 titres à relier').all()[$itemIndex].json.titre + ' ' + $('Les 10 titres à relier').all()[$itemIndex].json.artiste) }}",
         "options": {
           "batching": {
             "batch": {
@@ -263,7 +286,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2640,
+        2860,
         0
       ],
       "parameters": {
@@ -299,7 +322,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2860,
+        3080,
         0
       ],
       "parameters": {
@@ -331,12 +354,12 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3080,
+        3300,
         0
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "// Range dans chaque titre du top 10 son lien Apple Music et son identifiant Spotify, pour le lecteur de la page.\n// Apple : on garde le premier résultat iTunes dont le titre et l'artiste correspondent. Spotify : recherche exacte par ISRC.\nconst journal = $('Mise en page de l’édition').first().json;\nconst top = journal.editions[0].top;\nconst titres = $('Les 10 titres à relier').all().map((i) => i.json);\nconst apple = $('Apple Music (recherche iTunes)').all().map((i) => i.json);\nconst spotify = $input.all().map((i) => i.json);\nconst norm = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')\n  .replace(/\\(.*?\\)|\\[.*?\\]/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();\ntitres.forEach((t, k) => {\n  const titre = top.find((x) => x.id === t.id);\n  if (!titre) return;\n  const nom = norm(t.titre).slice(0, 14), artiste = norm(t.artiste).split(' ')[0];\n  const a = (apple[k]?.results || []).find((r) => norm(r.trackName).startsWith(nom) && norm(r.artistName).includes(artiste));\n  const s = spotify[k]?.tracks?.items?.[0];\n  titre.liens = { apple: a?.trackViewUrl || null, spotify: s?.id || null };\n});\nreturn [{ json: journal }];"
+        "jsCode": "// Range dans chaque titre du top 10 ses liens Apple Music, Spotify et YouTube, pour le lecteur de la page.\n// Apple : on garde le premier résultat iTunes dont le titre et l'artiste correspondent. Spotify : recherche exacte par ISRC.\n// YouTube : la première vidéo musicale intégrable trouvée pour « titre artiste ».\nconst journal = $('Mise en page de l’édition').first().json;\nconst top = journal.editions[0].top;\nconst titres = $('Les 10 titres à relier').all().map((i) => i.json);\nconst apple = $('Apple Music (recherche iTunes)').all().map((i) => i.json);\nconst spotify = $input.all().map((i) => i.json);\nconst youtube = $('YouTube (recherche)').all().map((i) => i.json);\nconst norm = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')\n  .replace(/\\(.*?\\)|\\[.*?\\]/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();\ntitres.forEach((t, k) => {\n  const titre = top.find((x) => x.id === t.id);\n  if (!titre) return;\n  const nom = norm(t.titre).slice(0, 14), artiste = norm(t.artiste).split(' ')[0];\n  const a = (apple[k]?.results || []).find((r) => norm(r.trackName).startsWith(nom) && norm(r.artistName).includes(artiste));\n  const s = spotify[k]?.tracks?.items?.[0];\n  const y = youtube[k]?.items?.[0]?.id?.videoId;\n  titre.liens = { apple: a?.trackViewUrl || null, spotify: s?.id || null, youtube: y || null };\n});\nreturn [{ json: journal }];"
       }
     }
   ],
@@ -459,6 +482,17 @@
       ]
     },
     "Les 10 titres à relier": {
+      "main": [
+        [
+          {
+            "node": "YouTube (recherche)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "YouTube (recherche)": {
       "main": [
         [
           {

@@ -109,13 +109,15 @@ const historique = [edition, ...anciennes].slice(0, 120).map((x, i) => (i < 2 ? 
 return [{ json: { mis_a_jour: e.date, editions: historique } }];`,
   relier: `// Les 10 premiers titres de l'édition, un item par titre : n8n fera une requête par item.
 return $input.first().json.editions[0].top.slice(0, 10).map((t) => ({ json: { position: t.position, id: t.id, titre: t.titre, artiste: t.artiste, isrc: t.isrc } }));`,
-  liens: `// Range dans chaque titre du top 10 son lien Apple Music et son identifiant Spotify, pour le lecteur de la page.
+  liens: `// Range dans chaque titre du top 10 ses liens Apple Music, Spotify et YouTube, pour le lecteur de la page.
 // Apple : on garde le premier résultat iTunes dont le titre et l'artiste correspondent. Spotify : recherche exacte par ISRC.
+// YouTube : la première vidéo musicale intégrable trouvée pour « titre artiste ».
 const journal = $('Mise en page de l’édition').first().json;
 const top = journal.editions[0].top;
 const titres = $('Les 10 titres à relier').all().map((i) => i.json);
 const apple = $('Apple Music (recherche iTunes)').all().map((i) => i.json);
 const spotify = $input.all().map((i) => i.json);
+const youtube = $('YouTube (recherche)').all().map((i) => i.json);
 const norm = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
   .replace(/\\(.*?\\)|\\[.*?\\]/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
 titres.forEach((t, k) => {
@@ -124,7 +126,8 @@ titres.forEach((t, k) => {
   const nom = norm(t.titre).slice(0, 14), artiste = norm(t.artiste).split(' ')[0];
   const a = (apple[k]?.results || []).find((r) => norm(r.trackName).startsWith(nom) && norm(r.artistName).includes(artiste));
   const s = spotify[k]?.tracks?.items?.[0];
-  titre.liens = { apple: a?.trackViewUrl || null, spotify: s?.id || null };
+  const y = youtube[k]?.items?.[0]?.id?.videoId;
+  titre.liens = { apple: a?.trackViewUrl || null, spotify: s?.id || null, youtube: y || null };
 });
 return [{ json: journal }];`,
 };
@@ -165,23 +168,28 @@ const nodes = [
   }, { onError: 'continueRegularOutput', retryOnFail: true, maxTries: 2, waitBetweenTries: 5000 }),
   node('n8', 'Mise en page de l’édition', 'n8n-nodes-base.code', 2, [1980, 0], { mode: 'runOnceForAllItems', jsCode: code.publier }),
   node('n11', 'Les 10 titres à relier', 'n8n-nodes-base.code', 2, [2200, 0], { mode: 'runOnceForAllItems', jsCode: code.relier }),
+  // YouTube Data API : clé gratuite (Google Cloud) rangée dans les secrets. 100 unités par recherche, 10 000 offertes par jour.
+  node('n16', 'YouTube (recherche)', 'n8n-nodes-base.httpRequest', 4.2, [2420, 0], {
+    url: "=https://www.googleapis.com/youtube/v3/search?part=id&type=video&videoEmbeddable=true&videoCategoryId=10&regionCode=FR&maxResults=1&q={{ encodeURIComponent($('Les 10 titres à relier').all()[$itemIndex].json.titre + ' ' + $('Les 10 titres à relier').all()[$itemIndex].json.artiste) }}&key={{ $env.YOUTUBE_API_KEY }}",
+    options: { batching: { batch: { batchSize: 1, batchInterval: 200 } }, timeout: 20000 },
+  }, { onError: 'continueRegularOutput' }),
   // iTunes Search : gratuit et sans clé (une vingtaine de requêtes par minute, d'où une toutes les 3 s)
-  node('n12', 'Apple Music (recherche iTunes)', 'n8n-nodes-base.httpRequest', 4.2, [2420, 0], {
-    url: "=https://itunes.apple.com/search?entity=song&country=FR&limit=5&term={{ encodeURIComponent($json.titre + ' ' + $json.artiste) }}",
+  node('n12', 'Apple Music (recherche iTunes)', 'n8n-nodes-base.httpRequest', 4.2, [2640, 0], {
+    url: "=https://itunes.apple.com/search?entity=song&country=FR&limit=5&term={{ encodeURIComponent($('Les 10 titres à relier').all()[$itemIndex].json.titre + ' ' + $('Les 10 titres à relier').all()[$itemIndex].json.artiste) }}",
     options: { batching: { batch: { batchSize: 1, batchInterval: 3000 } }, timeout: 20000, response: { response: { responseFormat: 'json' } } },
   }, { onError: 'continueRegularOutput' }),
   // Spotify : application gratuite, identifiants rangés dans les secrets du dépôt. Sans eux, ces deux nœuds échouent sans rien bloquer.
-  node('n14', 'Jeton Spotify', 'n8n-nodes-base.httpRequest', 4.2, [2640, 0], {
+  node('n14', 'Jeton Spotify', 'n8n-nodes-base.httpRequest', 4.2, [2860, 0], {
     method: 'POST', url: 'https://accounts.spotify.com/api/token', sendBody: true, contentType: 'form-urlencoded',
     bodyParameters: { parameters: [{ name: 'grant_type', value: 'client_credentials' }, { name: 'client_id', value: '={{ $env.SPOTIFY_CLIENT_ID }}' }, { name: 'client_secret', value: '={{ $env.SPOTIFY_CLIENT_SECRET }}' }] },
     options: { timeout: 20000 },
   }, { onError: 'continueRegularOutput' }),
-  node('n15', 'Spotify (recherche par ISRC)', 'n8n-nodes-base.httpRequest', 4.2, [2860, 0], {
+  node('n15', 'Spotify (recherche par ISRC)', 'n8n-nodes-base.httpRequest', 4.2, [3080, 0], {
     url: "=https://api.spotify.com/v1/search?type=track&limit=1&market=FR&q=isrc:{{ $('Les 10 titres à relier').item.json.isrc }}",
     sendHeaders: true, headerParameters: { parameters: [{ name: 'Authorization', value: '=Bearer {{ $json.access_token }}' }] },
     options: { batching: { batch: { batchSize: 1, batchInterval: 300 } }, timeout: 20000 },
   }, { onError: 'continueRegularOutput' }),
-  node('n13', 'Ajouter les liens', 'n8n-nodes-base.code', 2, [3080, 0], { mode: 'runOnceForAllItems', jsCode: code.liens }),
+  node('n13', 'Ajouter les liens', 'n8n-nodes-base.code', 2, [3300, 0], { mode: 'runOnceForAllItems', jsCode: code.liens }),
 ];
 const link = (to, index = 0) => ({ node: to, type: 'main', index });
 const chain = ['Lundi et mercredi, 14 h', 'Top France Deezer', 'Une ligne par titre', 'Fiche de chaque album', 'Édition précédente', 'Comparer et mesurer', 'Rédaction de la chronique (IA)', 'Chronique reçue ?'];
@@ -189,7 +197,8 @@ const connections = Object.fromEntries(chain.slice(0, -1).map((name, i) => [name
 connections['Chronique reçue ?'] = { main: [[link('Mise en page de l’édition')], [link('Plan B : modèle léger')]] };
 connections['Plan B : modèle léger'] = { main: [[link('Mise en page de l’édition')]] };
 connections['Mise en page de l’édition'] = { main: [[link('Les 10 titres à relier')]] };
-connections['Les 10 titres à relier'] = { main: [[link('Apple Music (recherche iTunes)')]] };
+connections['Les 10 titres à relier'] = { main: [[link('YouTube (recherche)')]] };
+connections['YouTube (recherche)'] = { main: [[link('Apple Music (recherche iTunes)')]] };
 connections['Apple Music (recherche iTunes)'] = { main: [[link('Jeton Spotify')]] };
 connections['Jeton Spotify'] = { main: [[link('Spotify (recherche par ISRC)')]] };
 connections['Spotify (recherche par ISRC)'] = { main: [[link('Ajouter les liens')]] };
