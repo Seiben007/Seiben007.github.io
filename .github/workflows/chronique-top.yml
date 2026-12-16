@@ -66,7 +66,11 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           n8n import:workflow --input="$DOSSIER/workflow.json"
-          n8n execute --id chroniqueTop01 --rawOutput > "$RUNNER_TEMP/run.json"
+          code=0
+          n8n execute --id chroniqueTop01 --rawOutput > "$RUNNER_TEMP/run.json" 2> "$RUNNER_TEMP/run.err" || code=$?
+          echo "n8n execute : code $code"
+          tail -c 3000 "$RUNNER_TEMP/run.err" || true
+          grep -m1 -n '^{' "$RUNNER_TEMP/run.json" || { echo "Pas de JSON dans la sortie :"; tail -c 4000 "$RUNNER_TEMP/run.json"; exit 1; }
 
       - name: Écrire le journal et la trace des coulisses
         if: steps.creneau.outputs.go == 'true'
