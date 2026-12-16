@@ -1,6 +1,6 @@
-/* Couleur de la page : violet. Séries validées : violet, ambre, vert (le vert suit Spotify). */
-:root { --accent: #7c3aed; --on-accent: #fff; --d1: #7c3aed; --d2: #c26a00; --d3: #1f9d55; --seq0: #f3edfe; }
-:root.dark { --accent: #a07aff; --on-accent: #12081f; --d1: #a07aff; --d2: #e07a1a; --d3: #22ad62; --seq0: #231b33; }
+/* Couleur de la page : vert (le violet est réservé à la chronique du Top, aux couleurs de Deezer). Séries validées : vert, framboise, violet. */
+:root { --accent: #15803d; --on-accent: #fff; --d1: #15803d; --d2: #d0457a; --d3: #7c3aed; --seq0: #e8f5ec; }
+:root.dark { --accent: #3ddc84; --on-accent: #04200f; --d1: #1f9d55; --d2: #e0608f; --d3: #a07aff; --seq0: #15261c; }
 .you { margin-top: 18px; padding: 26px 28px; }
 .you-in { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-bottom: 22px; }
 .you-in label { font-size: 20px; font-weight: 700; }

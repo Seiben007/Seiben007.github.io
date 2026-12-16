@@ -171,8 +171,8 @@ function render() {
   barsH(document.getElementById('explo'), y.map((b) => ({ label: b.band, value: b.exploratory, tip: `<b>${b.band}</b><br>${P(b.exploratory)} · ${b.n} ${T('resp')}` })), { format: (v) => P(v), labelW: 60, max: 1 });
   const share = (b, key) => (b.service[key] || 0) / b.n;
   const sv = [
-    { name: T('spotify'), color: 'var(--d3)', values: y.map((b) => share(b, 'Spotify') * 100) },
-    { name: T('youtube'), color: 'var(--d1)', values: y.map((b) => share(b, 'YouTube Music') * 100) },
+    { name: T('spotify'), color: 'var(--d1)', values: y.map((b) => share(b, 'Spotify') * 100) },
+    { name: T('youtube'), color: 'var(--d3)', values: y.map((b) => share(b, 'YouTube Music') * 100) },
     { name: T('none'), color: 'var(--d2)', values: y.map((b) => share(b, 'I do not use a streaming service.') * 100) },
   ];
   lines(document.getElementById('service'), D.bands, sv, { height: 220, yMin: 0, format: (v) => P(v / 100) });

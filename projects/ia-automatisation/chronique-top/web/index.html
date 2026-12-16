@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>La chronique du Top · Automate n8n</title>
   <meta name="description" content="Chaque lundi et mercredi, un automate n8n lit le Top France Deezer, le compare à l’édition précédente et en écrit la chronique." />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='5' width='26' height='22' rx='5' fill='%23178a4a'/%3E%3Cpath d='M9 12h14M9 16h14M9 20h9' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='5' width='26' height='22' rx='5' fill='%237c3aed'/%3E%3Cpath d='M9 12h14M9 16h14M9 20h9' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -23,15 +23,13 @@
     </button>
   </div></header>
 
-  <main class="wrap">
+  <main class="wrap mini">
     <section class="hero">
-      <p class="kicker" data-t="kicker">Automatisation · n8n · Deezer</p>
       <h1 data-t="h1">La chronique <em>du Top.</em></h1>
-      <p data-t="lead">Chaque lundi et mercredi à 14 h, un automate n8n lit le Top France Deezer, le compare à l’édition précédente, mesure ce qui a bougé et confie l’écriture de la chronique à une IA. Personne n’appuie sur un bouton.</p>
-      <div class="tags"><span class="tag">n8n</span><span class="tag">GitHub Actions</span><span class="tag">API Deezer</span><span class="tag">Groq · GPT-OSS</span><span class="tag">JavaScript</span></div>
-      <div class="cta">
-        <a class="btn solid" href="coulisses/" data-t="cta.c">Dans les coulisses de l’automate →</a>
-        <a class="btn" href="https://github.com/Seiben007/Seiben007.github.io/tree/main/projects/ia-automatisation/chronique-top" data-t="cta.g">Le workflow sur GitHub</a>
+      <p data-t="lead">Le Top France Deezer, lu et raconté par un automate n8n, chaque lundi et mercredi à 14 h.</p>
+      <div class="links">
+        <a class="go" href="coulisses/"><span data-t="cta.c">Dans les coulisses</span><span aria-hidden="true">→</span></a>
+        <a href="https://github.com/Seiben007/Seiben007.github.io/tree/main/projects/ia-automatisation/chronique-top" data-t="cta.g">Le workflow sur GitHub</a>
       </div>
     </section>
 
@@ -39,6 +37,7 @@
 
     <footer class="foot"><span data-t="src">Classement : playlist « Top France » de Deezer, via son API publique. Chronique écrite par une IA à partir des seuls faits calculés par l’automate ; à défaut, un texte de secours est composé à partir des mêmes faits.</span></footer>
   </main>
+  <script type="module" src="ondes.js"></script>
   <script type="module" src="app.js"></script>
 </body>
 </html>
