@@ -59,7 +59,7 @@ const DICT = {
     yes: 'vrai', no: 'faux',
     gh: [
       '<strong>Le bon créneau.</strong> GitHub planifie en heure UTC : deux créneaux sont déclarés (12 h et 13 h UTC) et la première étape ne garde que celui qui tombe à 14 h à Paris, été comme hiver.',
-      '<strong>Installer n8n.</strong> <code>npm install --global n8n</code> : l’édition Community, gratuite et open source, sur une machine Ubuntu prêtée par GitHub.',
+      '<strong>Installer n8n.</strong> <code>npm ci</code> : l’édition Community, gratuite et open source, avec des versions figées par un <code>package-lock.json</code> pour que l’installation soit identique à chaque lancement.',
       '<strong>Importer le workflow.</strong> <code>n8n import:workflow --input=workflow.json</code> : le fichier versionné dans le dépôt.',
       '<strong>L’exécuter.</strong> <code>n8n execute --id chroniqueTop01 --rawOutput</code> : n8n déroule les 15 nœuds et renvoie le détail complet de l’exécution.',
       '<strong>Publier.</strong> Un petit script lit ce détail, écrit le journal et la trace de cette page, puis l’action commite l’édition et redéploie le site.',
@@ -87,7 +87,7 @@ const DICT = {
     yes: 'true', no: 'false',
     gh: [
       '<strong>The right slot.</strong> GitHub schedules in UTC: two slots are declared (12:00 and 13:00 UTC) and the first step only keeps the one that falls at 2 pm in Paris, summer and winter.',
-      '<strong>Install n8n.</strong> <code>npm install --global n8n</code>: the free, open source Community edition, on an Ubuntu machine lent by GitHub.',
+      '<strong>Install n8n.</strong> <code>npm ci</code>: the free, open source Community edition, with versions pinned by a <code>package-lock.json</code> so the install is identical on every run.',
       '<strong>Import the workflow.</strong> <code>n8n import:workflow --input=workflow.json</code>: the file versioned in the repository.',
       '<strong>Run it.</strong> <code>n8n execute --id chroniqueTop01 --rawOutput</code>: n8n goes through the 15 nodes and returns the full run details.',
       '<strong>Publish.</strong> A small script reads those details, writes the journal and this page’s trace, then the action commits the edition and redeploys the site.',

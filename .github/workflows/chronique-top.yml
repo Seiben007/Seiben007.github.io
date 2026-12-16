@@ -61,10 +61,15 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
+          cache: npm
+          cache-dependency-path: projects/ia-automatisation/chronique-top/runner/package-lock.json
 
       - name: Installer n8n (édition Community)
         if: steps.creneau.outputs.go == 'true' && steps.deja.outputs.fait != 'true'
-        run: npm install --global n8n@2.49.9 --no-audit --no-fund --loglevel=error
+        # Versions figées (runner/package-lock.json) : l'installation ne dépend pas de ce que npm publie le jour même
+        run: |
+          npm ci --prefix "$DOSSIER/runner" --no-audit --no-fund --loglevel=error
+          echo "$PWD/$DOSSIER/runner/node_modules/.bin" >> "$GITHUB_PATH"
 
       - name: Lancer l'automate
         if: steps.creneau.outputs.go == 'true' && steps.deja.outputs.fait != 'true'
