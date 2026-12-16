@@ -75,6 +75,9 @@ jobs:
           N8N_BLOCK_ENV_ACCESS_IN_NODE: 'false'   # les nœuds IA lisent leurs clés dans l'environnement
           # clé de l'offre gratuite de Groq, rangée dans les secrets du dépôt (la même que pour le chatbot)
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          # facultatif : application Spotify gratuite, pour relier le top 10 à Spotify (sans elle, la page propose une recherche)
+          SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
+          SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
         run: |
           n8n import:workflow --input="$DOSSIER/workflow.json"
           # deux tentatives : une coupure réseau ponctuelle ne doit pas faire sauter l'édition

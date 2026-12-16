@@ -5,7 +5,7 @@ Un automate **n8n** (édition Community, gratuite) lancé **chaque lundi et merc
 1. Il lit la playlist « Top France » de l'API publique de Deezer, puis la fiche de chaque album (date de sortie, genre).
 2. Il relit l'édition précédente publiée dans ce dépôt et calcule ce qui a bougé : entrées, sorties, montées, durée moyenne, part de titres récents et explicites, genres.
 3. Il confie ces faits, et seulement eux, à une IA : GPT-OSS 120B via Groq (offre gratuite), avec le modèle plus léger GPT-OSS 20B en plan B. Si les deux échouent, un texte de secours est composé à partir des mêmes faits.
-4. Il demande à Odesli (song.link, gratuit et sans clé) où trouver chaque titre du top 10 : Spotify, Apple Music, YouTube Music.
+4. Il relie chaque titre du top 10 à Apple Music (API de recherche iTunes, sans clé) et à Spotify (recherche par ISRC, avec une application Spotify gratuite dont les identifiants sont dans les secrets `SPOTIFY_CLIENT_ID` et `SPOTIFY_CLIENT_SECRET`).
 5. Le résultat est commité dans `web/data/` et le site est redéployé.
 
 - Journal : https://seiben007.github.io/chronique/

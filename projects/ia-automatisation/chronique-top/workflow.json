@@ -41,7 +41,7 @@
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "// La réponse de Deezer contient 100 titres dans un tableau : on en fait 100 items n8n.\nconst titres = $input.first().json.data || [];\nreturn titres.map((t, i) => ({ json: {\n  position: i + 1,\n  id: t.id,\n  titre: t.title_short || t.title,\n  artiste: t.artist?.name?.trim(),\n  duree_s: t.duration,\n  explicite: !!t.explicit_lyrics,\n  popularite: t.rank,\n  album_id: t.album?.id,\n  pochette: t.album?.cover_medium,\n} }));"
+        "jsCode": "// La réponse de Deezer contient 100 titres dans un tableau : on en fait 100 items n8n.\nconst titres = $input.first().json.data || [];\nreturn titres.map((t, i) => ({ json: {\n  position: i + 1,\n  id: t.id,\n  titre: t.title_short || t.title,\n  artiste: t.artist?.name?.trim(),\n  duree_s: t.duration,\n  explicite: !!t.explicit_lyrics,\n  popularite: t.rank,\n  album_id: t.album?.id,\n  isrc: t.isrc || null,\n  pochette: t.album?.cover_medium,\n} }));"
       }
     },
     {
@@ -226,12 +226,12 @@
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "// Les 10 premiers titres de l'édition, un item par titre : n8n fera une requête par item.\nreturn $input.first().json.editions[0].top.slice(0, 10).map((t) => ({ json: { position: t.position, id: t.id, url: 'https://www.deezer.com/track/' + t.id } }));"
+        "jsCode": "// Les 10 premiers titres de l'édition, un item par titre : n8n fera une requête par item.\nreturn $input.first().json.editions[0].top.slice(0, 10).map((t) => ({ json: { position: t.position, id: t.id, titre: t.titre, artiste: t.artiste, isrc: t.isrc } }));"
       }
     },
     {
       "id": "n12",
-      "name": "Liens d’écoute (Odesli)",
+      "name": "Apple Music (recherche iTunes)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -239,12 +239,85 @@
         0
       ],
       "parameters": {
-        "url": "=https://api.song.link/v1-alpha.1/links?userCountry=FR&url={{ encodeURIComponent($json.url) }}",
+        "url": "=https://itunes.apple.com/search?entity=song&country=FR&limit=5&term={{ encodeURIComponent($json.titre + ' ' + $json.artiste) }}",
         "options": {
           "batching": {
             "batch": {
               "batchSize": 1,
-              "batchInterval": 6500
+              "batchInterval": 3000
+            }
+          },
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "n14",
+      "name": "Jeton Spotify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2640,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://accounts.spotify.com/api/token",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "grant_type",
+              "value": "client_credentials"
+            },
+            {
+              "name": "client_id",
+              "value": "={{ $env.SPOTIFY_CLIENT_ID }}"
+            },
+            {
+              "name": "client_secret",
+              "value": "={{ $env.SPOTIFY_CLIENT_SECRET }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "n15",
+      "name": "Spotify (recherche par ISRC)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2860,
+        0
+      ],
+      "parameters": {
+        "url": "=https://api.spotify.com/v1/search?type=track&limit=1&market=FR&q=isrc:{{ $('Les 10 titres à relier').item.json.isrc }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.access_token }}"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 300
             }
           },
           "timeout": 20000
@@ -258,12 +331,12 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2640,
+        3080,
         0
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "// Range les identifiants trouvés par Odesli dans chaque titre du top 10 : Spotify, YouTube (Music), Apple Music.\n// Ils servent au lecteur de la page. Si Odesli n'a rien trouvé pour un titre, il garde seulement Deezer.\nconst journal = $('Mise en page de l’édition').first().json;\nconst reponses = $input.all().map((i) => i.json);\nconst id = (r, p) => {\n  const u = r?.linksByPlatform?.[p]?.entityUniqueId;\n  return u ? r.entitiesByUniqueId?.[u]?.id || null : null;\n};\nconst top = journal.editions[0].top;\nreponses.forEach((r, k) => {\n  if (!top[k] || !r?.linksByPlatform) return;\n  top[k].liens = {\n    page: r.pageUrl || null,\n    spotify: id(r, 'spotify'),\n    youtube: id(r, 'youtubeMusic') || id(r, 'youtube'),\n    apple: r.linksByPlatform.appleMusic?.url || null,\n  };\n});\nreturn [{ json: journal }];"
+        "jsCode": "// Range dans chaque titre du top 10 son lien Apple Music et son identifiant Spotify, pour le lecteur de la page.\n// Apple : on garde le premier résultat iTunes dont le titre et l'artiste correspondent. Spotify : recherche exacte par ISRC.\nconst journal = $('Mise en page de l’édition').first().json;\nconst top = journal.editions[0].top;\nconst titres = $('Les 10 titres à relier').all().map((i) => i.json);\nconst apple = $('Apple Music (recherche iTunes)').all().map((i) => i.json);\nconst spotify = $input.all().map((i) => i.json);\nconst norm = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')\n  .replace(/\\(.*?\\)|\\[.*?\\]/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();\ntitres.forEach((t, k) => {\n  const titre = top.find((x) => x.id === t.id);\n  if (!titre) return;\n  const nom = norm(t.titre).slice(0, 14), artiste = norm(t.artiste).split(' ')[0];\n  const a = (apple[k]?.results || []).find((r) => norm(r.trackName).startsWith(nom) && norm(r.artistName).includes(artiste));\n  const s = spotify[k]?.tracks?.items?.[0];\n  titre.liens = { apple: a?.trackViewUrl || null, spotify: s?.id || null };\n});\nreturn [{ json: journal }];"
       }
     }
   ],
@@ -389,14 +462,36 @@
       "main": [
         [
           {
-            "node": "Liens d’écoute (Odesli)",
+            "node": "Apple Music (recherche iTunes)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Liens d’écoute (Odesli)": {
+    "Apple Music (recherche iTunes)": {
+      "main": [
+        [
+          {
+            "node": "Jeton Spotify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jeton Spotify": {
+      "main": [
+        [
+          {
+            "node": "Spotify (recherche par ISRC)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Spotify (recherche par ISRC)": {
       "main": [
         [
           {

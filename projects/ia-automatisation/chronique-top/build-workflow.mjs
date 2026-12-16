@@ -19,6 +19,7 @@ return titres.map((t, i) => ({ json: {
   explicite: !!t.explicit_lyrics,
   popularite: t.rank,
   album_id: t.album?.id,
+  isrc: t.isrc || null,
   pochette: t.album?.cover_medium,
 } }));`,
   // 6. Comparer et mesurer
@@ -102,24 +103,23 @@ const anciennes = Array.isArray(prec?.editions) ? prec.editions : [];
 const historique = [edition, ...anciennes].slice(0, 120).map((x, i) => (i < 2 ? x : { ...x, top: x.top?.slice(0, 10) }));
 return [{ json: { mis_a_jour: e.date, editions: historique } }];`,
   relier: `// Les 10 premiers titres de l'édition, un item par titre : n8n fera une requête par item.
-return $input.first().json.editions[0].top.slice(0, 10).map((t) => ({ json: { position: t.position, id: t.id, url: 'https://www.deezer.com/track/' + t.id } }));`,
-  liens: `// Range les identifiants trouvés par Odesli dans chaque titre du top 10 : Spotify, YouTube (Music), Apple Music.
-// Ils servent au lecteur de la page. Si Odesli n'a rien trouvé pour un titre, il garde seulement Deezer.
+return $input.first().json.editions[0].top.slice(0, 10).map((t) => ({ json: { position: t.position, id: t.id, titre: t.titre, artiste: t.artiste, isrc: t.isrc } }));`,
+  liens: `// Range dans chaque titre du top 10 son lien Apple Music et son identifiant Spotify, pour le lecteur de la page.
+// Apple : on garde le premier résultat iTunes dont le titre et l'artiste correspondent. Spotify : recherche exacte par ISRC.
 const journal = $('Mise en page de l’édition').first().json;
-const reponses = $input.all().map((i) => i.json);
-const id = (r, p) => {
-  const u = r?.linksByPlatform?.[p]?.entityUniqueId;
-  return u ? r.entitiesByUniqueId?.[u]?.id || null : null;
-};
 const top = journal.editions[0].top;
-reponses.forEach((r, k) => {
-  if (!top[k] || !r?.linksByPlatform) return;
-  top[k].liens = {
-    page: r.pageUrl || null,
-    spotify: id(r, 'spotify'),
-    youtube: id(r, 'youtubeMusic') || id(r, 'youtube'),
-    apple: r.linksByPlatform.appleMusic?.url || null,
-  };
+const titres = $('Les 10 titres à relier').all().map((i) => i.json);
+const apple = $('Apple Music (recherche iTunes)').all().map((i) => i.json);
+const spotify = $input.all().map((i) => i.json);
+const norm = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
+  .replace(/\\(.*?\\)|\\[.*?\\]/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+titres.forEach((t, k) => {
+  const titre = top.find((x) => x.id === t.id);
+  if (!titre) return;
+  const nom = norm(t.titre).slice(0, 14), artiste = norm(t.artiste).split(' ')[0];
+  const a = (apple[k]?.results || []).find((r) => norm(r.trackName).startsWith(nom) && norm(r.artistName).includes(artiste));
+  const s = spotify[k]?.tracks?.items?.[0];
+  titre.liens = { apple: a?.trackViewUrl || null, spotify: s?.id || null };
 });
 return [{ json: journal }];`,
 };
@@ -160,12 +160,23 @@ const nodes = [
   }, { onError: 'continueRegularOutput', retryOnFail: true, maxTries: 2, waitBetweenTries: 5000 }),
   node('n8', 'Mise en page de l’édition', 'n8n-nodes-base.code', 2, [1980, 0], { mode: 'runOnceForAllItems', jsCode: code.publier }),
   node('n11', 'Les 10 titres à relier', 'n8n-nodes-base.code', 2, [2200, 0], { mode: 'runOnceForAllItems', jsCode: code.relier }),
-  // Odesli (song.link) : gratuit et sans clé, 10 requêtes par minute, d'où une requête toutes les 6,5 s
-  node('n12', 'Liens d’écoute (Odesli)', 'n8n-nodes-base.httpRequest', 4.2, [2420, 0], {
-    url: '=https://api.song.link/v1-alpha.1/links?userCountry=FR&url={{ encodeURIComponent($json.url) }}',
-    options: { batching: { batch: { batchSize: 1, batchInterval: 6500 } }, timeout: 20000 },
+  // iTunes Search : gratuit et sans clé (une vingtaine de requêtes par minute, d'où une toutes les 3 s)
+  node('n12', 'Apple Music (recherche iTunes)', 'n8n-nodes-base.httpRequest', 4.2, [2420, 0], {
+    url: "=https://itunes.apple.com/search?entity=song&country=FR&limit=5&term={{ encodeURIComponent($json.titre + ' ' + $json.artiste) }}",
+    options: { batching: { batch: { batchSize: 1, batchInterval: 3000 } }, timeout: 20000, response: { response: { responseFormat: 'json' } } },
   }, { onError: 'continueRegularOutput' }),
-  node('n13', 'Ajouter les liens', 'n8n-nodes-base.code', 2, [2640, 0], { mode: 'runOnceForAllItems', jsCode: code.liens }),
+  // Spotify : application gratuite, identifiants rangés dans les secrets du dépôt. Sans eux, ces deux nœuds échouent sans rien bloquer.
+  node('n14', 'Jeton Spotify', 'n8n-nodes-base.httpRequest', 4.2, [2640, 0], {
+    method: 'POST', url: 'https://accounts.spotify.com/api/token', sendBody: true, contentType: 'form-urlencoded',
+    bodyParameters: { parameters: [{ name: 'grant_type', value: 'client_credentials' }, { name: 'client_id', value: '={{ $env.SPOTIFY_CLIENT_ID }}' }, { name: 'client_secret', value: '={{ $env.SPOTIFY_CLIENT_SECRET }}' }] },
+    options: { timeout: 20000 },
+  }, { onError: 'continueRegularOutput' }),
+  node('n15', 'Spotify (recherche par ISRC)', 'n8n-nodes-base.httpRequest', 4.2, [2860, 0], {
+    url: "=https://api.spotify.com/v1/search?type=track&limit=1&market=FR&q=isrc:{{ $('Les 10 titres à relier').item.json.isrc }}",
+    sendHeaders: true, headerParameters: { parameters: [{ name: 'Authorization', value: '=Bearer {{ $json.access_token }}' }] },
+    options: { batching: { batch: { batchSize: 1, batchInterval: 300 } }, timeout: 20000 },
+  }, { onError: 'continueRegularOutput' }),
+  node('n13', 'Ajouter les liens', 'n8n-nodes-base.code', 2, [3080, 0], { mode: 'runOnceForAllItems', jsCode: code.liens }),
 ];
 const link = (to, index = 0) => ({ node: to, type: 'main', index });
 const chain = ['Lundi et mercredi, 14 h', 'Top France Deezer', 'Une ligne par titre', 'Fiche de chaque album', 'Édition précédente', 'Comparer et mesurer', 'Rédaction de la chronique (IA)', 'Chronique reçue ?'];
@@ -173,8 +184,10 @@ const connections = Object.fromEntries(chain.slice(0, -1).map((name, i) => [name
 connections['Chronique reçue ?'] = { main: [[link('Mise en page de l’édition')], [link('Plan B : modèle léger')]] };
 connections['Plan B : modèle léger'] = { main: [[link('Mise en page de l’édition')]] };
 connections['Mise en page de l’édition'] = { main: [[link('Les 10 titres à relier')]] };
-connections['Les 10 titres à relier'] = { main: [[link('Liens d’écoute (Odesli)')]] };
-connections['Liens d’écoute (Odesli)'] = { main: [[link('Ajouter les liens')]] };
+connections['Les 10 titres à relier'] = { main: [[link('Apple Music (recherche iTunes)')]] };
+connections['Apple Music (recherche iTunes)'] = { main: [[link('Jeton Spotify')]] };
+connections['Jeton Spotify'] = { main: [[link('Spotify (recherche par ISRC)')]] };
+connections['Spotify (recherche par ISRC)'] = { main: [[link('Ajouter les liens')]] };
 const wf = { id: 'chroniqueTop01', name: 'La chronique du Top', active: false, nodes, connections, settings: { executionOrder: 'v1' }, pinData: {} };
 writeFileSync(new URL('./workflow.json', import.meta.url), JSON.stringify(wf, null, 2) + '\n');
 // Copie servie avec la page « coulisses » (schéma et code de chaque nœud)
