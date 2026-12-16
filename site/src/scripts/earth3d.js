@@ -392,7 +392,7 @@ function setup(root, THREE, data) {
   const upOf = (y0, y1) => { const a = screenOf(y0), b = screenOf(y1), n = Math.hypot(b.x - a.x, b.y - a.y) || 1; return { a, ux: (b.x - a.x) / n, uy: (b.y - a.y) / n }; };
   // Courbe lisse (Catmull-Rom) qui passe par tous les points
   const curve = (P, u) => {
-    const n = P.length - 1, f = Math.min(n - 1e-6, u * n), i = Math.floor(f), t = f - i;
+    const n = P.length - 1, f = Math.max(0, Math.min(n - 1e-6, u * n)), i = Math.floor(f), t = f - i;
     const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(n, i + 2)];
     const c = (k) => 0.5 * (2 * p1[k] + (p2[k] - p0[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t * t + (3 * p1[k] - p0[k] - 3 * p2[k] + p3[k]) * t * t * t);
     return [c(0), c(1)];
@@ -408,13 +408,20 @@ function setup(root, THREE, data) {
     const pts = [[a.x, a.y], [a.x + ux * 170, a.y + uy * 170], [vw * 0.6, vh * 0.14], [vw * 0.2, vh * 0.2], [vw * 0.08, vh * 0.55],
       [vw * 0.3, vh * 0.85], [vw * 0.52, vh * 0.5], [vw * 0.36, vh * 0.32], [vw * 0.24, vh * 0.55], [vw * 0.45, vh * 0.7]].map(cl);
     pts[0] = [a.x, a.y];
-    flight = { t0: performance.now(), pts };
+    flight = { t0: null, pts };
     fly.classList.add('on');
     requestAnimationFrame(stepFlight);
   }
+  // Quoi qu'il arrive, la fusée revient se poser (jamais de fusée perdue).
+  const endFlight = () => { flight = null; fly.classList.remove('on'); landAt = clock; };
   function stepFlight(now) {
     if (!flight) return;
-    const u = Math.min(1, (now - flight.t0) / 1000 / FLY);
+    try { flyFrame(now); } catch (err) { endFlight(); }
+  }
+  function flyFrame(now) {
+    // Le temps de l'image peut précéder l'instant du décollage : on part de la première image.
+    if (flight.t0 === null) flight.t0 = now;
+    const u = Math.max(0, Math.min(1, (now - flight.t0) / 1000 / FLY));
     const { a: end, ux, uy } = upOf(0.22, 0.6);   // le point de retour suit la Terre si elle tourne
     const P = [...flight.pts, [end.x + ux * 230, end.y + uy * 230], [end.x, end.y]];
     const s = u - Math.sin(u * 2 * Math.PI) / (2 * Math.PI) * 0.35; // départ et arrivée en douceur
@@ -432,7 +439,7 @@ function setup(root, THREE, data) {
       d.addEventListener('animationend', () => d.remove());
       document.body.appendChild(d);
     }
-    if (u >= 1) { flight = null; fly.classList.remove('on'); landAt = clock; return; }
+    if (u >= 1) { endFlight(); return; }
     requestAnimationFrame(stepFlight);
   }
   root.querySelector('.globe-launch').addEventListener('click', launch);
