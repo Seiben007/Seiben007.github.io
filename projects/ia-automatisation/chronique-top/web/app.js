@@ -1,6 +1,6 @@
 // Le journal du Top : affiche la dernière édition écrite par l'automate n8n, ses mesures et les archives.
 import { initChrome, onLang, L, fmt, barsH, lines, onResize } from '../data-commun/kit.js';
-import { createPlayer } from './player.js';
+import { createPlayer } from './player.js?v=20261217';
 
 const DICT = {
   fr: {
