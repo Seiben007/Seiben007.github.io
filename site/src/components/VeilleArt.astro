@@ -509,6 +509,82 @@ const evidence = [
       })}
     </svg>
   )}
+
+  {name === 'pyramid' && (
+    <svg viewBox="0 0 1000 420" aria-hidden="true">
+      <rect class="bgc" width="1000" height="420" rx="28" />
+      <path class="o" d="M300 60 L 380 60 L 440 160 L 240 160 Z" />
+      <path class="o soft2" style="opacity:.55" d="M232 174 L 448 174 L 520 274 L 160 274 Z" />
+      <path class="gr" d="M152 288 L 528 288 L 600 388 L 80 388 Z" />
+      <text class="t sm on" x="340" y="128" text-anchor="middle"><tspan class="l-fr">Interface</tspan><tspan class="l-en">UI / E2E</tspan></text>
+      <text class="t sm" x="340" y="232" text-anchor="middle"><tspan class="l-fr">Intégration et API</tspan><tspan class="l-en">Integration and API</tspan></text>
+      <text class="t sm on" x="340" y="346" text-anchor="middle"><tspan class="l-fr">Tests unitaires</tspan><tspan class="l-en">Unit tests</tspan></text>
+      <text class="t sm" x="640" y="104"><tspan class="l-fr">Lents, peu nombreux,</tspan><tspan class="l-en">Slow, few,</tspan></text>
+      <text class="t mut" x="640" y="132"><tspan class="l-fr">mais proches de l’utilisateur</tspan><tspan class="l-en">but close to the real user</tspan></text>
+      <text class="t sm" x="640" y="218"><tspan class="l-fr">Vérifient les échanges</tspan><tspan class="l-en">Check how parts talk</tspan></text>
+      <text class="t mut" x="640" y="246"><tspan class="l-fr">entre les briques</tspan><tspan class="l-en">to each other</tspan></text>
+      <text class="t sm" x="640" y="332"><tspan class="l-fr">Rapides et nombreux,</tspan><tspan class="l-en">Fast and many,</tspan></text>
+      <text class="t mut" x="640" y="360"><tspan class="l-fr">lancés à chaque modification</tspan><tspan class="l-en">run on every change</tspan></text>
+      <path class="line-o" d="M612 96 L 452 112" />
+      <text class="t caps o-t" x="640" y="62"><tspan class="l-fr">Mon projet d’alternance</tspan><tspan class="l-en">My work-study project</tspan></text>
+    </svg>
+  )}
+
+  {name === 'manualauto' && (
+    <svg viewBox="0 0 1000 310" aria-hidden="true">
+      <rect class="bgc" width="1000" height="310" rx="28" />
+      <text class="t mut caps" x="40" y="52"><tspan class="l-fr">Avant | à la main</tspan><tspan class="l-en">Before | by hand</tspan></text>
+      <text class="t mut" x="960" y="52" text-anchor="end"><tspan class="l-fr">des heures, à chaque livraison</tspan><tspan class="l-en">hours, on every release</tspan></text>
+      {[['Livraison', 'Release', 40, 150], ['Ouvrir chaque page', 'Open every page', 210, 230], ['Cliquer, saisir', 'Click, type', 460, 180], ['Noter', 'Take notes', 660, 130], ['Compte rendu', 'Report', 810, 150]].map(([f, e, x, w], i) => (
+        <g>
+          <rect class="card-s" x={x} y="74" width={w} height="54" rx="27" />
+          <text class="t sm" x={x + w / 2} y="107" text-anchor="middle"><tspan class="l-fr">{f}</tspan><tspan class="l-en">{e}</tspan></text>
+          {i < 4 && <path class="link" d={`M${x + w + 4} 101 L ${x + w + 16} 101`} />}
+        </g>
+      ))}
+      <line class="sep" x1="40" x2="960" y1="166" y2="166" />
+      <text class="t mut caps" x="40" y="212"><tspan class="l-fr">Après | robot navigateur</tspan><tspan class="l-en">After | browser robot</tspan></text>
+      <text class="t" x="960" y="212" text-anchor="end"><tspan class="l-fr">quelques minutes</tspan><tspan class="l-en">a few minutes</tspan></text>
+      <rect class="card-s" x="40" y="234" width="150" height="54" rx="27" />
+      <text class="t sm" x="115" y="267" text-anchor="middle"><tspan class="l-fr">Livraison</tspan><tspan class="l-en">Release</tspan></text>
+      <path class="link" d="M194 261 L 226 261" />
+      <rect class="o" x="230" y="234" width="420" height="54" rx="27" />
+      <text class="t sm on" x="440" y="267" text-anchor="middle"><tspan class="l-fr">Une commande lance tous les scénarios</tspan><tspan class="l-en">One command runs every scenario</tspan></text>
+      <path class="link" d="M654 261 L 680 261" />
+      <rect class="gr" x="684" y="234" width="276" height="54" rx="27" />
+      <text class="t sm on" x="822" y="267" text-anchor="middle"><tspan class="l-fr">Rapport et captures</tspan><tspan class="l-en">Report and screenshots</tspan></text>
+    </svg>
+  )}
+
+  {name === 'testarch' && (
+    <svg viewBox="0 0 1000 430" aria-hidden="true">
+      <rect class="bgc" width="1000" height="430" rx="28" />
+      <rect class="box" x="26" y="24" width="716" height="210" rx="22" />
+      <text class="t caps mut" x="50" y="60">Docker | Cloud Run</text>
+      {[['Scénarios', 'Scenarios', 'Node.js', 'card-s', ''], ['Puppeteer', 'Puppeteer', 'DevTools', 'o', ' on'], ['Chromium', 'Chromium', 'headless', 'gr', ' on'], ['Application', 'Web app', 'recette | prod', 'card-s', '']].map(([f, e, sub, c, on], i) => {
+        const x = 50 + i * 232;
+        return (
+          <g>
+            <rect class={c} x={x} y="86" width="200" height="118" rx="22" />
+            <text class={`t big${on}`} x={x + 100} y="140" text-anchor="middle"><tspan class="l-fr">{f}</tspan><tspan class="l-en">{e}</tspan></text>
+            <text class={`t sm${on}`} style={on ? '' : 'fill:var(--muted)'} x={x + 100} y="174" text-anchor="middle">{sub}</text>
+            {i < 3 && <path class="link" d={`M${x + 204} 145 L ${x + 228} 145`} />}
+          </g>
+        );
+      })}
+      {[['Rapport JSON', 'JSON report', 'statut, erreur, durée', 'status, error, duration'], ['Captures', 'Screenshots', 'une preuve par étape', 'one proof per step'], ['Logs en couleur', 'Colour logs', 'succès, alerte, erreur', 'success, warning, error'], ['Secrets', 'Secrets', 'jamais dans le code', 'never in the code']].map(([f, e, sf, se], i) => {
+        const x = 50 + i * 232;
+        return (
+          <g>
+            <rect class="card-s" x={x} y="268" width="200" height="130" rx="22" />
+            <circle class={i === 3 ? 'o' : 'gr'} cx={x + 34} cy="304" r="10" />
+            <text class="t sm" style="font-size:17px" x={x + 54} y="310"><tspan class="l-fr">{f}</tspan><tspan class="l-en">{e}</tspan></text>
+            <text class="t mut" style="font-size:16px" x={x + 22} y="352"><tspan class="l-fr">{sf}</tspan><tspan class="l-en">{se}</tspan></text>
+          </g>
+        );
+      })}
+    </svg>
+  )}
   {alt.fr && <figcaption><span class="l-fr">{alt.fr}</span><span class="l-en" lang="en">{alt.en}</span></figcaption>}
 </figure>
 

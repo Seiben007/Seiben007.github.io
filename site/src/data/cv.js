@@ -96,11 +96,11 @@ export const skills = [
   { title: { fr: 'Back-end', en: 'Back-end' }, items: ['Node.js', 'Express', 'NestJS', 'FastAPI', 'Django', 'Java', 'PHP', 'API REST', 'Cloudflare Workers'] },
   { title: { fr: 'Data & BI', en: 'Data & BI' }, items: ['SQL', 'BigQuery', 'Looker / LookML', 'dbt', 'Airflow', 'PostgreSQL', 'MongoDB', 'ETL / ELT', 'Python / pandas', 'DuckDB', 'Power BI / DAX', { fr: 'Modèle en étoile', en: 'Star schema' }, { fr: 'Statistiques', en: 'Statistics' }, 'Data visualisation'] },
   { title: { fr: 'IA & machine learning', en: 'AI & machine learning' }, items: ['Machine Learning', 'Deep Learning', 'CNN', 'TensorFlow', 'PyTorch', 'LLM', 'Prompt engineering', { fr: 'API d’IA (Groq, Workers AI)', en: 'AI APIs (Groq, Workers AI)' }] },
-  { title: { fr: 'Automatisation', en: 'Automation' }, items: ['n8n', 'Make', 'GitHub Actions', { fr: 'Agents IA', en: 'AI agents' }, 'Claude'] },
-  { title: { fr: 'DevOps & cloud', en: 'DevOps & cloud' }, items: ['Docker', 'Kubernetes', 'CI/CD', 'Git', 'GCP', 'Vercel', 'GitHub Pages', 'Cloudflare', 'Grafana', 'Kibana'] },
+  { title: { fr: 'Automatisation', en: 'Automation' }, items: ['n8n', 'Make', 'GitHub Actions', 'Puppeteer', { fr: 'Tests automatisés', en: 'Automated testing' }, { fr: 'Agents IA', en: 'AI agents' }, 'Claude'] },
+  { title: { fr: 'DevOps & cloud', en: 'DevOps & cloud' }, items: ['Docker', 'Kubernetes', 'CI/CD', 'Git', 'GitLab', 'GCP', 'Cloud Run', 'Terraform', 'Vercel', 'GitHub Pages', 'Cloudflare', 'Grafana', 'Kibana'] },
   { title: { fr: 'Mobile', en: 'Mobile' }, items: ['Kotlin', 'Android Studio', 'Bluetooth'] },
   { title: { fr: 'Game design & musique', en: 'Game design & music' }, items: ['Unity', 'Core loop', 'UX', 'Ableton', { fr: 'Guitare', en: 'Guitar' }, { fr: 'Théorie musicale', en: 'Music theory' }] },
-  { title: { fr: 'Gestion de projet', en: 'Project management' }, items: [{ fr: 'Cadrage', en: 'Scoping' }, { fr: 'Planification', en: 'Planning' }, { fr: 'Gestion des risques', en: 'Risk management' }, { fr: 'Suivi', en: 'Delivery tracking' }, 'Documentation'] },
+  { title: { fr: 'Gestion de projet', en: 'Project management' }, items: [{ fr: 'Cadrage', en: 'Scoping' }, { fr: 'Planification', en: 'Planning' }, { fr: 'Gestion des risques', en: 'Risk management' }, { fr: 'Suivi', en: 'Delivery tracking' }, 'Documentation', 'Agile / Scrum', 'Jira', 'Confluence'] },
 ];
 
 export const extras = {

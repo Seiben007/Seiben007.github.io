@@ -80,6 +80,12 @@ export const siteFacts = [
   "fr": "Veille « Android Studio : l’atelier qui a changé l’app mobile » (30 janvier 2026) : Pourquoi Android Studio et les IDE de sa génération ont transformé la conception d’applications mobiles : histoire, marché, comparatif d’outils et de langages, arrivée des agents d’IA… et ce que j’en retiens après l’avoir utilisé en mission."
  },
  {
+  "id": "veille-tests-automatises",
+  "theme": "parcours",
+  "p": 3,
+  "fr": "Veille « Tests automatisés : quand un robot remplace la recette à la main » (19 septembre 2025) : Ce que j’ai appris en automatisant les tests de non-régression d’une application web pendant mon alternance : pourquoi c’est utile, comment choisir l’outil (Puppeteer, Playwright, Selenium, Cypress…), l’architecture que j’ai construite, son passage dans le cloud et les pièges à éviter."
+ },
+ {
   "id": "veille-musique-sante",
   "theme": "parcours",
   "p": 3,
@@ -125,13 +131,13 @@ export const siteFacts = [
   "id": "skills-automatisation",
   "theme": "competences",
   "p": 2,
-  "fr": "Compétences Automatisation : n8n, Make, GitHub Actions, Agents IA, Claude"
+  "fr": "Compétences Automatisation : n8n, Make, GitHub Actions, Puppeteer, Tests automatisés, Agents IA, Claude"
  },
  {
   "id": "skills-devops-cloud",
   "theme": "competences",
   "p": 2,
-  "fr": "Compétences DevOps & cloud : Docker, Kubernetes, CI/CD, Git, GCP, Vercel, GitHub Pages, Cloudflare, Grafana, Kibana"
+  "fr": "Compétences DevOps & cloud : Docker, Kubernetes, CI/CD, Git, GitLab, GCP, Cloud Run, Terraform, Vercel, GitHub Pages, Cloudflare, Grafana, Kibana"
  },
  {
   "id": "skills-mobile",
@@ -149,22 +155,22 @@ export const siteFacts = [
   "id": "skills-gestion-de-projet",
   "theme": "competences",
   "p": 2,
-  "fr": "Compétences Gestion de projet : Cadrage, Planification, Gestion des risques, Suivi, Documentation"
- },
- {
-  "id": "perso-25",
-  "theme": "competences",
-  "p": 3,
-  "fr": "Automates IA — n8n & Make : Workflows de gestion (e-mails générés et envoyés automatiquement, journalisation dans Excel) et chaîne créative musicale : prompts LLM, génération audio, création de playlists et idées musicales."
+  "fr": "Compétences Gestion de projet : Cadrage, Planification, Gestion des risques, Suivi, Documentation, Agile / Scrum, Jira, Confluence"
  },
  {
   "id": "perso-26",
   "theme": "competences",
   "p": 3,
-  "fr": "Applications web full stack : TypeScript, Next.js / Nuxt, Node.js, Python, PostgreSQL (Supabase, Prisma), Docker, CI/CD, Vercel ; développement assisté par IA."
+  "fr": "Automates IA — n8n & Make : Workflows de gestion (e-mails générés et envoyés automatiquement, journalisation dans Excel) et chaîne créative musicale : prompts LLM, génération audio, création de playlists et idées musicales."
  },
  {
   "id": "perso-27",
+  "theme": "competences",
+  "p": 3,
+  "fr": "Applications web full stack : TypeScript, Next.js / Nuxt, Node.js, Python, PostgreSQL (Supabase, Prisma), Docker, CI/CD, Vercel ; développement assisté par IA."
+ },
+ {
+  "id": "perso-28",
   "theme": "competences",
   "p": 3,
   "fr": "Composition & production musicale : Guitare et MAO sous Ableton presque tous les jours. La musique de ce site est composée en code, directement dans le navigateur."

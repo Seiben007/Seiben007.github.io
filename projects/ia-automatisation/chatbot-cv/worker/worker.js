@@ -80,7 +80,7 @@ export default {
       .map((h) => ({ q: h.q.slice(0, 300), a: h.a.slice(0, 700) }));
     if (!question) return json({ error: 'empty' }, 400, cors);
 
-    const messages = buildMessages(question, history);
+    const messages = buildMessages(question, history, 22000); // reste sous les limites gratuites de Groq
     let out = null;
     if (env.GROQ_API_KEY) out = await groq(env, messages);
     if (!out && env.AI) out = await workersAI(env, messages);

@@ -15,6 +15,7 @@
 import musiqueSante from './veille-musique-sante.js';
 import androidStudio from './veille-android-studio.js';
 import claudeCode from './veille-claude-code.js';
+import testsAutomatises from './veille-tests-automatises.js';
 
 const UE = 'veilles/unreal-engine/';
 const IA = 'veilles/ia-generative-son/';
@@ -22,6 +23,7 @@ const IA = 'veilles/ia-generative-son/';
 export const veilles = [
   claudeCode,
   androidStudio,
+  testsAutomatises,
   musiqueSante,
   {
     slug: 'ia-generative-son',

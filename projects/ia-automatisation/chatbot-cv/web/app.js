@@ -22,6 +22,7 @@ const UI = {
     hello: 'Bonjour ! Demandez-moi ce que vous voulez savoir sur Aymeric.',
     down: 'L’IA ne répond pas pour le moment. Réessayez dans un instant.',
     hints: ['Qui es-tu ?', 'Tes compétences ?', 'Ton expérience ?', 'Tu es disponible ?'],
+    older: 'Réponse précédente', newer: 'Réponse suivante',
   },
   en: {
     placeholder: 'A question about Aymeric?', label: 'Your question about Aymeric', send: 'Send',
@@ -31,6 +32,7 @@ const UI = {
     hello: 'Hello! Ask me anything you want to know about Aymeric.',
     down: 'The AI is not answering right now. Please try again shortly.',
     hints: ['Who are you?', 'Your skills?', 'Your experience?', 'Are you available?'],
+    older: 'Previous answer', newer: 'Next answer',
   },
 };
 // Pas de bouton de langue : on écrit dans la langue de son choix et l'IA répond
@@ -181,12 +183,12 @@ function glide() {
 
 // « Dézoom » : à chaque nouvelle réponse, les anciennes notes rapetissent et glissent vers
 // les bords du tableau. Le centre se libère pour la nouvelle réponse ; rien ne s'efface.
-const SHRINK = 0.7, PUSH = 0.35; // taille gardée ; part de la distance au bord gardée
+const SHRINK = 0.84, PUSH = 0.6; // taille gardée ; part de la distance au bord gardée
 function recede() {
   const { w: W, h: H } = area();
   const Ex = W / 2 - 20, Ey = H / 2 - (embedded ? 24 : 60); // le cadre visible, sans zoom
   notes.forEach((n) => {
-    n.z = Math.max(0.4, n.z * SHRINK); // les plus anciennes restent lisibles en zoomant
+    n.z = Math.max(0.62, n.z * SHRINK); // les plus anciennes restent lisibles
     const ex = Math.max(40, Ex - n.w0 * n.z / 2), ey = Math.max(30, Ey - n.h0 * n.z / 2);
     const rho = Math.hypot(n.x / ex, n.y / ey) || 1e-6;
     const next = 1 - (1 - Math.min(rho, 1)) * PUSH; // celles qui débordaient reviennent au bord
@@ -317,13 +319,17 @@ const history = []; // [{ q, a }] : ce qui a été dit, pour suivre la conversat
 // précédentes s'estompent, rapetissent et s'éloignent vers les bords (molette ou doigts pour les relire).
 function showAnswer(r) {
   pan = { x: 0, y: 0 };
-  notes.forEach((n) => n.el.classList.add('old'));
+  view = null;
+  notes.forEach((n) => n.el.classList.remove('focus', 'dim'));
   recede();
   group++;
+  // Plus une réponse est ancienne, plus elle s'estompe, mais doucement : on peut la relire.
+  notes.forEach((n) => { n.el.classList.add('old'); n.el.style.setProperty('--fade', Math.max(0.5, 1 - (group - n.group) * 0.14).toFixed(2)); });
   const main = addNote({ theme: r.notes[0]?.theme || 'profil', text: r.reply, reply: true }, 0);
   let t = reduce.matches ? 0 : r.reply.split(' ').length * 55 + 250;
   r.notes.forEach((n) => { addNote({ theme: n.theme, text: n.text }, t, main); t += reduce.matches ? 0 : 380; });
   fit();
+  updateNav();
   live.textContent = [r.reply, ...r.notes.map((n) => n.text)].join('. ');
 }
 
@@ -377,13 +383,70 @@ function zoomAt(x, y, next) {
   world.classList.add('free'); show();
   clearTimeout(zoomAt.t); zoomAt.t = setTimeout(() => world.classList.remove('free'), 150);
 }
+// La molette remonte le fil des réponses : vers le haut, la réponse précédente revient au
+// premier plan ; vers le bas, on revient aux plus récentes. Aux deux bouts, la page défile
+// normalement. Le pincement (ctrl + molette) garde le zoom libre.
+let wheelSum = 0, wheelLock = 0;
 board.addEventListener('wheel', (e) => {
-  // Intégré à l'accueil : la molette fait défiler la page ; on zoome au pincement (ctrl + molette).
-  if (embedded && !e.ctrlKey) return;
+  if (e.ctrlKey) {
+    e.preventDefault();
+    zoomAt(e.clientX, e.clientY, scale * Math.exp(-e.deltaY * 0.01));
+    return;
+  }
+  const dir = Math.sign(e.deltaY);
+  const cur = view ?? group;
+  const can = dir < 0 ? cur > firstGroup() : dir > 0 && cur < group;
+  if (!can) { wheelSum = 0; return; }
   e.preventDefault();
-  zoomAt(e.clientX, e.clientY, scale * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)));
+  if (performance.now() < wheelLock) return;
+  wheelSum += e.deltaY;
+  if (Math.abs(wheelSum) < 40) return;
+  wheelSum = 0; wheelLock = performance.now() + 450;
+  step(dir < 0 ? -1 : 1);
 }, { passive: false });
-board.addEventListener('dblclick', (e) => { if (!e.target.closest('form')) { pan = { x: 0, y: 0 }; fit(); } });
+board.addEventListener('dblclick', (e) => { if (!e.target.closest('form')) { pan = { x: 0, y: 0 }; view = null; focusGroup(null); } });
+
+/* ---------- Relire les réponses précédentes ---------- */
+let view = null; // null : la dernière réponse ; sinon le numéro de la réponse mise en avant
+const firstGroup = () => Math.min(group, ...notes.map((n) => n.group));
+const nav = document.getElementById('nav'), olderBtn = document.getElementById('older'), newerBtn = document.getElementById('newer'), pos = document.getElementById('pos');
+function updateNav() {
+  const groups = [...new Set(notes.map((n) => n.group))].sort((a, b) => a - b);
+  nav.hidden = groups.length < 2;
+  const cur = view ?? group;
+  pos.textContent = `${groups.indexOf(cur) + 1} / ${groups.length}`;
+  olderBtn.disabled = cur <= groups[0];
+  newerBtn.disabled = cur >= group;
+}
+function step(d) {
+  const groups = [...new Set(notes.map((n) => n.group))].sort((a, b) => a - b);
+  const k = groups.indexOf(view ?? group) + d;
+  if (k < 0 || k >= groups.length) return;
+  focusGroup(groups[k] === group ? null : groups[k]);
+}
+// Met une réponse au premier plan : on zoome dessus pour qu'elle retrouve sa taille,
+// elle redevient bien visible, les autres s'estompent un peu plus.
+function focusGroup(g) {
+  view = g;
+  if (g === null) {
+    notes.forEach((n) => n.el.classList.remove('focus', 'dim'));
+    pan = { x: 0, y: 0 }; fit(); updateNav();
+    return;
+  }
+  const mine = notes.filter((n) => n.group === g);
+  notes.forEach((n) => { n.el.classList.toggle('focus', n.group === g); n.el.classList.toggle('dim', n.group !== g); });
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, zMax = 0.1;
+  mine.forEach((n) => { const o = box(n); x0 = Math.min(x0, o.x - o.w / 2); x1 = Math.max(x1, o.x + o.w / 2); y0 = Math.min(y0, o.y - o.h / 2); y1 = Math.max(y1, o.y + o.h / 2); zMax = Math.max(zMax, n.z); });
+  const { w: W, h: H } = area();
+  scale = Math.max(0.3, Math.min(1.6, 1 / zMax, (W - 80) / (x1 - x0 || 1), (H - (embedded ? 120 : 220)) / (y1 - y0 || 1)));
+  // La réponse se place au-dessus de la question, qui reste au centre de l'écran.
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  const below = Math.min(H / 2 - 40, (embedded ? 50 : 90) + (y1 - y0) * scale / 2);
+  pan = { x: -cx * scale, y: -cy * scale - below };
+  show(); updateNav();
+}
+olderBtn.addEventListener('click', () => step(-1));
+newerBtn.addEventListener('click', () => step(1));
 
 const touches = new Map();
 let drag = null, pinch = null;
@@ -417,7 +480,7 @@ const stop = (e) => {
 };
 board.addEventListener('pointerup', stop);
 board.addEventListener('pointercancel', stop);
-addEventListener('resize', fit);
+addEventListener('resize', () => (view === null ? fit() : focusGroup(view)));
 
 // Intégré au portfolio : la page d'accueil ne voit pas la souris au-dessus du cadre.
 // On lui transmet sa position (et la zone interactive survolée) pour que la traînée
