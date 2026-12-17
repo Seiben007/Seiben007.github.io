@@ -35,10 +35,10 @@ const STEPS = {
 
 const DICT = {
   fr: {
-    title: 'Dans les coulisses de l’automate · La chronique du Top', back: 'Le journal du Top', theme: 'Changer de thème',
+    title: 'Dans les coulisses de l’automate · La chronique du Top', theme: 'Changer de thème',
     kicker: 'Dans les coulisses', h1: 'Un automate n8n, <em>étape par étape.</em>',
     lead: 'La chronique du Top est écrite par un workflow <strong>n8n</strong> de 10 nœuds, lancé chaque lundi et mercredi à 14 h par GitHub Actions. Voici chaque opération de la chaîne, ce qu’elle fait, pourquoi elle est là, et les vraies données de sa dernière exécution.',
-    replay: '▶ Rejouer l’exécution', 'flow.t': 'Le workflow', 'flow.s': 'Le schéma tel qu’il apparaît dans n8n. Cliquez sur un nœud pour lire ce qu’il fait et ce qu’il a produit lors de la dernière exécution.',
+    replay: '▶ Rejouer l’exécution', 'flow.t': 'Le workflow', 'flow.s': 'Le schéma tel qu’il apparaît dans n8n. Faites glisser pour vous y promener, zoomez avec + et −, touchez un nœud pour lire ce qu’il fait et ce qu’il a produit lors de la dernière exécution.', 'zin': 'Zoomer', 'zout': 'Dézoomer', 'zfit': 'Voir tout le schéma',
     'steps.t': 'Chaque opération, expliquée', 'steps.s': 'Pour chaque nœud : son rôle, pourquoi il est là, et les vraies données qui l’ont traversé.',
     'gh.t': 'Autour de n8n : GitHub Actions', 'gh.s': 'n8n n’a pas de serveur allumé en permanence : GitHub Actions l’installe, le lance, puis publie le résultat. Gratuit pour un dépôt public.',
     'why.t': 'Les choix techniques', 'files.t': 'Les fichiers', 'files.s': 'Tout est versionné dans le dépôt : le workflow s’importe tel quel dans n8n (Menu → Import from file).',
@@ -63,10 +63,10 @@ const DICT = {
     files: [['workflow.json', 'Le workflow n8n (à importer)'], ['build-workflow.mjs', 'Le workflow en clair, nœud par nœud'], ['scripts/publier.mjs', 'Le script de publication'], ['gh', 'L’action GitHub planifiée']],
   },
   en: {
-    title: 'Behind the scenes of the automation · The Top chronicle', back: 'The Top journal', theme: 'Toggle theme',
+    title: 'Behind the scenes of the automation · The Top chronicle', theme: 'Toggle theme',
     kicker: 'Behind the scenes', h1: 'An n8n automation, <em>step by step.</em>',
     lead: 'The Top chronicle is written by a 10-node <strong>n8n</strong> workflow, started every Monday and Wednesday at 2 pm by GitHub Actions. Here is every operation in the chain, what it does, why it is there, and the real data from its last run.',
-    replay: '▶ Replay the run', 'flow.t': 'The workflow', 'flow.s': 'The diagram as it appears in n8n. Click a node to read what it does and what it produced during the last run.',
+    replay: '▶ Replay the run', 'flow.t': 'The workflow', 'flow.s': 'The diagram as it appears in n8n. Drag to move around, zoom with + and −, tap a node to read what it does and what it produced during the last run.', 'zin': 'Zoom in', 'zout': 'Zoom out', 'zfit': 'Show the whole diagram',
     'steps.t': 'Every operation, explained', 'steps.s': 'For each node: its role, why it is there, and the real data that went through it.',
     'gh.t': 'Around n8n: GitHub Actions', 'gh.s': 'n8n has no server running all the time: GitHub Actions installs it, runs it, then publishes the result. Free for a public repository.',
     'why.t': 'Technical choices', 'files.t': 'The files', 'files.s': 'Everything is versioned in the repository: the workflow can be imported as is into n8n (Menu → Import from file).',
@@ -118,6 +118,50 @@ function renderRun() {
 
 // Schéma : positions et liens repris tels quels du workflow n8n
 const W = 150, H = 92;
+// Zoom : le schéma est dessiné à sa vraie taille (× zoom) et défile horizontalement dans son cadre.
+const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 1.8];
+let zoom = innerWidth < 720 ? 1 : 1.25;
+let vbW0 = 0, vbH0 = 0;
+const scroller = () => document.querySelector('.flow-scroll');
+function applyZoom(keep) {
+  const svg = document.querySelector('#flow svg'), sc = scroller();
+  if (!svg) return;
+  const mid = keep ? (sc.scrollLeft + sc.clientWidth / 2) / sc.scrollWidth : 0;
+  svg.style.width = `${Math.round(vbW0 * zoom)}px`;
+  svg.style.height = `${Math.round(vbH0 * zoom)}px`;
+  if (keep) sc.scrollLeft = mid * sc.scrollWidth - sc.clientWidth / 2;
+  document.getElementById('z-out').disabled = zoom <= ZOOMS[0];
+  document.getElementById('z-in').disabled = zoom >= ZOOMS.at(-1);
+}
+function setZoom(dir) {
+  if (dir === 0) zoom = Math.max(ZOOMS[0], Math.min(1, scroller().clientWidth / vbW0)); // tout voir
+  else zoom = dir > 0 ? (ZOOMS.find((z) => z > zoom + 0.01) ?? zoom) : ([...ZOOMS].reverse().find((z) => z < zoom - 0.01) ?? zoom);
+  applyZoom(dir !== 0);
+}
+// Centre un nœud dans le cadre (pendant la relecture, le cadre suit l'étape en cours)
+function follow(name) {
+  const sc = scroller(), g = document.querySelector(`.fn[data-name="${CSS.escape(name)}"]`);
+  if (!sc || !g) return;
+  const a = g.getBoundingClientRect(), b = sc.getBoundingClientRect();
+  const left = sc.scrollLeft + (a.left + a.width / 2) - (b.left + b.width / 2);
+  sc.scrollTo({ left, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+// Glisser à la souris pour se promener (au doigt, le défilement natif suffit)
+function initPan() {
+  const sc = scroller();
+  let x0 = 0, l0 = 0, down = false, moved = false;
+  sc.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' || e.button) return; down = true; moved = false; x0 = e.clientX; l0 = sc.scrollLeft; });
+  addEventListener('pointermove', (e) => {
+    if (!down) return;
+    if (Math.abs(e.clientX - x0) > 4) { moved = true; sc.classList.add('grab'); }
+    if (moved) sc.scrollLeft = l0 - (e.clientX - x0);
+  });
+  addEventListener('pointerup', () => { down = false; sc.classList.remove('grab'); });
+  sc.addEventListener('click', (e) => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+  document.getElementById('z-in').addEventListener('click', () => setZoom(1));
+  document.getElementById('z-out').addEventListener('click', () => setZoom(-1));
+  document.getElementById('z-fit').addEventListener('click', () => setZoom(0));
+}
 function renderFlow() {
   const host = document.getElementById('flow');
   host.innerHTML = '';
@@ -125,6 +169,7 @@ function renderFlow() {
   const minX = Math.min(...xs), minY = Math.min(...ys), pad = 40;
   const sx = 1.0, vbW = (Math.max(...xs) - minX) * sx + W + pad * 2, vbH = Math.max(...ys) - minY + H + pad * 2 + 20;
   const svg = el('svg', { viewBox: `0 0 ${vbW} ${vbH}`, role: 'group', 'aria-label': T('flow.t') }, host);
+  vbW0 = vbW; vbH0 = vbH;
   const P = Object.fromEntries(WF.nodes.map((n) => [n.name, { x: (n.position[0] - minX) * sx + pad, y: n.position[1] - minY + pad }]));
   const taken = (from, branch) => !RUN || ((byName.get(from)?.items_out || [])[branch] || 0) > 0;
   for (const [from, c] of Object.entries(WF.connections)) {
@@ -146,10 +191,12 @@ function renderFlow() {
     el('text', { class: 'nm', x: W / 2, y: 54 }, g).textContent = l1;
     if (l2) el('text', { class: 'nm', x: W / 2, y: 70 }, g).textContent = l2.length > 21 ? l2.slice(0, 20) + '…' : l2;
     if (r?.executed) el('text', { class: 'st', x: W / 2, y: H + 16 }, g).textContent = `${T('ms')(r.ms)} · ${r.items_out.reduce((s, v) => s + v, 0)} item${r.items_out.reduce((s, v) => s + v, 0) > 1 ? 's' : ''}`;
-    const go = () => select(n.name, true);
+    const go = () => { select(n.name, true); };
     g.addEventListener('click', go);
     g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
   });
+  applyZoom(false);
+  document.querySelectorAll('[data-z]').forEach((b) => b.setAttribute('aria-label', T(b.dataset.z)));
 }
 
 function select(name, scroll) {
@@ -184,9 +231,12 @@ async function replay() {
   if (playing) return; playing = true;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const seq = WF.nodes.filter((n) => !RUN || byName.get(n.name)?.executed);
+  // on amène le schéma à l'écran, puis le cadre suit chaque étape
+  const card = document.querySelector('.flow-card'), rc = card.getBoundingClientRect();
+  if (rc.top < 0 || rc.bottom > innerHeight) card.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
   for (const n of seq) {
     const g = document.querySelector(`.fn[data-name="${CSS.escape(n.name)}"]`);
-    g?.classList.add('lit'); select(n.name, false);
+    g?.classList.add('lit'); select(n.name, false); follow(n.name);
     const ms = byName.get(n.name)?.ms ?? 300;
     await new Promise((r) => setTimeout(r, reduce ? 250 : 350 + Math.min(1400, Math.sqrt(ms) * 14)));
     g?.classList.remove('lit');
@@ -197,5 +247,6 @@ document.getElementById('replay').addEventListener('click', replay);
 
 function render() { renderRun(); renderFlow(); renderSteps(); renderRest(); if (selected) select(selected, false); }
 render();
+initPan();
 onLang(render);
 onResize(renderFlow);

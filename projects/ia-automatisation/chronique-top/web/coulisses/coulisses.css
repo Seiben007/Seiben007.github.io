@@ -1,12 +1,17 @@
 .run { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: center; justify-content: space-between; padding: 20px 24px; }
 .run-stats { display: flex; flex-wrap: wrap; gap: 10px 28px; }
 .run-stats div { display: grid; }
-.run-stats b { font: 700 24px var(--font-display); }
+.run-stats b { font: 400 30px/1.1 var(--font-logo); letter-spacing: .01em; }
 .run-stats span { color: var(--muted); font-size: 13px; }
 .run-stats a { color: var(--accent); font-weight: 600; }
-.flow-card { padding: 18px 10px; }
-.flow-scroll { overflow-x: auto; }
-#flow svg { display: block; min-width: 900px; width: 100%; height: auto; }
+.flow-card { position: relative; padding: 0; overflow: hidden; }
+.flow-scroll { overflow-x: auto; overflow-y: hidden; padding: 56px 0 14px; cursor: grab; overscroll-behavior-x: contain; scrollbar-width: thin; }
+.flow-scroll.grab { cursor: grabbing; user-select: none; }
+#flow svg { display: block; max-width: none; }
+.zoom { position: absolute; top: 12px; right: 12px; z-index: 2; display: flex; gap: 6px; }
+.zoom .ctl { background: var(--bg); font-size: 18px; line-height: 1; }
+.zoom .ctl:disabled { opacity: .35; cursor: default; }
+.zoom .ctl:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .fn rect.box { fill: var(--bg); stroke: var(--line); stroke-width: 2; transition: stroke .2s; }
 .fn { cursor: pointer; }
 .fn:hover rect.box, .fn:focus-visible rect.box { stroke: var(--fg); }
@@ -27,7 +32,7 @@
 .step.sel { box-shadow: 0 0 0 3px var(--accent); }
 .step.skip { opacity: .65; }
 .step .n { width: 44px; height: 44px; border-radius: 12px; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font: 700 16px var(--font-display); }
-.step h3 { margin: 0; font-size: 21px; }
+.step h3 { margin: 0; font-size: 26px; }
 .step .ty { font: 600 11px var(--font-display); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 2px 0 8px; }
 .step p { margin: 0 0 8px; color: var(--muted); max-width: 78ch; }
 .step p strong { color: var(--fg); }
@@ -44,3 +49,4 @@
 .gh code, .step code { font: 12.5px ui-monospace, Menlo, monospace; background: var(--bg); padding: 1px 5px; border-radius: 5px; }
 @media (max-width: 720px) { .step { grid-template-columns: 1fr; } .step .body { grid-column: 1; } }
 @media (prefers-reduced-motion: reduce) { .step { transition: none; } }
+.hero h1 { font-size: clamp(46px, 7vw, 92px); }

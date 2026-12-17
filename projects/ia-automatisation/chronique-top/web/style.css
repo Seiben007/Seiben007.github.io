@@ -3,11 +3,19 @@
 :root { --accent: #7c3aed; --on-accent: #fff; --d1: #7c3aed; --d2: #15803d; --d3: #d0457a; --seq0: #f3edfe; --onde: .26; }
 :root.dark { --accent: #a07aff; --on-accent: #12081f; --d1: #a07aff; --d2: #1f9d55; --d3: #e0608f; --seq0: #231b33; --onde: .42; }
 
+/* Identité : « La chronique du Top » en logo, police haute et étroite (Bebas Neue, libre de droits) pour les titres */
+:root { --font-logo: 'Bebas Neue', 'Space Grotesk', Impact, sans-serif; }
+.marque { font: 400 30px/1 var(--font-logo); letter-spacing: .02em; color: var(--fg); text-decoration: none; padding-top: 3px; white-space: nowrap; }
+.marque em { font-style: normal; color: var(--accent); }
+.marque:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+h1, h2, .hero h1, .n1-t, .nums b, .run-stats b, .step h3, .duo h3 { font-family: var(--font-logo); font-weight: 400; letter-spacing: .01em; font-synthesis: none; }
+.hero h1 { line-height: .95; }
+
 /* Page épurée : une colonne, pas de cartes, beaucoup d'air */
 main.wrap { position: relative; z-index: 1; }
 .wrap.mini { max-width: 1040px; }
 .mini .hero { padding: 72px 0 40px; }
-.mini .hero h1 { font-size: clamp(40px, 7vw, 88px); letter-spacing: -0.035em; margin-bottom: 18px; }
+.mini .hero h1 { font-size: clamp(52px, 8.4vw, 112px); letter-spacing: .005em; margin-bottom: 18px; }
 .mini .hero p { font-size: clamp(17px, 1.6vw, 20px); max-width: 620px; }
 .links { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; margin-top: 28px; }
 .links a { font: 600 15px var(--font-display); color: var(--fg); text-underline-offset: 5px; text-decoration-thickness: 1.5px; }
@@ -16,7 +24,7 @@ main.wrap { position: relative; z-index: 1; }
 .links a.go:hover span { transform: translateX(4px); }
 
 .blk { padding: 56px 0 0; }
-.blk > h2 { font-size: clamp(22px, 2.6vw, 30px); letter-spacing: -0.02em; margin: 0 0 4px; }
+.blk > h2 { font-size: clamp(30px, 3.4vw, 40px); margin: 0 0 4px; }
 .blk > .sub { color: var(--muted); font-size: 14px; margin: 0 0 22px; }
 
 /* L'édition */
@@ -25,7 +33,7 @@ main.wrap { position: relative; z-index: 1; }
 .n1-play { all: unset; position: relative; cursor: pointer; border-radius: 18px; flex: none; }
 .n1 img, .n1 .ph { width: clamp(108px, 15vw, 168px); aspect-ratio: 1; border-radius: 18px; object-fit: cover; background: var(--card); flex: none; box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--accent) 55%, transparent); }
 .n1-l { font: 600 13px var(--font-display); color: var(--accent); margin: 0 0 6px; letter-spacing: .02em; }
-.n1-t { font: 700 clamp(30px, 4.6vw, 56px)/1.02 var(--font-display); letter-spacing: -0.03em; margin: 0 0 8px; }
+.n1-t { font: 400 clamp(40px, 6vw, 72px)/.95 var(--font-logo); letter-spacing: .01em; margin: 0 0 8px; }
 .n1-a { font-size: clamp(17px, 1.8vw, 21px); color: var(--muted); margin: 0; }
 .chron { margin-top: 40px; max-width: 66ch; }
 .chron p { font-size: clamp(17px, 1.5vw, 19px); line-height: 1.75; margin: 0 0 16px; }
@@ -65,10 +73,10 @@ main.wrap { position: relative; z-index: 1; }
 /* Les chiffres : grands nombres, sans fond */
 .nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; }
 .nums div { border-top: 2px solid var(--fg); padding-top: 14px; }
-.nums b { display: block; font: 700 clamp(28px, 3.4vw, 42px)/1 var(--font-display); letter-spacing: -0.03em; margin-bottom: 8px; }
+.nums b { display: block; font: 400 clamp(38px, 4.4vw, 54px)/1 var(--font-logo); letter-spacing: .01em; margin-bottom: 8px; }
 .nums span { color: var(--muted); font-size: 14px; }
 .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; }
-.duo h3 { font-size: 17px; margin: 0 0 2px; }
+.duo h3 { font-size: 22px; margin: 0 0 2px; }
 .duo .sub { color: var(--muted); font-size: 13px; margin: 0 0 16px; }
 
 .archive { display: grid; }
@@ -82,7 +90,7 @@ main.wrap { position: relative; z-index: 1; }
 .empty p { color: var(--muted); margin: 0; }
 .mini .foot { padding-top: 72px; max-width: 760px; }
 .sec { padding: 44px 0 0; }
-.sec > h2 { font-size: clamp(24px, 3vw, 34px); margin: 0 0 6px; }
+.sec > h2 { font-size: clamp(32px, 4vw, 46px); margin: 0 0 6px; }
 .sec > .sub { color: var(--muted); margin: 0 0 16px; }
 
 /* Bouton lecture posé sur une pochette : apparaît au survol, reste visible sur le titre en cours */

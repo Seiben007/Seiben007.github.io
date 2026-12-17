@@ -8,15 +8,15 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='5' width='26' height='22' rx='5' fill='%237c3aed'/%3E%3Cpath d='M9 12h14M9 16h14M9 20h9' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../../data-commun/ui.css" />
-  <link rel="stylesheet" href="../style.css" />
-  <link rel="stylesheet" href="coulisses.css" />
+  <link rel="stylesheet" href="../style.css?v=20261217b" />
+  <link rel="stylesheet" href="coulisses.css?v=20261217b" />
   <script>try { if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark'); } catch {}</script>
 </head>
 <body>
   <header class="bar"><div class="bar-in">
-    <a class="back" href="../"><b>AP</b><span data-t="back">Le journal du Top</span></a>
+    <a class="marque" href="../">La chronique <em>du Top</em></a>
     <span class="sp"></span>
     <button class="ctl" id="lang" type="button">EN</button>
     <button class="ctl solid" id="theme" type="button" data-t-aria="theme" aria-label="Changer de thème">
@@ -40,7 +40,14 @@
     <section class="sec">
       <h2 data-t="flow.t">Le workflow</h2>
       <p class="sub" data-t="flow.s">Le schéma tel qu’il apparaît dans n8n. Cliquez sur un nœud pour lire ce qu’il fait et ce qu’il a produit lors de la dernière exécution.</p>
-      <div class="card flow-card"><div class="flow-scroll"><div id="flow"></div></div></div>
+      <div class="card flow-card">
+        <div class="zoom">
+          <button class="ctl" id="z-out" type="button" data-z="zout" aria-label="Dézoomer">−</button>
+          <button class="ctl" id="z-fit" type="button" data-z="zfit" aria-label="Voir tout le schéma"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+          <button class="ctl" id="z-in" type="button" data-z="zin" aria-label="Zoomer">+</button>
+        </div>
+        <div class="flow-scroll"><div id="flow"></div></div>
+      </div>
     </section>
 
     <section class="sec">
@@ -69,6 +76,6 @@
     <footer class="foot"><span data-t="foot">n8n Community Edition (licence Sustainable Use, gratuite en auto-hébergement), API publique de Deezer, Groq (modèles GPT-OSS) pour l’écriture.</span></footer>
   </main>
   <script type="module" src="../ondes.js"></script>
-  <script type="module" src="coulisses.js"></script>
+  <script type="module" src="coulisses.js?v=20261217b"></script>
 </body>
 </html>

@@ -8,14 +8,14 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='5' width='26' height='22' rx='5' fill='%237c3aed'/%3E%3Cpath d='M9 12h14M9 16h14M9 20h9' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../data-commun/ui.css" />
-  <link rel="stylesheet" href="style.css?v=20261217" />
+  <link rel="stylesheet" href="style.css?v=20261217b" />
   <script>try { if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark'); } catch {}</script>
 </head>
 <body>
   <header class="bar"><div class="bar-in">
-    <a class="back" href="../projets/"><b>AP</b><span data-t="back">Mes projets</span></a>
+    <a class="marque" href="./">La chronique <em>du Top</em></a>
     <span class="sp"></span>
     <button class="ctl" id="lang" type="button">EN</button>
     <button class="ctl solid" id="theme" type="button" data-t-aria="theme" aria-label="Changer de thème">
@@ -25,8 +25,8 @@
 
   <main class="wrap mini">
     <section class="hero">
-      <h1 data-t="h1">La chronique <em>du Top.</em></h1>
-      <p data-t="lead">Le Top France Deezer, lu et raconté par un automate n8n, chaque lundi et mercredi à 14 h.</p>
+      <h1 data-t="h1">Le Top France, <em>raconté par un automate.</em></h1>
+      <p data-t="lead">Chaque lundi et mercredi à 14 h, un workflow n8n lit le Top France Deezer, mesure ce qui a bougé et en écrit la chronique.</p>
       <div class="links">
         <a class="go" href="coulisses/"><span data-t="cta.c">Dans les coulisses</span><span aria-hidden="true">→</span></a>
         <a href="https://github.com/Seiben007/Seiben007.github.io/tree/main/projects/ia-automatisation/chronique-top" data-t="cta.g">Le workflow sur GitHub</a>
@@ -38,6 +38,6 @@
     <footer class="foot"><span data-t="src">Classement : playlist « Top France » de Deezer, via son API publique. Chronique écrite par une IA à partir des seuls faits calculés par l’automate ; à défaut, un texte de secours est composé à partir des mêmes faits.</span></footer>
   </main>
   <script type="module" src="ondes.js"></script>
-  <script type="module" src="app.js?v=20261217"></script>
+  <script type="module" src="app.js?v=20261217b"></script>
 </body>
 </html>
