@@ -50,6 +50,7 @@ const host = (u) => new URL(u).hostname.replace(/^www\./, '');
             <figure class={`fig ${b.pos}${b.logo ? ' logo' : ''}`}>
               <img src={base + b.src} alt={b.alt.fr} data-alt-en={b.alt.en} loading="lazy" />
               {!b.logo && <figcaption><L t={b.alt} />{b.credit && <span class="credit"> · <a href={b.credit.url} target="_blank" rel="noopener noreferrer">{b.credit.by}</a>, {b.credit.lic}</span>}</figcaption>}
+              {b.logo && b.credit && <figcaption class="credit lcred"><a href={b.credit.url} target="_blank" rel="noopener noreferrer">{b.credit.by}</a>, {b.credit.lic}</figcaption>}
             </figure>
           );
           if (b.t === 'gallery') return (
@@ -139,6 +140,7 @@ const host = (u) => new URL(u).hostname.replace(/^www\./, '');
   .fig.wide { clear: both; margin: 32px 0; }
   .fig.logo { width: 150px; }
   .fig.logo img { background: #fff; padding: 14px; border-radius: 20px; }
+  .fig.logo .lcred { font-size: 12px; text-align: center; }
   .gallery { clear: both; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 24px 0 8px; }
   .gallery .fig { margin: 0; }
   .gallery img { aspect-ratio: 16 / 10; object-fit: cover; }

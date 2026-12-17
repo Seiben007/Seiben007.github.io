@@ -66,38 +66,36 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
     </ul>
   </section>
 
-  <!-- 3 · Phrase qui s'allume mot à mot au scroll -->
-  <section class="wrap statement-wrap">
-    <p class="g statement" data-scroll-words data-i18n-words="home.statement">{t('home.statement')}</p>
-    <p class="tech-row"><span class="tech">scroll-linked</span></p>
-  </section>
-
-  <!-- 4 · Compteurs animés -->
+  <!-- 3 · Encadré compact : la phrase (mots allumés au scroll), le site en chiffres, la méthode -->
   <section class="wrap">
-    <p class="kick" data-i18n="home.s.k">{t('home.s.k')}</p>
-    <div class="stats">
-      {stats.map((s) => (
-        <div class="stat reveal">
-          <p class="g num"><span data-count={s.n}>{s.n}</span></p>
-          <p class="tl" data-i18n={s.key}>{t(s.key)}</p>
+    <div class="recap reveal" data-steps>
+      <p class="g statement" data-scroll-words data-i18n-words="home.statement">{t('home.statement')}</p>
+      <div class="recap-grid">
+        <div>
+          <p class="kick" data-i18n="home.s.k">{t('home.s.k')}</p>
+          <div class="stats">
+            {stats.map((s) => (
+              <div class="stat">
+                <p class="g num"><span data-count={s.n}>{s.n}</span></p>
+                <p class="tl" data-i18n={s.key}>{t(s.key)}</p>
+              </div>
+            ))}
+          </div>
         </div>
-      ))}
-    </div>
-  </section>
-
-  <!-- 5 · Méthode : cartes en cascade + ligne qui se trace au scroll (sans bloquer le défilement) -->
-  <section class="wrap steps-wrap" data-steps>
-    <p class="kick" data-i18n="home.p.k">{t('home.p.k')}</p>
-    <h2 class="g h2" data-i18n="home.p.title">{t('home.p.title')}</h2>
-    <div class="steps-line" aria-hidden="true"><span></span></div>
-    <div class="steps">
-      {steps.map((n) => (
-        <article class={`step step-${n} reveal`} style={`transition-delay:${(n - 1) * 120}ms`} data-tilt>
-          <span class="g step-n">0{n}</span>
-          <h3 class="g" data-i18n={`home.p${n}t`}>{t(`home.p${n}t`)}</h3>
-          <p data-i18n={`home.p${n}d`}>{t(`home.p${n}d`)}</p>
-        </article>
-      ))}
+        <div>
+          <p class="kick"><span data-i18n="home.p.k">{t('home.p.k')}</span> · <span data-i18n="home.p.title">{t('home.p.title')}</span></p>
+          <div class="steps-line" aria-hidden="true"><span></span></div>
+          <ol class="steps">
+            {steps.map((n) => (
+              <li class={`step step-${n}`}>
+                <span class="g step-n">0{n}</span>
+                <h3 class="g" data-i18n={`home.p${n}t`}>{t(`home.p${n}t`)}</h3>
+                <p data-i18n={`home.p${n}d`}>{t(`home.p${n}d`)}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -301,31 +299,25 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
 
   .tech-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 20px 0 0; }
 
-  /* Phrase */
-  .statement-wrap { padding-block: 120px; }
-  .statement { margin: 0; font-size: clamp(36px, 5.6vw, 76px); line-height: 1.08; letter-spacing: -0.04em; font-weight: 600; max-width: 1100px; }
-
-  /* Compteurs */
-  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-  .stat { border-top: 2px solid var(--fg); padding-top: 20px; }
-  .num { margin: 0 0 8px; font-size: clamp(56px, 7vw, 96px); font-weight: 700; letter-spacing: -0.05em; line-height: 1; }
+  /* Encadré compact : phrase + chiffres + méthode */
+  .recap { margin-top: 96px; background: var(--card); border-radius: 28px; padding: clamp(24px, 3.5vw, 40px); }
+  .statement { margin: 0 0 28px; font-size: clamp(22px, 2.6vw, 34px); line-height: 1.2; letter-spacing: -0.03em; font-weight: 600; max-width: 900px; }
+  .recap-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 32px; }
+  .recap .kick { margin-bottom: 14px; }
+  .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; }
+  .stat { border-top: 2px solid var(--fg); padding-top: 10px; }
+  .num { margin: 0 0 2px; font-size: clamp(32px, 3.4vw, 44px); font-weight: 700; letter-spacing: -0.04em; line-height: 1; }
   .stat:nth-child(odd) .num { color: var(--orange); }
-  .stat .tl { color: var(--muted); font-weight: 500; }
-
-  /* Méthode */
-  .steps-wrap { padding-top: 120px; position: relative; }
-  .steps-wrap .h2 { margin-bottom: 48px; }
-  .steps-line { height: 4px; border-radius: 4px; background: var(--card); margin-bottom: 24px; overflow: hidden; }
+  .stat .tl { margin: 0; color: var(--muted); font-weight: 500; font-size: 14px; line-height: 1.35; }
+  .steps-line { height: 3px; border-radius: 3px; background: var(--bg); margin-bottom: 12px; overflow: hidden; }
   .steps-line span { display: block; height: 100%; background: linear-gradient(90deg, var(--orange), var(--green)); transform: scaleX(var(--p, 0)); transform-origin: left; }
-  .steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-  .step { position: relative; overflow: hidden; min-height: 340px; border-radius: 28px; padding: 28px; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; }
-  .step-1 { background: var(--orange); color: #111; }
-  .step-2 { background: var(--card); }
-  .step-3 { background: var(--green); color: #04200f; }
-  .step-4 { background: var(--ink); color: var(--ink-fg); }
-  .step-n { position: absolute; top: 22px; left: 28px; font-size: 80px; font-weight: 700; letter-spacing: -0.05em; opacity: .25; line-height: 1; }
-  .step h3 { margin: 0; font-size: 30px; letter-spacing: -0.04em; }
-  .step p { margin: 0; font-size: 16px; line-height: 1.5; }
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .step { position: relative; border-radius: 18px; padding: 14px 16px 14px 56px; background: var(--bg); }
+  .step-1 .step-n { color: var(--orange); }
+  .step-3 .step-n { color: var(--green); }
+  .step-n { position: absolute; top: 14px; left: 16px; font-size: 22px; font-weight: 700; letter-spacing: -0.04em; line-height: 1; opacity: .9; }
+  .step h3 { margin: 0 0 2px; font-size: 18px; letter-spacing: -0.03em; }
+  .step p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
 
   /* Terrain de jeu 3D */
   .chat-box { margin-top: 120px; background: var(--card); border-radius: 36px; padding: 48px; }
@@ -412,7 +404,7 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
     .cats { grid-template-columns: minmax(0, 1fr); }
     .cat { min-height: 0; }
     .cat-name { margin-top: 8px; }
-    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 32px; }
+    .recap-grid { grid-template-columns: minmax(0, 1fr); }
     .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .playground, .music-box, .chat-box { padding: 32px 22px; }
     .chat-frame { height: 560px; border-radius: 20px; }
@@ -422,8 +414,6 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
     .cats, .steps { grid-template-columns: minmax(0, 1fr); }
     .pg-stage { height: 420px; }
     .pg-legend { display: none; }
-    .step { min-height: 260px; }
     .cta { padding: 36px 24px; }
-    .statement-wrap { padding-block: 80px; }
   }
 </style>

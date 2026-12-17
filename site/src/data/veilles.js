@@ -13,11 +13,15 @@
 //   { t: 'sources', groups: [{ title: { fr, en }, links: [url] }] }
 
 import musiqueSante from './veille-musique-sante.js';
+import androidStudio from './veille-android-studio.js';
+import claudeCode from './veille-claude-code.js';
 
 const UE = 'veilles/unreal-engine/';
 const IA = 'veilles/ia-generative-son/';
 
 export const veilles = [
+  claudeCode,
+  androidStudio,
   musiqueSante,
   {
     slug: 'ia-generative-son',

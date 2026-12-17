@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=Bebas+Neue&family=Kalam:wght@400;700&family=Nunito:wght@700;900&family=Rubik+Spray+Paint&family=Pixelify+Sans:wght@500;700&display=block" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  .t { width: 1440px; height: 900px; position: relative; overflow: hidden; display: none; }
+  .t.on { display: block; }
+  svg { display: block; }
+  .abs { position: absolute; }
+</style>
+</head>
+<body>
+
+<!-- 1 · Budget de poche : pièces orange, anneau du mois -->
+<section class="t" id="budget" style="background:#fff4ea">
+  <svg class="abs" width="1440" height="900" viewBox="0 0 1440 900">
+    <defs>
+      <linearGradient id="coin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb06b"/><stop offset="1" stop-color="#ff7a1a"/></linearGradient>
+      <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2620a"/><stop offset="1" stop-color="#b84c00"/></linearGradient>
+    </defs>
+    <!-- anneau du mois -->
+    <g transform="translate(1010 450)">
+      <circle r="300" fill="none" stroke="#ffe2c9" stroke-width="56"/>
+      <circle r="300" fill="none" stroke="#ff7a1a" stroke-width="56" stroke-linecap="round" stroke-dasharray="820 2000" transform="rotate(-90)"/>
+      <circle r="300" fill="none" stroke="#3ddc84" stroke-width="56" stroke-linecap="round" stroke-dasharray="330 2000" transform="rotate(78)"/>
+      <circle r="300" fill="none" stroke="#14161c" stroke-width="56" stroke-linecap="round" stroke-dasharray="120 2000" transform="rotate(158)"/>
+      <!-- pile de pièces -->
+      <g transform="translate(0 70)">
+        <g id="pc">
+          <ellipse cx="0" cy="18" rx="150" ry="52" fill="url(#edge)"/>
+          <rect x="-150" y="0" width="300" height="18" fill="url(#edge)"/>
+          <ellipse cx="0" cy="0" rx="150" ry="52" fill="url(#coin)"/>
+          <ellipse cx="0" cy="0" rx="118" ry="40" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="5"/>
+        </g>
+        <use href="#pc" y="-34"/><use href="#pc" y="-68"/><use href="#pc" y="-102"/>
+        <g transform="translate(0 -136)">
+          <ellipse cx="0" cy="18" rx="150" ry="52" fill="url(#edge)"/>
+          <rect x="-150" y="0" width="300" height="18" fill="url(#edge)"/>
+          <ellipse cx="0" cy="0" rx="150" ry="52" fill="url(#coin)"/>
+          <ellipse cx="0" cy="0" rx="118" ry="40" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="5"/>
+          <text x="0" y="22" text-anchor="middle" font-family="Space Grotesk" font-weight="700" font-size="72" fill="#fff" transform="scale(1 .62) translate(0 -6)">€</text>
+        </g>
+      </g>
+    </g>
+  </svg>
+  <div class="abs" style="left:110px;top:300px;font-family:'Space Grotesk';color:#14161c">
+    <div style="font-size:30px;font-weight:500;color:#ff7a1a;letter-spacing:.02em" data-fr="3 s · hors-ligne" data-en="3 s · offline"></div>
+    <div style="font-size:108px;font-weight:700;letter-spacing:-.05em;line-height:.95;margin-top:14px" data-fr="Budget<br/>de poche" data-en="Pocket<br/>budget"></div>
+  </div>
+</section>
+
+<!-- 2 · Kanban : post-it et émojis -->
+<section class="t" id="kanban" style="background:#fff8f1">
+  <svg class="abs" width="1440" height="900" viewBox="0 0 1440 900" id="confetti"></svg>
+  <div class="abs" style="left:0;right:0;top:150px;display:flex;justify-content:center;gap:56px">
+    <div style="width:330px;height:330px;border-radius:26px;background:#ffc94d;transform:rotate(-7deg);box-shadow:0 30px 60px -30px rgba(80,40,0,.5);display:grid;place-items:center;font-size:170px;font-family:'Noto Color Emoji'">📌</div>
+    <div style="width:330px;height:330px;border-radius:26px;background:#ff8a3d;transform:rotate(4deg) translateY(40px);box-shadow:0 30px 60px -30px rgba(80,40,0,.5);display:grid;place-items:center;font-size:170px;font-family:'Noto Color Emoji'">✅</div>
+    <div style="width:330px;height:330px;border-radius:26px;background:#a7e8c4;transform:rotate(-3deg);box-shadow:0 30px 60px -30px rgba(80,40,0,.5);display:grid;place-items:center;font-size:170px;font-family:'Noto Color Emoji'">🎉</div>
+  </div>
+  <div class="abs" style="left:0;right:0;bottom:90px;text-align:center;font-family:'Space Grotesk';font-weight:700;font-size:96px;letter-spacing:-.05em;color:#1d1a22" data-fr='Kanban <span style="color:#ff8a3d">à plusieurs</span>' data-en='Kanban <span style="color:#ff8a3d">together</span>'></div>
+</section>
+
+<!-- 3 · Aymeric ? : juste le nom, écrit à la main sur fond blanc -->
+<section class="t" id="chatbot" style="background:#fff">
+  <div class="abs" style="inset:0;display:grid;place-items:center">
+    <div style="font-family:Kalam;font-weight:700;font-size:250px;color:#262626;letter-spacing:-.01em;transform:rotate(-2deg)" data-fr="Aymeric&#8239;?" data-en="Aymeric?"></div>
+  </div>
+  <svg class="abs" width="1440" height="900" viewBox="0 0 1440 900">
+    <path d="M330 640 C 560 606, 860 612, 1120 628" fill="none" stroke="#f2da86" stroke-width="14" stroke-linecap="round" opacity=".9"/>
+  </svg>
+</section>
+
+<!-- 4 · The Way of the Maze : forêt-labyrinthe vue de dessus -->
+<section class="t" id="maze" style="background:#9ccc74">
+  <svg class="abs" width="1440" height="900" viewBox="0 0 1440 900" id="mz"></svg>
+  <div class="abs" style="left:96px;top:96px;padding:30px 40px 34px;background:#fffaf0;border:6px solid #1f2d1a;border-radius:26px;box-shadow:12px 12px 0 #1f2d1a;font-family:Nunito;color:#1f2d1a">
+    <div style="font-weight:900;font-size:84px;line-height:.98;letter-spacing:-.02em">The Way<br/>of the Maze</div>
+    <div style="font-weight:700;font-size:30px;margin-top:14px;color:#e0402e" data-fr="piège l’IA dans la forêt" data-en="trap the AI in the forest"></div>
+  </div>
+</section>
+
+<!-- 5 · Dashboard open data : la France des départements -->
+<section class="t" id="dashboard" style="background:#111214">
+  <svg class="abs" id="fr" style="left:720px;top:40px" width="760" height="820" viewBox="0 0 1060 1000"></svg>
+  <div class="abs" style="left:110px;top:250px;font-family:'Space Grotesk';color:#f4f4f1">
+    <div style="font-size:30px;color:#ff7a1a;font-weight:500;letter-spacing:.02em">Open data · 2021 – 2025</div>
+    <div style="font-size:176px;font-weight:700;letter-spacing:-.06em;line-height:.9;margin-top:18px" data-fr="276&#8239;000" data-en="276,000"></div>
+    <div style="font-size:46px;font-weight:500;letter-spacing:-.02em;margin-top:18px;color:#c9cbc6" data-fr="accidents de la route" data-en="road accidents"></div>
+  </div>
+</section>
+
+<!-- 6 · Étude exploratoire : la rue de maisons lilloises, hauteur = prix au m² -->
+<section class="t" id="etude" style="background:#f4efe6">
+  <svg class="abs" width="1440" height="900" viewBox="0 0 1440 900" id="rue"></svg>
+  <div class="abs" style="left:96px;top:84px;font-family:'Space Grotesk';color:#1b1b1b">
+    <div style="font-size:28px;font-weight:500;color:#9c3b22;letter-spacing:.02em" data-fr="Maisons · prix médian au m² (2022-2025)" data-en="Houses · median price per m² (2022-2025)"></div>
+    <div style="font-size:92px;font-weight:700;letter-spacing:-.05em;line-height:.95;margin-top:10px" data-fr="Métropole lilloise" data-en="Greater Lille"></div>
+  </div>
+</section>
+
+<!-- 7 · Musique et générations : vinyle vert et décennies -->
+<section class="t" id="musique" style="background:#0f2417">
+  <svg class="abs" width="1440" height="900" viewBox="0 0 1440 900">
+    <defs><radialGradient id="vg" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#1c1c1c"/><stop offset="1" stop-color="#050505"/></radialGradient></defs>
+    <g transform="translate(1040 450)">
+      <circle r="340" fill="url(#vg)"/>
+      <g fill="none" stroke="#2a2a2a" stroke-width="2">
+        <circle r="320"/><circle r="296"/><circle r="272"/><circle r="248"/><circle r="224"/><circle r="200"/><circle r="176"/><circle r="152"/>
+      </g>
+      <path d="M -300 -150 A 336 336 0 0 1 -60 -330" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="22" stroke-linecap="round"/>
+      <circle r="118" fill="#3ddc84"/>
+      <circle r="12" fill="#0f2417"/>
+      <text y="-46" text-anchor="middle" font-family="Space Grotesk" font-weight="700" font-size="26" fill="#04200f" letter-spacing="3">33 ⅓</text>
+    </g>
+  </svg>
+  <div class="abs" style="left:96px;top:190px;font-family:'Space Grotesk';color:#eafff1">
+    <div style="font-size:104px;font-weight:700;letter-spacing:-.05em;line-height:.93" data-fr='Musique<br/>et <span style="color:#3ddc84">générations</span>' data-en='Music<br/>and <span style="color:#3ddc84">generations</span>'></div>
+  </div>
+  <div class="abs" style="left:96px;bottom:130px;display:flex;gap:12px;font-family:'Space Grotesk';font-size:28px;font-weight:700">
+    <span style="padding:10px 18px;border-radius:999px;border:2px solid #3ddc84;color:#3ddc84">60s</span><span style="padding:10px 18px;border-radius:999px;border:2px solid #3ddc84;color:#3ddc84">80s</span><span style="padding:10px 18px;border-radius:999px;border:2px solid #3ddc84;color:#3ddc84">00s</span><span style="padding:10px 18px;border-radius:999px;background:#3ddc84;color:#04200f">20s</span>
+  </div>
+</section>
+
+<!-- 8 · The Master of the Shapes : sculpture 3D (Three.js) -->
+<section class="t" id="shapes" style="background:radial-gradient(circle at 70% 45%, #ffffff 0, #ecdfff 55%, #d7c3ff 100%)">
+  <canvas id="c3d" class="abs" width="1440" height="900" style="left:0;top:0"></canvas>
+  <div class="abs" style="left:92px;top:110px;font-family:'Rubik Spray Paint';font-size:112px;line-height:.92;color:#ff8c1a;text-shadow:6px 6px 0 #2a0a5e, 12px 12px 0 #ff3d3d;transform:rotate(-3deg);transform-origin:left top">The Master<br/>of the Shapes</div>
+</section>
+
+<!-- 9 · La chronique du Top : logo, ondes, n° 1 -->
+<section class="t" id="chronique" style="background:#0d0716">
+  <svg class="abs" width="1440" height="900" viewBox="0 0 1440 900" id="ond"></svg>
+  <div class="abs" style="left:96px;top:150px;font-family:'Bebas Neue';color:#f5f0ff;font-size:200px;line-height:.86;letter-spacing:.01em" data-fr='La chronique<br/><span style="color:#a07aff">du Top</span>' data-en='The <span style="color:#a07aff">Top</span><br/>chronicle'></div>
+  <div class="abs" style="right:110px;top:150px;width:220px;height:220px;border-radius:50%;background:#a07aff;display:grid;place-items:center;font-family:'Bebas Neue';font-size:120px;color:#12081f;padding-top:12px">N°1</div>
+  <div class="abs" style="left:100px;bottom:96px;display:flex;gap:14px;align-items:flex-end" id="eq"></div>
+</section>
+
+<script type="importmap">{ "imports": { "three": "/projects/jeux-musique/the-master-of-the-shapes/node_modules/three/build/three.module.js" } }</script>
+<script type="module">
+import * as THREE from 'three';
+const show = (id) => { document.querySelectorAll('.t').forEach((s) => s.classList.toggle('on', s.id === id)); };
+window.show = show;
+window.lang = (l) => { document.querySelectorAll('[data-fr]').forEach((e) => { e.innerHTML = e.dataset[l]; }); };
+window.lang('fr');
+
+// confettis (kanban)
+{
+  const svg = document.getElementById('confetti'); let s = 7;
+  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const cols = ['#ff8a3d', '#ffc94d', '#3ddc84', '#7b6cf6', '#ff5fa2'];
+  for (let i = 0; i < 70; i++) {
+    const x = rnd() * 1440, y = rnd() * 900, c = cols[i % 5], r = rnd() * 360;
+    svg.insertAdjacentHTML('beforeend', `<rect x="${x}" y="${y}" width="${10 + rnd() * 12}" height="${6 + rnd() * 6}" rx="3" fill="${c}" opacity=".8" transform="rotate(${r} ${x} ${y})"/>`);
+  }
+}
+
+// forêt-labyrinthe (maze) : labyrinthe parfait, arbres = murs
+{
+  const svg = document.getElementById('mz'), C = 21, R = 13, cs = 68, ox = (1440 - C * cs) / 2, oy = (900 - R * cs) / 2;
+  let s = 11; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const wall = Array.from({ length: R }, () => Array(C).fill(1));
+  const st = [[1, 1]]; wall[1][1] = 0;
+  while (st.length) {
+    const [y, x] = st.at(-1);
+    const n = [[0, 2], [0, -2], [2, 0], [-2, 0]].map(([dy, dx]) => [y + dy, x + dx, dy, dx]).filter(([a, b]) => a > 0 && b > 0 && a < R - 1 && b < C - 1 && wall[a][b]);
+    if (!n.length) { st.pop(); continue; }
+    const [a, b, dy, dx] = n[Math.floor(rnd() * n.length)];
+    wall[y + dy / 2][x + dx / 2] = 0; wall[a][b] = 0; st.push([a, b]);
+  }
+  let h = '';
+  for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) if (!wall[y][x]) h += `<rect x="${ox + x * cs}" y="${oy + y * cs}" width="${cs}" height="${cs}" fill="#f3dfad"/>`;
+  // chemin de l'IA (BFS de l'entrée vers une cellule lointaine)
+  const prev = {}, q = [[1, 1]], seen = new Set(['1,1']); let last = [1, 1];
+  while (q.length) { const [y, x] = q.shift(); last = [y, x]; for (const [dy, dx] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) { const a = y + dy, b = x + dx, k = a + ',' + b; if (!wall[a]?.[b] && !seen.has(k)) { seen.add(k); prev[k] = [y, x]; q.push([a, b]); } } }
+  const path = []; let cur = last; while (cur) { path.push(cur); cur = prev[cur.join(',')]; }
+  const half = path.slice(Math.floor(path.length * .35));
+  h += `<path d="${half.map(([y, x], i) => `${i ? 'L' : 'M'}${ox + x * cs + cs / 2},${oy + y * cs + cs / 2}`).join('')}" fill="none" stroke="#e0402e" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 20"/>`;
+  const [ay, ax] = half[half.length - 1];
+  h += `<circle cx="${ox + ax * cs + cs / 2}" cy="${oy + ay * cs + cs / 2}" r="22" fill="#e0402e" stroke="#1f2d1a" stroke-width="6"/>`;
+  for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) if (wall[y][x]) {
+    const cx = ox + x * cs + cs / 2, cy = oy + y * cs + cs / 2, r = cs * (.5 + rnd() * .12);
+    h += `<circle cx="${cx + 4}" cy="${cy + 6}" r="${r}" fill="#1f2d1a" opacity=".25"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="${rnd() > .5 ? '#2f6b3a' : '#2c5e31'}"/><circle cx="${cx - r * .3}" cy="${cy - r * .3}" r="${r * .38}" fill="#73aa50" opacity=".55"/>`;
+  }
+  svg.innerHTML = h;
+}
+
+// carte de France (dashboard)
+{
+  const carte = await fetch('/projects/data-analyse/dashboard-open-data/web/data/carte.json').then((r) => r.json());
+  const svg = document.getElementById('fr');
+  svg.innerHTML = Object.entries(carte).map(([k, d], i) => `<path d="${d}" fill="#ff7a1a" fill-opacity=".32" stroke="#111214" stroke-width="2.2"/>`).join('');
+}
+
+// rue de maisons lilloises (étude) : hauteur proportionnelle au prix médian d'une maison au m² (2022-2025)
+{
+  const data = [['Roubaix', 1439], ['Tourcoing', 1848], ['Armentières', 1909], ['Lille', 2870], ['Villeneuve-d’Ascq', 3091], ['Lambersart', 3719], ['Marcq-en-Barœul', 4078]];
+  const svg = document.getElementById('rue'), w = 170, gap = 10, x0 = (1440 - data.length * (w + gap) + gap) / 2, ground = 800;
+  const bricks = ['#b5543a', '#c4643f', '#a84a33', '#cf7a4d', '#b85d3e', '#9c4430', '#c86c48'];
+  let h = `<rect x="0" y="${ground}" width="1440" height="100" fill="#d9cfbf"/>`;
+  data.forEach(([nom, p], i) => {
+    const H = 120 + (p / 4078) * 360, x = x0 + i * (w + gap), y = ground - H, c = bricks[i];
+    // pignon à redents (maison flamande)
+    const st = 22, top = y - 90;
+    let pg = `M${x},${y} `;
+    for (let k = 0; k < 3; k++) pg += `L${x + k * st + 8},${y - k * 30} L${x + k * st + 8},${y - (k + 1) * 30} L${x + (k + 1) * st + 8},${y - (k + 1) * 30} `;
+    pg += `L${x + w - 3 * st - 8},${top} L${x + w - 3 * st - 8},${y - 90} `;
+    for (let k = 2; k >= 0; k--) pg += `L${x + w - k * st - 8},${y - (k + 1) * 30} L${x + w - k * st - 8},${y - k * 30} `;
+    pg += `L${x + w},${y} Z`;
+    h += `<path d="${pg}" fill="${c}"/><rect x="${x}" y="${y - 1}" width="${w}" height="${H + 1}" fill="${c}"/>`;
+    for (let r = 0; r < Math.floor((H - 70) / 70); r++) for (let k = 0; k < 2; k++) h += `<rect x="${x + 30 + k * 70}" y="${y + 24 + r * 70}" width="40" height="46" rx="6" fill="#f4efe6" opacity=".9"/>`;
+    h += `<rect x="${x + w / 2 - 20}" y="${ground - 62}" width="40" height="62" rx="18" fill="#3a2a22"/>`;
+    h += `<text x="${x + w / 2}" y="${y - 108}" text-anchor="middle" font-family="Space Grotesk" font-weight="700" font-size="30" fill="#1b1b1b">${p.toLocaleString('fr-FR')} €</text>`;
+    h += `<text x="${x + w / 2}" y="${ground + 40}" text-anchor="middle" font-family="Inter" font-weight="600" font-size="${nom.length > 12 ? 17 : 21}" fill="#5b544b">${nom}</text>`;
+  });
+  svg.innerHTML = h;
+}
+
+// ondes et égaliseur (chronique)
+{
+  const svg = document.getElementById('ond');
+  let h = '';
+  [[.9, 70, 0, 1], [.55, 46, 1.4, .8], [.35, 90, 2.6, .6]].forEach(([op, A, ph, f]) => {
+    let d = '';
+    for (let x = 0; x <= 1440; x += 8) d += `${x ? 'L' : 'M'}${x},${640 + Math.sin(x / 140 * f + ph) * A * Math.sin(x / 1440 * Math.PI)}`;
+    h += `<path d="${d}" fill="none" stroke="#a07aff" stroke-width="3" opacity="${op}"/>`;
+  });
+  svg.innerHTML = h;
+  document.getElementById('eq').innerHTML = [40, 86, 60, 120, 74, 100, 52].map((v) => `<i style="display:block;width:22px;height:${v}px;border-radius:6px;background:#a07aff"></i>`).join('');
+}
+
+// sculpture 3D (shapes)
+{
+  const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c3d'), antialias: true, alpha: true, preserveDrawingBuffer: true });
+  r.setPixelRatio(1); r.setSize(1440, 900, false);
+  r.toneMapping = THREE.ACESFilmicToneMapping;
+  const sc = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(32, 1440 / 900, .1, 100);
+  cam.position.set(4.2, 4.4, 9.6); cam.lookAt(1.1, 1.9, 0);
+  sc.add(new THREE.HemisphereLight(0xffffff, 0xc8b0ff, 1.6));
+  const sun = new THREE.DirectionalLight(0xffffff, 2.6); sun.position.set(5, 9, 6); sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048); sun.shadow.camera.left = -6; sun.shadow.camera.right = 6; sun.shadow.camera.top = 6; sun.shadow.camera.bottom = -6; sun.shadow.radius = 6;
+  r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+  sc.add(sun);
+  const mat = (c, rough = .35, metal = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: metal });
+  const add = (g, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = o.receiveShadow = true; sc.add(o); return o; };
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: .18 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; sc.add(ground);
+  // une petite sculpture : socle, cylindre, cube penché, pyramide, sphère
+  const rb = (w, h, d, rad) => { const s = new THREE.Shape(); s.moveTo(-w / 2 + rad, -h / 2); s.lineTo(w / 2 - rad, -h / 2); s.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + rad); s.lineTo(w / 2, h / 2 - rad); s.quadraticCurveTo(w / 2, h / 2, w / 2 - rad, h / 2); s.lineTo(-w / 2 + rad, h / 2); s.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - rad); s.lineTo(-w / 2, -h / 2 + rad); s.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + rad, -h / 2); const g = new THREE.ExtrudeGeometry(s, { depth: d - 2 * rad, bevelEnabled: true, bevelThickness: rad, bevelSize: rad, bevelSegments: 6 }); g.translate(0, 0, -(d - 2 * rad) / 2); return g; };
+  add(rb(3.2, .7, 3.2, .18), mat(0x7b2cf5, .45), 2.4, .35, 0);
+  add(new THREE.CylinderGeometry(.8, .8, 1.5, 64), mat(0xff8c1a, .3), 1.7, 1.45, .3);
+  add(rb(1.3, 1.3, 1.3, .16), mat(0x3ddc84, .3), 3.25, 1.35, -.2, 0, .5, .12);
+  add(new THREE.ConeGeometry(.75, 1.25, 4), mat(0xff5fa2, .35), 1.7, 2.82, .3, 0, .6, 0);
+  add(new THREE.SphereGeometry(.55, 64, 32), mat(0xffd34d, .15, .2), 3.25, 2.55, -.2);
+  add(new THREE.TorusGeometry(.42, .16, 32, 64), mat(0x2a0a5e, .3), 4.6, .42, 1.0, Math.PI / 2, 0, 0);
+  r.render(sc, cam);
+}
+document.body.dataset.ready = '1';
+</script>
+</body>
+</html>

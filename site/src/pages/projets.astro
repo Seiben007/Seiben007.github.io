@@ -17,7 +17,7 @@ import { GITHUB_REPO } from '../config.js';
         {projects.filter((p) => p.cat === c.id).map((p) => (
           <a class="tile card reveal" href={p.url ?? `${GITHUB_REPO}/tree/main/projects/${p.folder}`} target="_blank" rel="noopener" style={`--cat:${c.color}`}>
             <div class="shot">
-              {p.img && <img src={p.img} alt="" width="720" height="450" loading="lazy" decoding="async" />}
+              {p.img && <img src={p.img} data-src-fr={p.img} data-src-en={p.img.replace('.webp', '-en.webp')} alt="" width="1080" height="675" loading="lazy" decoding="async" />}
               {p.illus === 'flow' && (
                 <svg class="flow" viewBox="0 0 360 225" aria-hidden="true">
                   <path class="wire" d="M78 112 C110 112 110 62 142 62 M78 112 C110 112 110 162 142 162 M218 62 C250 62 250 112 282 112 M218 162 C250 162 250 112 282 112" />

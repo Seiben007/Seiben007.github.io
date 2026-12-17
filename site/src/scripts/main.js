@@ -39,6 +39,11 @@ export function applyLang(lang) {
   });
   const ds = document.documentElement.dataset;
   if (ds.titleEn) document.title = lang === 'en' ? ds.titleEn : ds.titleFr;
+  // images avec du texte : une version par langue
+  document.querySelectorAll('img[data-src-en]').forEach((el) => {
+    const src = lang === 'en' ? el.dataset.srcEn : el.dataset.srcFr;
+    if (el.getAttribute('src') !== src) el.setAttribute('src', src);
+  });
   document.querySelectorAll('img[data-alt-en]').forEach((el) => {
     if (el.dataset.altFr == null) el.dataset.altFr = el.alt;
     el.alt = lang === 'en' ? el.dataset.altEn : el.dataset.altFr;

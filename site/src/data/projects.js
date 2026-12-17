@@ -1,7 +1,7 @@
 // Catalogue des projets affichés sur la page « Découvrir mes projets ».
 // status: 'idea' (Bientôt) ou 'live' (avec url).
 // host : où le projet est hébergé GRATUITEMENT.
-// img : vignette (capture du projet, dans site/public/projets/) ; illus : illustration dessinée quand il n'y a pas encore de page.
+// img : visuel d'identité du projet (pas une capture), dans site/public/projets/, avec sa version anglaise <nom>-en.webp ; illus : illustration dessinée quand il n'y a pas encore de page.
 // tech : technologies (noms propres, non traduits) ; skills : compétences mises en avant, en FR et EN.
 export const categories = [
   { id: 'apps', key: 'cat.apps', color: 'var(--orange)' },
