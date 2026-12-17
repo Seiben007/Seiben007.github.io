@@ -31,7 +31,7 @@ async function viaRelay(question, history) {
 
 // 2. Pollinations (null = pause imposée, à refaire)
 async function viaPollinations(question, history) {
-  const res = await post(POLLINATIONS, { model: 'openai', response_format: { type: 'json_object' }, messages: buildMessages(question, history) });
+  const res = await post(POLLINATIONS, { model: 'openai', response_format: { type: 'json_object' }, messages: buildMessages(question, history, 15000) });
   if (res.status === 402 || res.status === 429) {
     const body = await res.text();
     const wait = Number(res.headers.get('Retry-After')) || Number(body.match(/after (\d+)\s*s/i)?.[1]) || 45;

@@ -66,6 +66,10 @@ jobs:
         run: npm ci && npm run build && cp -r dist ../../../../site/dist/maze
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}/maze/
+      # Le chatbot connaît tout ce qui est publié sur le site : sa fiche est regénérée
+      # à partir des données du portfolio (projets, veilles, CV) avant d'être déployée.
+      - name: Mettre à jour la fiche du chatbot
+        run: node ../projects/ia-automatisation/chatbot-cv/scripts/site-facts.mjs
       # Relais IA gratuit du chatbot (Cloudflare Workers). Les clés restent dans les secrets.
       - name: Déployer le relais IA du chatbot
         if: env.HAS_CF == 'true'

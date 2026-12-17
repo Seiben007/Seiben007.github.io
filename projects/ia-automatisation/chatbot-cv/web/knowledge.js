@@ -16,6 +16,8 @@ export const themes = {
 const BIRTH = new Date(2001, 8, 7);
 export const ageOn = (now = new Date()) => now.getFullYear() - BIRTH.getFullYear() - (now < new Date(now.getFullYear(), BIRTH.getMonth(), BIRTH.getDate()) ? 1 : 0);
 
+import { siteFacts } from './site-facts.js';
+
 export const facts = [
   { id: 'qui', theme: 'profil', fr: 'Aymeric Petit, ingénieur informatique : full stack, IA et data' },
   { id: 'situation', theme: 'profil', fr: 'En recherche d’emploi, disponible immédiatement (sa mission chez Gexia est terminée)' },
@@ -25,8 +27,10 @@ export const facts = [
   { id: 'linkedin', theme: 'profil', fr: 'LinkedIn : linkedin.com/in/aymeric-petit-4b24101b9' },
   { id: 'atout', theme: 'profil', fr: 'Sa force : relier IA, data et dev, et mener un projet seul de A à Z' },
   { id: 'qualites', theme: 'profil', fr: 'Autonome, curieux, collaboratif, créatif, autodidacte' },
-  { id: 'langues', theme: 'profil', fr: 'Français natif · Anglais B2 (TOEIC 805/990)' },
-  { id: 'contact', theme: 'profil', fr: 'aymeric.petit7@gmail.com · 06 52 88 15 32' },
+  { id: 'langues', theme: 'profil', fr: 'Français natif, anglais B2 (TOEIC 805/990)' },
+  { id: 'toeic', theme: 'profil', fr: 'Le score de 805/990 au TOEIC correspond au niveau B2 : un anglais professionnel, suffisant pour travailler au quotidien en anglais' },
+  { id: 'allemand', theme: 'profil', fr: 'Il ne parle pas allemand. Pendant son stage en Allemagne (Worldline, Constance, 2024), il travaillait en anglais sur un projet professionnel avec une équipe internationale : collègues américains, chinois, singapouriens et allemands' },
+  { id: 'contact', theme: 'profil', fr: 'aymeric.petit7@gmail.com | 06 52 88 15 32' },
   { id: 'loisirs', theme: 'profil', fr: 'Musique, jeux vidéo, BD, cinéma, séries et course à pied' },
   { id: 'diplome', theme: 'parcours', fr: 'Ingénieur diplômé du CESI (Arras), spécialité informatique, 2025' },
   { id: 'bac', theme: 'parcours', fr: 'Bac S, spécialité ISN (informatique et sciences du numérique)' },
@@ -43,25 +47,16 @@ export const facts = [
   { id: 'etf', theme: 'experience', fr: '2022 · ETF (groupe Vinci) : deux applis de chantier' },
   { id: 'lycee', theme: 'experience', fr: '2021 · 970 ordinateurs mis à jour au lycée Gaspard Monge (Chambéry)' },
   { id: 'nb-xp', theme: 'experience', fr: 'Environ 4 ans d’expérience pro, alternance comprise' },
-  { id: 'front', theme: 'competences', fr: 'Front : React, Next.js, Vue, Nuxt, Astro, TypeScript, Three.js / WebGL, PWA, WebRTC' },
-  { id: 'back', theme: 'competences', fr: 'Back : Node.js, NestJS, FastAPI, Django, Java, PHP' },
-  { id: 'data', theme: 'competences', fr: 'Data : SQL, BigQuery, Looker, dbt, Airflow, Python / pandas, DuckDB, Power BI / DAX, modèle en étoile, statistiques' },
-  { id: 'devops', theme: 'competences', fr: 'DevOps : Docker, Kubernetes, CI/CD, GitHub Actions, GCP, Vercel, Cloudflare Workers' },
-  { id: 'mobile', theme: 'competences', fr: 'Mobile : Kotlin, Android, Bluetooth' },
-  { id: 'gestion', theme: 'competences', fr: 'Gestion de projet : cadrage, planning, risques, suivi, documentation' },
-  { id: 'game', theme: 'competences', fr: 'Game design : Unity, core loop, UX' },
-  { id: 'ia', theme: 'ia', fr: 'IA : machine learning, deep learning, CNN, PyTorch, TensorFlow' },
   { id: 'llm', theme: 'ia', fr: 'LLM et prompt engineering, intégrés dans de vraies applis' },
   { id: 'n8n', theme: 'ia', fr: 'Automates n8n / Make : e-mails générés et envoyés tout seuls, chaîne créative musicale' },
-  { id: 'maze', theme: 'ia', fr: 'The Way of the Maze : un jeu où l’on piège une IA qu’il a entraînée lui-même (PyTorch)' },
   { id: 'guitare', theme: 'musique', fr: 'Guitariste depuis l’enfance, il compose presque tous les jours sous Ableton' },
   { id: 'musique-site', theme: 'musique', fr: 'La musique de son portfolio est composée en code, dans le navigateur' },
-  { id: 'shapes', theme: 'musique', fr: 'The Master of the Shapes : jeu multijoueur où l’on sculpte un mot en 3D' },
-  { id: 'apps', theme: 'musique', fr: 'Appli de budget hors-ligne et Kanban collaboratif sans serveur' },
-  { id: 'dashboard', theme: 'competences', fr: 'Dashboard open data : 276 000 accidents de la route en tableau de bord à filtres croisés (DuckDB, modèle en étoile, kit Power BI)' },
-  { id: 'etude', theme: 'competences', fr: 'Étude exploratoire : 57 000 ventes immobilières de la métropole lilloise, issues de 15,8 millions de lignes DVF (data lake, notebook)' },
-  { id: 'musique-data', theme: 'musique', fr: 'Musique et générations : analyse des styles écoutés par tranche d’âge et du son des décennies (Spotify)' },
-  { id: 'chronique', theme: 'competences', fr: 'La chronique du Top : un automate n8n lancé chaque lundi et mercredi par GitHub Actions lit le Top France Deezer et fait écrire une chronique par une IA, chaque nœud expliqué en coulisses' },
-  { id: 'veilles', theme: 'musique', fr: 'Veilles écrites par lui : Unreal Engine, IA et son, musique qui soigne' },
+  { id: 'paiement', theme: 'competences', fr: 'Il sait intégrer un système de paiement ou de prélèvement sur un site : il l’a déjà fait, après avoir comparé les solutions du marché ; Stripe lui semble la meilleure dans de nombreux cas' },
+  { id: 'emails', theme: 'competences', fr: 'Il sait développer l’envoi d’e-mails sans n8n : formulaire de contact de son portfolio qui envoie le message par e-mail (FormSubmit), envoi d’e-mails depuis une application web, et e-mails automatiques avec n8n / Make' },
+  { id: 'portfolio', theme: 'competences', fr: 'Son portfolio (seiben007.github.io) est fait main avec Astro, sans template : Terre en 3D (WebGL) à l’accueil, traînée d’encre en Canvas, textes qui s’allument au défilement, compteurs animés, cartes inclinables en 3D, boutons aimantés, cube 3D à manipuler et à peindre (Three.js), musique et pads jouables (Web Audio API), bilingue, mode sombre, accessible, hébergé gratuitement et déployé par GitHub Actions' },
+  { id: 'animations', theme: 'competences', fr: 'Animations web 2D et 3D : CSS, Canvas 2D, SVG animé, WebGL / Three.js, animations liées au défilement ; toujours fluides (transform et opacity) et respectueuses du réglage « réduire les animations ». Exemples : son portfolio, ce chatbot écrit à la craie, le schéma animé des coulisses de la chronique du Top' },
+  { id: 'claude-code', theme: 'ia', fr: 'Développement assisté par IA : il a construit son portfolio et ses projets avec Claude Code (agent de code d’Anthropic), en cadrant, relisant et testant chaque modification' },
   { id: 'chatbot', theme: 'musique', fr: 'Ce chatbot : conçu par Aymeric, ses réponses sont rédigées par une IA générative à partir de cette fiche' },
+  // Tout ce qui est publié sur le site (projets, veilles, compétences), généré automatiquement
+  ...siteFacts,
 ];

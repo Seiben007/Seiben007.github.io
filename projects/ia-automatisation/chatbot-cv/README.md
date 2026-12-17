@@ -27,7 +27,11 @@ Tout est gratuit et aucune clé n'apparaît dans le code :
   [Pollinations.AI](https://pollinations.ai) (sans compte, ~1 réponse / 45 s par visiteur).
 - `web/app.js` : le tableau (placement libre, liens, zoom, son, thème, invitation FR / EN).
 
-Pour enrichir le chatbot, il suffit d'ajouter des lignes dans `web/knowledge.js`.
+Le chatbot connaît tout ce qui est publié sur le portfolio : `scripts/site-facts.mjs` génère
+`web/site-facts.js` à partir des données du site (projets, veilles, compétences, formation) à chaque
+déploiement. Pour ajouter une info qui n'est pas sur le site, il suffit d'ajouter une ligne dans
+`web/knowledge.js`. L'IA de secours (Pollinations) limite le message à 16 000 caractères : les infos
+de priorité 3, puis 2, sont alors retirées en premier (champ `p`).
 
 ## Brancher le relais IA (une seule fois, 10 minutes, 0 €)
 1. **Cloudflare** (sans carte bancaire) : créer un compte sur dash.cloudflare.com, ouvrir
