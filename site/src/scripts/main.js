@@ -43,6 +43,8 @@ export function applyLang(lang) {
   document.querySelectorAll('img[data-src-en]').forEach((el) => {
     const src = lang === 'en' ? el.dataset.srcEn : el.dataset.srcFr;
     if (el.getAttribute('src') !== src) el.setAttribute('src', src);
+    const set = lang === 'en' ? el.dataset.srcsetEn : el.dataset.srcsetFr;
+    if (set && el.getAttribute('srcset') !== set) el.setAttribute('srcset', set);
   });
   document.querySelectorAll('img[data-alt-en]').forEach((el) => {
     if (el.dataset.altFr == null) el.dataset.altFr = el.alt;
@@ -51,7 +53,7 @@ export function applyLang(lang) {
   const btn = document.getElementById('lang-toggle');
   if (btn) {
     btn.textContent = lang === 'en' ? 'FR' : 'EN';
-    btn.setAttribute('aria-label', lang === 'en' ? 'Passer en français' : 'Switch to English');
+    btn.setAttribute('aria-label', lang === 'en' ? 'FR, passer en français' : 'EN, switch to English'); // le nom lu contient le texte affiché
   }
   window.dispatchEvent(new Event('scroll'));
 }
@@ -373,6 +375,30 @@ export function initMusicSection() {
       setTimeout(() => pad.classList.remove('hit'), 160);
     });
     pad.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pad.dispatchEvent(new Event('pointerdown')); } });
+  });
+
+  // Clavier : 1 à 8 (rangée du haut ou pavé numérique) et la rangée du milieu jouent les pads,
+  // seulement quand la section est à l'écran et qu'on n'écrit pas dans un champ.
+  // On lit la touche physique (e.code) : ça marche en AZERTY comme en QWERTY.
+  const pads = [...box.querySelectorAll('.pad')];
+  const ROW = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK'];
+  const rowEl = box.querySelector('[data-pad-row]');
+  const fallback = (document.documentElement.lang === 'en' ? 'A' : 'Q') + ' S D F G H J K'; // AZERTY ou QWERTY
+  if (rowEl) rowEl.textContent = fallback;
+  navigator.keyboard?.getLayoutMap?.().then((map) => {
+    const keys = ROW.map((c) => (map.get(c) || '').toUpperCase());
+    if (rowEl && keys.every((k) => /^\S$/.test(k))) rowEl.textContent = keys.join(' ');
+  }).catch(() => {});
+  let inView = false;
+  new IntersectionObserver(([e]) => { inView = e.isIntersecting; }, { threshold: 0.25 }).observe(box);
+  addEventListener('keydown', (e) => {
+    if (!inView || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+    const m1 = /^(Digit|Numpad)([1-8])$/.exec(e.code);
+    const i = m1 ? Number(m1[2]) - 1 : ROW.indexOf(e.code);
+    if (i < 0 || !pads[i]) return;
+    e.preventDefault();
+    pads[i].dispatchEvent(new Event('pointerdown'));
   });
 
   // Dessin : barres de fréquences (ou une onde calme au repos)

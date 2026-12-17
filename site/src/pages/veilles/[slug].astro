@@ -5,6 +5,7 @@ import VeilleArt from '../../components/VeilleArt.astro';
 import { t } from '../../i18n/dict.js';
 import { veilles } from '../../data/veilles.js';
 import { md, fmtDate, anchor, readingMinutes } from '../../data/veille-utils.js';
+import { srcset } from '../../data/srcset.js';
 
 export function getStaticPaths() {
   return veilles.map((v) => ({ params: { slug: v.slug }, props: { v } }));
@@ -26,7 +27,7 @@ const host = (u) => new URL(u).hostname.replace(/^www\./, '');
     </header>
 
     {v.cover.src && (
-      <div class="wrap"><figure class="herofig"><img class="hero" src={base + v.cover.src} style={v.cover.pos ? `object-position:${v.cover.pos}` : undefined} alt="" width={v.cover.w ?? 1652} height={v.cover.h ?? 668} />{v.cover.credit && <figcaption class="credit hcred"><a href={v.cover.credit.url} target="_blank" rel="noopener noreferrer">{v.cover.credit.by}</a>, {v.cover.credit.lic}</figcaption>}</figure></div>
+      <div class="wrap"><figure class="herofig"><img class="hero" src={base + v.cover.src} srcset={srcset(v.cover.src, base)} sizes="(max-width: 760px) 100vw, 1100px" fetchpriority="high" style={v.cover.pos ? `object-position:${v.cover.pos}` : undefined} alt="" width={v.cover.w ?? 1652} height={v.cover.h ?? 668} />{v.cover.credit && <figcaption class="credit hcred"><a href={v.cover.credit.url} target="_blank" rel="noopener noreferrer">{v.cover.credit.by}</a>, {v.cover.credit.lic}</figcaption>}</figure></div>
     )}
 
     <div class="wrap layout">
@@ -48,13 +49,13 @@ const host = (u) => new URL(u).hostname.replace(/^www\./, '');
           if (b.t === 'svg') return <VeilleArt name={b.name} alt={b.alt} />;
           if (b.t === 'fig') return (
             <figure class={`fig ${b.pos}${b.logo ? ' logo' : ''}`}>
-              <img src={base + b.src} alt={b.alt.fr} data-alt-en={b.alt.en} loading="lazy" />
+              <img src={base + b.src} srcset={srcset(b.src, base)} sizes="(max-width: 760px) 100vw, 700px" alt={b.alt.fr} data-alt-en={b.alt.en} loading="lazy" />
               {!b.logo && <figcaption><L t={b.alt} />{b.credit && <span class="credit"> | <a href={b.credit.url} target="_blank" rel="noopener noreferrer">{b.credit.by}</a>, {b.credit.lic}</span>}</figcaption>}
               {b.logo && b.credit && <figcaption class="credit lcred"><a href={b.credit.url} target="_blank" rel="noopener noreferrer">{b.credit.by}</a>, {b.credit.lic}</figcaption>}
             </figure>
           );
           if (b.t === 'gallery') return (
-            <div class="gallery">{b.items.map((g) => <figure class="fig"><img src={base + g.src} alt={g.alt.fr} data-alt-en={g.alt.en} loading="lazy" /></figure>)}</div>
+            <div class="gallery">{b.items.map((g) => <figure class="fig"><img src={base + g.src} srcset={srcset(g.src, base)} sizes="(max-width: 760px) 100vw, 560px" alt={g.alt.fr} data-alt-en={g.alt.en} loading="lazy" /></figure>)}</div>
           );
           if (b.t === 'chips') return <ul class="chips">{b.items.map((c) => <li>{typeof c === 'string' ? c : <L t={c} />}</li>)}</ul>;
           if (b.t === 'timeline') return (

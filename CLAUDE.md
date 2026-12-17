@@ -14,6 +14,7 @@ Portfolio personnel. Le site vitrine est dans `site/` (Astro, sans framework JS)
 - Les interactions vont dans `site/src/scripts/main.js`, une fonction par effet, appelée depuis `initAll()`.
 - Les projets affichés sont dans `site/src/data/projects.js`.
 - Accessibilité : vrais `<button>` / `<a>`, `aria-label` sur les boutons-icônes, contraste suffisant.
+- Après l'ajout d'une grande image dans `site/public/projets/` ou `site/public/veilles/`, lancer `cd site && npm run images` (version mobile + srcset).
 - Vérifier `cd site && npm run build` avant chaque commit.
 
 ## Coût

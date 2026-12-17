@@ -1,0 +1,188 @@
+{
+ "projets/budget-en.webp": {
+  "w": 1080,
+  "h": 675,
+  "sm": "projets/budget-en-sm.webp",
+  "smw": 720
+ },
+ "projets/budget.webp": {
+  "w": 1080,
+  "h": 675,
+  "sm": "projets/budget-sm.webp",
+  "smw": 720
+ },
+ "projets/chatbot-en.webp": {
+  "w": 1080,
+  "h": 675,
+  "sm": "projets/chatbot-en-sm.webp",
+  "smw": 720
+ },
+ "projets/chatbot.webp": {
+  "w": 1080,
+  "h": 675,
+  "sm": "projets/chatbot-sm.webp",
+  "smw": 720
+ },
+ "projets/chronique-en.webp": {
+  "w": 1080,
+  "h": 675,
+  "sm": "projets/chronique-en-sm.webp",
+  "smw": 720
+ },
+ "projets/chronique.webp": {
+  "w": 1080,
+  "h": 675,
+  "sm": "projets/chronique-sm.webp",
+  "smw": 720
+ },
+ "projets/dashboard-en.webp": {
+  "w": 1080,
+  "h": 675,
+  "sm": "projets/dashboard-en-sm.webp",
+  "smw": 720
+ },
+ "projets/dashboard.webp": {
+  "w": 1080,
+  "h": 675,
+  "sm": "projets/dashboard-sm.webp",
+  "smw": 720
+ },
+ "projets/etude-en.webp": {
+  "w": 1080,
+  "h": 675,
+  "sm": "projets/etude-en-sm.webp",
+  "smw": 720
+ },
+ "projets/etude.webp": {
+  "w": 1080,
+  "h": 675,
+  "sm": "projets/etude-sm.webp",
+  "smw": 720
+ },
+ "projets/kanban-en.webp": {
+  "w": 1080,
+  "h": 675,
+  "sm": "projets/kanban-en-sm.webp",
+  "smw": 720
+ },
+ "projets/kanban.webp": {
+  "w": 1080,
+  "h": 675,
+  "sm": "projets/kanban-sm.webp",
+  "smw": 720
+ },
+ "projets/maze-en.webp": {
+  "w": 1080,
+  "h": 675,
+  "sm": "projets/maze-en-sm.webp",
+  "smw": 720
+ },
+ "projets/maze.webp": {
+  "w": 1080,
+  "h": 675,
+  "sm": "projets/maze-sm.webp",
+  "smw": 720
+ },
+ "projets/musique-en.webp": {
+  "w": 1080,
+  "h": 675,
+  "sm": "projets/musique-en-sm.webp",
+  "smw": 720
+ },
+ "projets/musique.webp": {
+  "w": 1080,
+  "h": 675,
+  "sm": "projets/musique-sm.webp",
+  "smw": 720
+ },
+ "projets/shapes-en.webp": {
+  "w": 1080,
+  "h": 675,
+  "sm": "projets/shapes-en-sm.webp",
+  "smw": 720
+ },
+ "projets/shapes.webp": {
+  "w": 1080,
+  "h": 675,
+  "sm": "projets/shapes-sm.webp",
+  "smw": 720
+ },
+ "veilles/android-studio/cover.webp": {
+  "w": 1652,
+  "h": 668,
+  "sm": "veilles/android-studio/cover-sm.webp",
+  "smw": 720
+ },
+ "veilles/claude-code/cover.webp": {
+  "w": 1652,
+  "h": 668,
+  "sm": "veilles/claude-code/cover-sm.webp",
+  "smw": 720
+ },
+ "veilles/claude-code/peintre.webp": {
+  "w": 960,
+  "h": 777,
+  "sm": "veilles/claude-code/peintre-sm.webp",
+  "smw": 720
+ },
+ "veilles/claude-code/redaction.webp": {
+  "w": 960,
+  "h": 640,
+  "sm": "veilles/claude-code/redaction-sm.webp",
+  "smw": 720
+ },
+ "veilles/ia-generative-son/synthetiseur-modulaire.webp": {
+  "w": 1080,
+  "h": 1080,
+  "sm": "veilles/ia-generative-son/synthetiseur-modulaire-sm.webp",
+  "smw": 720
+ },
+ "veilles/musique-sante/ecoute-casque.webp": {
+  "w": 960,
+  "h": 641,
+  "sm": "veilles/musique-sante/ecoute-casque-sm.webp",
+  "smw": 720
+ },
+ "veilles/musique-sante/premature-couveuse.webp": {
+  "w": 996,
+  "h": 721,
+  "sm": "veilles/musique-sante/premature-couveuse-sm.webp",
+  "smw": 720
+ },
+ "veilles/tests-automatises/cover.webp": {
+  "w": 1652,
+  "h": 668,
+  "sm": "veilles/tests-automatises/cover-sm.webp",
+  "smw": 720
+ },
+ "veilles/unreal-engine/architecture.webp": {
+  "w": 994,
+  "h": 356,
+  "sm": "veilles/unreal-engine/architecture-sm.webp",
+  "smw": 720
+ },
+ "veilles/unreal-engine/cover-matrix.webp": {
+  "w": 1654,
+  "h": 1050,
+  "sm": "veilles/unreal-engine/cover-matrix-sm.webp",
+  "smw": 720
+ },
+ "veilles/unreal-engine/cover-studio.webp": {
+  "w": 1652,
+  "h": 668,
+  "sm": "veilles/unreal-engine/cover-studio-sm.webp",
+  "smw": 720
+ },
+ "veilles/unreal-engine/mandalorian.webp": {
+  "w": 1002,
+  "h": 560,
+  "sm": "veilles/unreal-engine/mandalorian-sm.webp",
+  "smw": 720
+ },
+ "veilles/unreal-engine/zrt-pipeline.webp": {
+  "w": 1004,
+  "h": 340,
+  "sm": "veilles/unreal-engine/zrt-pipeline-sm.webp",
+  "smw": 720
+ }
+}

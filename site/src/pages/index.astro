@@ -89,7 +89,7 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
             {steps.map((n) => (
               <li class={`step step-${n}`}>
                 <span class="g step-n">0{n}</span>
-                <h3 class="g" data-i18n={`home.p${n}t`}>{t(`home.p${n}t`)}</h3>
+                <h2 class="g" data-i18n={`home.p${n}t`}>{t(`home.p${n}t`)}</h2>
                 <p data-i18n={`home.p${n}d`}>{t(`home.p${n}d`)}</p>
               </li>
             ))}
@@ -217,9 +217,10 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
         <canvas class="mu-viz" width="640" height="260" aria-hidden="true"></canvas>
         <div class="pads" role="group" aria-label={t('home.mu.pads')} data-i18n-aria="home.mu.pads">
           {padNotes.map((p, i) => (
-            <button class="pad" type="button" data-note={p.midi} aria-label={p.name} style={`--pc:${i % 2 ? 'var(--green)' : 'var(--orange)'}`}>{p.name}</button>
+            <button class="pad" type="button" data-note={p.midi} aria-label={p.name} aria-keyshortcuts={String(i + 1)} style={`--pc:${i % 2 ? 'var(--green)' : 'var(--orange)'}`}>{p.name}<kbd class="pad-key" aria-hidden="true">{i + 1}</kbd></button>
           ))}
         </div>
+        <p class="pad-hint"><span data-i18n="home.mu.keys">{t('home.mu.keys')}</span> <kbd>1</kbd>–<kbd>8</kbd> <span data-i18n="home.mu.keys2">{t('home.mu.keys2')}</span> <span class="pad-row" data-pad-row>Q S D F G H J K</span></p>
       </div>
     </div>
   </section>
@@ -322,7 +323,7 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
   .step-1 .step-n { color: var(--orange); }
   .step-3 .step-n { color: var(--green); }
   .step-n { position: absolute; top: 14px; left: 16px; font-size: 22px; font-weight: 700; letter-spacing: -0.04em; line-height: 1; opacity: .9; }
-  .step h3 { margin: 0 0 2px; font-size: 18px; letter-spacing: -0.03em; }
+  .step h2 { margin: 0 0 2px; font-size: 18px; letter-spacing: -0.03em; }
   .step p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
 
   /* Terrain de jeu 3D */
@@ -383,6 +384,11 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
   .pad { height: 64px; border-radius: 16px; border: 0; cursor: pointer; font: 700 14px var(--font-display); color: inherit; background: color-mix(in srgb, var(--ink-fg) 10%, transparent); transition: transform .12s, background .2s, color .2s; }
   .pad:hover { background: color-mix(in srgb, var(--pc) 35%, transparent); }
   .pad.hit { background: var(--pc); color: #111; transform: scale(.94); }
+  .pad { position: relative; }
+  .pad-key { position: absolute; right: 9px; bottom: 7px; font: 600 11px var(--font-body); opacity: .5; }
+  .pad-hint { margin: 14px 0 0; font-size: 13px; opacity: .7; }
+  .pad-hint kbd, .pad-row { font: 600 12px var(--font-body); padding: 2px 6px; border-radius: 6px; background: color-mix(in srgb, var(--ink-fg) 12%, transparent); }
+  @media (hover: none) { .pad-key, .pad-hint { display: none; } }
 
   /* Aperçu projets */
   .teaser { padding-top: 120px; }

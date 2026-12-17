@@ -3,6 +3,9 @@ import Base from '../layouts/Base.astro';
 import { t } from '../i18n/dict.js';
 import { categories, projects } from '../data/projects.js';
 import { GITHUB_REPO } from '../config.js';
+import { srcset } from '../data/srcset.js';
+// Les premières vignettes sont visibles tout de suite : chargées en priorité, pas en différé.
+let n = 0;
 ---
 <Base title="Projets" titleEn="Projects" page="projects">
   <section class="wrap">
@@ -17,7 +20,7 @@ import { GITHUB_REPO } from '../config.js';
         {projects.filter((p) => p.cat === c.id).map((p) => (
           <a class="tile card reveal" href={p.url ?? `${GITHUB_REPO}/tree/main/projects/${p.folder}`} target="_blank" rel="noopener" style={`--cat:${c.color}`}>
             <div class="shot">
-              {p.img && <img src={p.img} data-src-fr={p.img} data-src-en={p.img.replace('.webp', '-en.webp')} alt="" width="1080" height="675" loading="lazy" decoding="async" />}
+              {p.img && (() => { const i = n++, en = p.img.replace('.webp', '-en.webp'); return <img src={p.img} srcset={srcset(p.img)} sizes="(max-width: 760px) 92vw, 400px" data-src-fr={p.img} data-src-en={en} data-srcset-fr={srcset(p.img)} data-srcset-en={srcset(en)} alt="" width="1080" height="675" loading={i < 2 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : undefined} decoding="async" />; })()}
               {p.illus === 'flow' && (
                 <svg class="flow" viewBox="0 0 360 225" aria-hidden="true">
                   <path class="wire" d="M78 112 C110 112 110 62 142 62 M78 112 C110 112 110 162 142 162 M218 62 C250 62 250 112 282 112 M218 162 C250 162 250 112 282 112" />
