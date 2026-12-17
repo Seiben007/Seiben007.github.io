@@ -33,6 +33,12 @@ export function applyLang(lang) {
     const v = d[el.dataset.i18nAria];
     if (v != null) el.setAttribute('aria-label', v);
   });
+  document.querySelectorAll('[data-i18n-title]').forEach((el) => {
+    const v = d[el.dataset.i18nTitle];
+    if (v != null) el.setAttribute('title', v);
+  });
+  const ds = document.documentElement.dataset;
+  if (ds.titleEn) document.title = lang === 'en' ? ds.titleEn : ds.titleFr;
   document.querySelectorAll('img[data-alt-en]').forEach((el) => {
     if (el.dataset.altFr == null) el.dataset.altFr = el.alt;
     el.alt = lang === 'en' ? el.dataset.altEn : el.dataset.altFr;

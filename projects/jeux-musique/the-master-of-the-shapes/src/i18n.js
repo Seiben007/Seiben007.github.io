@@ -1,6 +1,6 @@
 // Textes du jeu en français et en anglais
 const fr = {
-  'app.tag': 'Le jeu de devinettes où l’on sculpte en 3D',
+  'app.tag': 'Le jeu de devinettes où l’on sculpte en 3D', 'app.title': 'The Master of the Shapes · le jeu où l’on sculpte en 3D', 'ui.skip': 'Aller au contenu',
   'ui.sound': 'Son', 'ui.lang': 'Language: English', 'ui.leave': 'Quitter',
 
   'home.you': 'Ton perso', 'home.name': 'Ton pseudo', 'home.random': 'Au hasard',
@@ -65,7 +65,7 @@ const fr = {
 };
 
 const en = {
-  'app.tag': 'The guessing game where you sculpt in 3D',
+  'app.tag': 'The guessing game where you sculpt in 3D', 'app.title': 'The Master of the Shapes · the game where you sculpt in 3D', 'ui.skip': 'Skip to content',
   'ui.sound': 'Sound', 'ui.lang': 'Langue : français', 'ui.leave': 'Leave',
 
   'home.you': 'Your character', 'home.name': 'Your nickname', 'home.random': 'Random',
@@ -130,7 +130,9 @@ const en = {
 };
 
 const dicts = { fr, en };
-let lang = localStorage.getItem('fm-lang') || (navigator.language?.startsWith('fr') ? 'fr' : 'en');
+// Langue : celle choisie dans le jeu, sinon celle du portfolio, sinon celle du navigateur
+let lang = localStorage.getItem('fm-lang') || localStorage.getItem('lang') || (navigator.language?.startsWith('fr') ? 'fr' : 'en');
+if (!dicts[lang]) lang = 'fr';
 const listeners = new Set();
 
 export const getLang = () => lang;
@@ -145,8 +147,10 @@ export const onLang = (f) => listeners.add(f);
 export const t = (k) => dicts[lang][k] ?? dicts.fr[k] ?? k;
 
 export function applyI18n(root) {
+  if (root === document) document.title = t('app.title');
   root.querySelectorAll('[data-i18n]').forEach((e) => { e.textContent = t(e.dataset.i18n); });
   root.querySelectorAll('[data-i18n-ph]').forEach((e) => { e.placeholder = t(e.dataset.i18nPh); });
   root.querySelectorAll('[data-i18n-title]').forEach((e) => { e.title = t(e.dataset.i18nTitle); e.setAttribute('aria-label', t(e.dataset.i18nTitle)); });
 }
 document.documentElement.lang = lang;
+applyI18n(document);

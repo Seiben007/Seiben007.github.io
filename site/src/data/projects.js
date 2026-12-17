@@ -50,7 +50,7 @@ export const projects = [
     en: { title: 'Music and generations', desc: 'Styles listened to by age group (survey of 735 people), the sound of each decade (28,000 Spotify tracks) and today’s Deezer charts. Correlations, star schema and Power BI kit.' } },
   { cat: 'apps', folder: 'jeux-musique/the-master-of-the-shapes', img: '/projets/shapes.webp',
     tech: ['Three.js', 'WebGL', 'WebRTC', 'Vite'], skills: { fr: ['3D temps réel', 'Multijoueur', 'Game design'], en: ['Real-time 3D', 'Multiplayer', 'Game design'] },
-    status: 'live', url: '/shapes/', host: 'GitHub Pages + WebRTC (pair-à-pair)',
+    status: 'live', url: '/shapes/', host: 'GitHub Pages + WebRTC (P2P)',
     fr: { title: 'The Master of the Shapes', desc: 'Jeu multijoueur de devinettes : à son tour, on sculpte le mot secret en 3D (formes collées, couteau qui découpe, peinture) et les autres devinent. Rooms par lien, sans serveur.' },
     en: { title: 'The Master of the Shapes', desc: 'Multiplayer guessing game: on your turn, sculpt the secret word in 3D (stacked shapes, a knife that slices, paint) while the others guess. Link-based rooms, no server.' } },
   { cat: 'ia', folder: 'ia-automatisation/chronique-top', img: '/projets/chronique.webp',

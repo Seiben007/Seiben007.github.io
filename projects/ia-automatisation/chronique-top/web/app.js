@@ -5,6 +5,7 @@ import { createPlayer } from './player.js?v=20261217b';
 const DICT = {
   fr: {
     title: 'La chronique du Top · Automate n8n', theme: 'Changer de thème',
+    brand: 'La chronique <em>du Top</em>',
     kicker: 'Automatisation · n8n · Deezer', h1: 'Le Top France, <em>raconté par un automate.</em>',
     lead: 'Chaque lundi et mercredi à 14 h, un workflow n8n lit le Top France Deezer, mesure ce qui a bougé et en écrit la chronique.',
     'cta.c': 'Dans les coulisses', 'cta.g': 'Le workflow sur GitHub',
@@ -26,6 +27,7 @@ const DICT = {
   },
   en: {
     title: 'The Top chronicle · n8n automation', theme: 'Toggle theme',
+    brand: 'The <em>Top</em> chronicle',
     kicker: 'Automation · n8n · Deezer', h1: 'Deezer’s Top France, <em>told by an automation.</em>',
     lead: 'Every Monday and Wednesday at 2 pm, an n8n workflow reads Deezer’s Top France chart, measures what moved and writes the chronicle.',
     'cta.c': 'Behind the scenes', 'cta.g': 'The workflow on GitHub',

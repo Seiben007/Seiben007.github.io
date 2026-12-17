@@ -5,6 +5,7 @@ import { projects } from '../data/projects.js';
 // Le bouton FR/EN remplace le texte côté navigateur et mémorise le choix.
 export const dict = {
   fr: {
+    'skip': 'Aller au contenu', 'nav.label': 'Navigation principale',
     'nav.about': 'Me présenter',
     'nav.projects': 'Découvrir mes projets',
     'nav.contact': 'Me contacter',
@@ -132,6 +133,7 @@ export const dict = {
     'foot': 'Fait main, avec soin.',
   },
   en: {
+    'skip': 'Skip to content', 'nav.label': 'Main navigation',
     'nav.about': 'About me',
     'nav.projects': 'Explore my projects',
     'nav.contact': 'Contact me',

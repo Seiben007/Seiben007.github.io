@@ -36,6 +36,7 @@ const STEPS = {
 const DICT = {
   fr: {
     title: 'Dans les coulisses de l’automate · La chronique du Top', theme: 'Changer de thème',
+    brand: 'La chronique <em>du Top</em>', 'tag.code': 'Code JavaScript', 'tag.cond': 'Condition et plan B',
     kicker: 'Dans les coulisses', h1: 'Un automate n8n, <em>étape par étape.</em>',
     lead: 'La chronique du Top est écrite par un workflow <strong>n8n</strong> de 10 nœuds, lancé chaque lundi et mercredi à 14 h par GitHub Actions. Voici chaque opération de la chaîne, ce qu’elle fait, pourquoi elle est là, et les vraies données de sa dernière exécution.',
     replay: '▶ Rejouer l’exécution', 'flow.t': 'Le workflow', 'flow.s': 'Le schéma tel qu’il apparaît dans n8n. Faites glisser pour vous y promener, zoomez avec + et −, touchez un nœud pour lire ce qu’il fait et ce qu’il a produit lors de la dernière exécution.', 'zin': 'Zoomer', 'zout': 'Dézoomer', 'zfit': 'Voir tout le schéma',
@@ -64,6 +65,7 @@ const DICT = {
   },
   en: {
     title: 'Behind the scenes of the automation · The Top chronicle', theme: 'Toggle theme',
+    brand: 'The <em>Top</em> chronicle', 'tag.code': 'JavaScript code', 'tag.cond': 'Condition and plan B',
     kicker: 'Behind the scenes', h1: 'An n8n automation, <em>step by step.</em>',
     lead: 'The Top chronicle is written by a 10-node <strong>n8n</strong> workflow, started every Monday and Wednesday at 2 pm by GitHub Actions. Here is every operation in the chain, what it does, why it is there, and the real data from its last run.',
     replay: '▶ Replay the run', 'flow.t': 'The workflow', 'flow.s': 'The diagram as it appears in n8n. Drag to move around, zoom with + and −, tap a node to read what it does and what it produced during the last run.', 'zin': 'Zoom in', 'zout': 'Zoom out', 'zfit': 'Show the whole diagram',
@@ -97,6 +99,14 @@ const esc = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const get = (u) => fetch(u, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 const [WF, RUN] = await Promise.all([get('../data/workflow.json'), get('../data/coulisses.json')]);
 const byName = new Map((RUN?.nodes || []).map((n) => [n.name, n]));
+// Noms des nœuds : en français dans n8n (ce sont leurs identifiants), traduits pour l'affichage en anglais
+const NOMS_EN = {
+  'Lundi et mercredi, 14 h': 'Monday and Wednesday, 2 pm', 'Top France Deezer': 'Deezer Top France', 'Une ligne par titre': 'One row per track',
+  'Fiche de chaque album': 'Each album’s details', 'Édition précédente': 'Previous edition', 'Comparer et mesurer': 'Compare and measure',
+  'Rédaction de la chronique (IA)': 'Writing the chronicle (AI)', 'Chronique reçue ?': 'Chronicle received?', 'Plan B : modèle léger': 'Plan B: lighter model',
+  'Mise en page de l’édition': 'Edition layout',
+};
+const nom = (n) => (L() === 'en' && NOMS_EN[n]) || n;
 const TYPE = { manualTrigger: '⏱', httpRequest: 'API', code: 'JS', if: '?' };
 // Ordre de lecture : celui de l'exécution (le chemin principal, puis la branche de secours)
 const order = WF.nodes.map((n) => n.name);
@@ -182,11 +192,11 @@ function renderFlow() {
   }
   WF.nodes.forEach((n, i) => {
     const p = P[n.name], r = byName.get(n.name), t = n.type.replace('n8n-nodes-base.', '');
-    const g = el('g', { class: `fn${RUN && !r?.executed ? ' skip' : ''}${selected === n.name ? ' sel' : ''}`, transform: `translate(${p.x},${p.y})`, tabindex: 0, role: 'button', 'aria-label': `${i + 1}. ${n.name}`, 'data-name': n.name }, svg);
+    const g = el('g', { class: `fn${RUN && !r?.executed ? ' skip' : ''}${selected === n.name ? ' sel' : ''}`, transform: `translate(${p.x},${p.y})`, tabindex: 0, role: 'button', 'aria-label': `${i + 1}. ${nom(n.name)}`, 'data-name': n.name }, svg);
     el('rect', { class: 'box', width: W, height: H, rx: 16 }, g);
     el('rect', { class: 'ico', x: W / 2 - 17, y: 10, width: 34, height: 26, rx: 8 }, g);
     el('text', { class: 'ico-t', x: W / 2, y: 28 }, g).textContent = TYPE[t] || '•';
-    const words = n.name.split(' '); let l1 = '', l2 = '';
+    const words = nom(n.name).split(' '); let l1 = '', l2 = '';
     words.forEach((w) => { if ((l1 + ' ' + w).trim().length <= 19 && !l2) l1 = (l1 + ' ' + w).trim(); else l2 = (l2 + ' ' + w).trim(); });
     el('text', { class: 'nm', x: W / 2, y: 54 }, g).textContent = l1;
     if (l2) el('text', { class: 'nm', x: W / 2, y: 70 }, g).textContent = l2.length > 21 ? l2.slice(0, 20) + '…' : l2;
@@ -215,7 +225,7 @@ function renderSteps() {
     const sample = r?.executed && r.sample ? `<details><summary>${T('out')}</summary><pre>${esc(JSON.stringify(r.sample, null, 2))}</pre></details>` : '';
     const code = n.parameters?.jsCode ? `<details><summary>${T('code')}</summary><pre>${esc(n.parameters.jsCode)}</pre></details>` : '';
     return `<li class="step${RUN && !r?.executed ? ' skip' : ''}" data-name="${esc(n.name)}"><span class="n">${i + 1}</span><div class="body">
-      <h3>${esc(n.name)}</h3><p class="ty">${ty}</p><p>${what}</p><p><strong>${T('why')} :</strong> ${why}</p>${meta}${sample}${code}</div></li>`;
+      <h3>${esc(nom(n.name))}</h3><p class="ty">${ty}</p><p>${what}</p><p><strong>${T('why')}${L() === 'fr' ? ' :' : ':'}</strong> ${why}</p>${meta}${sample}${code}</div></li>`;
   }).join('');
 }
 

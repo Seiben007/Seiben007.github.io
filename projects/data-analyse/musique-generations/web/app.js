@@ -7,6 +7,7 @@ const DICT = {
   fr: {
     title: 'Ce que l’âge fait à nos oreilles · Musique et générations', back: 'Mes projets', theme: 'Changer de thème',
     kicker: 'Analyse de données · Musique', h1: 'Ce que l’âge fait <em>à nos oreilles.</em>',
+    'tag.stats': 'statistiques (Spearman, V de Cramér)', 'tag.star': 'modèle en étoile',
     lead: 'Deux jeux de données croisés : un sondage de 735 personnes sur leurs habitudes d’écoute, et 28 000 titres Spotify décrits par leurs caractéristiques audio. Quels styles écoute-t-on à chaque âge, et à quoi ressemblait la musique de vos 20 ans ? Pour finir, ce qui tourne aujourd’hui sur Deezer.',
     'bx.k': 'Tableau de bord', 'bx.t': 'Explorez le sondage vous-même',
     'bx.p': 'Les 735 réponses en mode BI : chaque graphique filtre tous les autres. Cliquez sur une tranche d’âge, un genre, un service d’écoute ou une décennie, et tout se recalcule.',
@@ -64,6 +65,7 @@ const DICT = {
   en: {
     title: 'What age does to our ears · Music and generations', back: 'My projects', theme: 'Toggle theme',
     kicker: 'Data analysis · Music', h1: 'What age does <em>to our ears.</em>',
+    'tag.stats': 'statistics (Spearman, Cramér’s V)', 'tag.star': 'star schema',
     lead: 'Two datasets side by side: a survey of 735 people about their listening habits, and 28,000 Spotify tracks described by their audio features. Which styles do we listen to at each age, and what did the music of your twenties sound like? And to finish, what is playing on Deezer today.',
     'bx.k': 'Dashboard', 'bx.t': 'Explore the survey yourself',
     'bx.p': 'The 735 answers in BI mode: every chart filters all the others. Click an age group, a genre, a streaming service or a decade, and everything is recomputed.',

@@ -12,7 +12,7 @@ export default {
     en: 'What music really does to the body, and where research stands on its use in hospitals: surgery, preterm babies, Parkinson’s, stroke, dementia, depression, cancer… What is proven, what is promising and what is still unproven.',
   },
   cover: { src: IMG + 'ecoute-casque.webp', w: 960, h: 641, pos: 'center 38%', alt: { fr: 'Une femme écoute de la musique au casque', en: 'A woman listens to music on headphones' }, credit: { by: 'Vu Hoang', lic: 'CC BY 2.0', url: 'https://commons.wikimedia.org/wiki/File:Woman_listening_music_on_her_smartphone_(50810304846).jpg' } },
-  tags: ['Santé', 'Neurosciences', 'Musicothérapie', 'Son'],
+  tags: [{ fr: 'Santé', en: 'Health' }, { fr: 'Neurosciences', en: 'Neuroscience' }, { fr: 'Musicothérapie', en: 'Music therapy' }, { fr: 'Son', en: 'Sound' }],
   body: [
     { t: 'svg', name: 'heartbeat', alt: { fr: 'Un tracé de battements de cœur qui se transforme en onde musicale', en: 'A heartbeat trace turning into a musical wave' } },
 

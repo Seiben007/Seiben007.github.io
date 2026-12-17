@@ -9,7 +9,7 @@ import { fmtDate, readingMinutes } from '../../data/veille-utils.js';
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const list = [...veilles].sort((a, b) => b.date.localeCompare(a.date));
 ---
-<Base title="Veilles technologiques" page="veilles" description="Veilles technologiques d’Aymeric Petit : IA générative appliquée au son, Unreal Engine…">
+<Base title="Veilles technologiques" titleEn="Tech watch" page="veilles" description="Veilles technologiques d’Aymeric Petit : IA générative appliquée au son, Unreal Engine…">
   <section class="wrap">
     <h1 class="g page-title" data-i18n="veilles.title">{t('veilles.title')}</h1>
     <p class="lead" data-i18n="veilles.lead">{t('veilles.lead')}</p>
@@ -32,7 +32,7 @@ const list = [...veilles].sort((a, b) => b.date.localeCompare(a.date));
           <h2 class="g"><L t={v.title} /></h2>
           <p class="sum"><L t={v.summary} /></p>
           <p class="ctx"><L t={v.context} /></p>
-          <div class="tags">{v.tags.map((tg) => <span class="tag">{tg}</span>)}</div>
+          <div class="tags">{v.tags.map((tg) => <span class="tag">{typeof tg === 'string' ? tg : <L t={tg} />}</span>)}</div>
           <span class="go g"><span data-i18n="veilles.read">{t('veilles.read')}</span> <span aria-hidden="true">→</span></span>
         </div>
       </a>

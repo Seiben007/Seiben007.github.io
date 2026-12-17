@@ -114,7 +114,7 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
           <a class="chat-open" href={base + 'chatbot/'} target="_blank" rel="noopener"><span data-i18n="home.cb.open">{t('home.cb.open')}</span> <span aria-hidden="true">↗</span></a>
         </div>
       </div>
-      <iframe class="chat-frame" src={base + 'chatbot/?embed=1'} title={t('home.cb.frame')} loading="lazy"></iframe>
+      <iframe class="chat-frame" src={base + 'chatbot/?embed=1'} title={t('home.cb.frame')} data-i18n-title="home.cb.frame" loading="lazy"></iframe>
     </div>
   </section>
 

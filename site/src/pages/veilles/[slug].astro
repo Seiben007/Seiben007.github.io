@@ -15,7 +15,7 @@ const toc = v.body.filter((b) => b.t === 'h2').map((b) => ({ id: anchor(b.fr), f
 const hasSources = v.body.some((b) => b.t === 'sources');
 const host = (u) => new URL(u).hostname.replace(/^www\./, '');
 ---
-<Base title={v.title.fr} page="veilles" description={v.summary.fr}>
+<Base title={v.title.fr} titleEn={v.title.en} page="veilles" description={v.summary.fr}>
   <article class="veille" style={`--c:${v.color}`}>
     <header class="wrap vhead">
       <a class="back" href={base + 'veilles/'}><span aria-hidden="true">←</span> <span data-i18n="veilles.back">{t('veilles.back')}</span></a>
@@ -55,7 +55,7 @@ const host = (u) => new URL(u).hostname.replace(/^www\./, '');
           if (b.t === 'gallery') return (
             <div class="gallery">{b.items.map((g) => <figure class="fig"><img src={base + g.src} alt={g.alt.fr} data-alt-en={g.alt.en} loading="lazy" /></figure>)}</div>
           );
-          if (b.t === 'chips') return <ul class="chips">{b.items.map((c) => <li>{c}</li>)}</ul>;
+          if (b.t === 'chips') return <ul class="chips">{b.items.map((c) => <li>{typeof c === 'string' ? c : <L t={c} />}</li>)}</ul>;
           if (b.t === 'timeline') return (
             <ol class="tl">{b.items.map((i) => <li><span class="g y">{i.y}</span><span><L t={i} /></span></li>)}</ol>
           );

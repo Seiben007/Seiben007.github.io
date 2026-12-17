@@ -55,7 +55,7 @@ const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/>
 const KEY = 'budget-de-poche';
 const db = (() => {
   try { const d = JSON.parse(localStorage.getItem(KEY)); if (d?.tx) return d; } catch { /* données illisibles : on repart à zéro */ }
-  return { tx: [], settings: { budget: 0, currency: 'EUR', lang: navigator.language?.startsWith('fr') ? 'fr' : 'en' } };
+  return { tx: [], settings: { budget: 0, currency: 'EUR', lang: (localStorage.getItem('lang') || navigator.language || 'fr').startsWith('fr') ? 'fr' : 'en' } };
 })();
 const save = () => localStorage.setItem(KEY, JSON.stringify(db));
 const t = (k) => T[db.settings.lang][k] ?? k;

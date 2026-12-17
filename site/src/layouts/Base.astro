@@ -7,14 +7,16 @@ const {
   title,
   description = 'Portfolio — sites animés, applications, IA, machine learning et analyse de données.',
   page = '',
+  titleEn = title,
 } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const link = (p) => base + p;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const fullTitle = title ? `${title} · ${NAME}` : `${NAME} — Portfolio`;
+const fullTitleEn = titleEn ? `${titleEn} · ${NAME}` : `${NAME} — Portfolio`;
 ---
 <!doctype html>
-<html lang="fr">
+<html lang="fr" data-title-fr={fullTitle} data-title-en={fullTitleEn}>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -41,13 +43,13 @@ const fullTitle = title ? `${title} · ${NAME}` : `${NAME} — Portfolio`;
   </script>
 </head>
 <body>
-  <a class="skip" href="#main">Aller au contenu</a>
+  <a class="skip" href="#main" data-i18n="skip">{t('skip')}</a>
   <div class="scroll-progress" aria-hidden="true"></div>
   <div class="topbar">
   <div class="wrap">
     <header class="site-header">
       <a class="logo g" href={base}><span class="logo-mark">{INITIALS}</span>{NAME}</a>
-      <nav class="nav" aria-label="Navigation principale">
+      <nav class="nav" aria-label={t('nav.label')} data-i18n-aria="nav.label">
         <a href={link('a-propos/')} aria-current={page === 'about' ? 'page' : undefined} data-i18n="nav.about">{t('nav.about')}</a>
         <a href={link('projets/')} aria-current={page === 'projects' ? 'page' : undefined} data-i18n="nav.projects">{t('nav.projects')}</a>
         <a href={link('veilles/')} aria-current={page === 'veilles' ? 'page' : undefined} data-i18n="nav.veille">{t('nav.veille')}</a>

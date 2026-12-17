@@ -20,7 +20,7 @@ const same = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
 const KEY = 'way-of-the-maze';
 const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })();
 const S = {
-  lang: saved.lang || ((navigator.language || 'fr').startsWith('fr') ? 'fr' : 'en'),
+  lang: saved.lang || ((localStorage.getItem('lang') || navigator.language || 'fr').startsWith('fr') ? 'fr' : 'en'),
   mode: 'build', chall: saved.chall ?? -1, iters: saved.iters || 12, tool: 'trace',
   boards: saved.boards || {}, stars: saved.stars || {}, best: saved.best || {},
   notes: false, running: false, result: null,

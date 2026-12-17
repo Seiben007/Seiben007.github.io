@@ -18,7 +18,7 @@ const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const PROFILE = 'kanban-me';
 const me = (() => {
   let p; try { p = JSON.parse(localStorage.getItem(PROFILE)); } catch {}
-  const lang = (navigator.language || 'fr').startsWith('fr') ? 'fr' : 'en';
+  const lang = (localStorage.getItem('lang') || navigator.language || 'fr').startsWith('fr') ? 'fr' : 'en'; // langue du portfolio, sinon du navigateur
   p ||= {};
   p.id ||= uid(); p.lang ||= lang; p.emoji ||= pick(AVATARS); p.color ||= pick(['orange', 'violet', 'teal', 'pink', 'blue', 'green']);
   p.name ||= p.lang === 'fr' ? 'Invité' : 'Guest'; p.theme ||= 'auto';
