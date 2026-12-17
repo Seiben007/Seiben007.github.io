@@ -7,7 +7,7 @@ export default {
   slug: 'claude-code',
   date: '2026-11-25',
   color: 'var(--orange)',
-  context: { fr: 'Veille personnelle · IA, travail et emploi des jeunes', en: 'Personal tech watch · AI, work and youth employment' },
+  context: { fr: 'Veille personnelle | IA, travail et emploi des jeunes', en: 'Personal tech watch | AI, work and youth employment' },
   title: { fr: 'Claude Code : quand l’IA entre dans le métier', en: 'Claude Code: when AI joins the job' },
   summary: {
     fr: 'Les agents de code comme Claude Code changent la façon de développer. Marché, technologie, ce qui change concrètement, les milieux touchés (dev, art, 3D, architecture, journalisme, commerce…) et les chiffres français sur l’accès des jeunes à l’emploi. Une veille en nuances : un levier pour certains, un frein pour d’autres.',

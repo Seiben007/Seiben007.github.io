@@ -806,7 +806,7 @@ export function createEditor(host, opts = {}) {
     el.querySelectorAll('[data-shapes="add"] [data-shape]').forEach((s) => s.setAttribute('aria-pressed', String(s.dataset.shape === tool.addType)));
     el.querySelectorAll('.ed-cur').forEach((s) => s.style.setProperty('--c', s.dataset.of === 'tool' ? tool.color : p.props.color));
     el.classList.toggle('is-child', !!p.parent);
-    $('.ed-sel-name').textContent = `${t('shape.' + p.props.type)}${p.parent ? '' : ' · ' + t('ed.base')}`;
+    $('.ed-sel-name').textContent = `${t('shape.' + p.props.type)}${p.parent ? '' : ' | ' + t('ed.base')}`;
     $('.ed-count').textContent = `${model.pieces.size}/${MAX_PIECES}`;
     $('.ed-cuts').textContent = p.props.cuts.length ? `${t('ed.cuts')} ${p.props.cuts.length}/${MAX_CUTS}` : '';
   }

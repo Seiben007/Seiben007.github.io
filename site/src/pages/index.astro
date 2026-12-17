@@ -29,7 +29,7 @@ const padNotes = [57, 60, 62, 64, 67, 69, 72, 74].map((midi) => ({ midi, name: [
 const count = (id) => projects.filter((p) => p.cat === id).length;
 ---
 <Base>
-  <!-- 1 · Accueil : la Terre en 3D (arrivée, plongée sur Lille), le texte épouse sa courbe -->
+  <!-- 1 | Accueil : la Terre en 3D (arrivée, plongée sur Lille), le texte épouse sa courbe -->
   <section class="wrap hero" data-earth={base + 'earth/earth.json'}>
     <script is:inline>
       // L'arrivée de la Terre se joue avant que le texte d'accueil s'écrive à côté.
@@ -66,7 +66,7 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
     </ul>
   </section>
 
-  <!-- 3 · Encadré compact : la phrase (mots allumés au scroll), le site en chiffres, la méthode -->
+  <!-- 3 | Encadré compact : la phrase (mots allumés au scroll), le site en chiffres, la méthode -->
   <section class="wrap">
     <div class="recap reveal" data-steps>
       <p class="g statement" data-scroll-words data-i18n-words="home.statement">{t('home.statement')}</p>
@@ -83,7 +83,7 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
           </div>
         </div>
         <div>
-          <p class="kick"><span data-i18n="home.p.k">{t('home.p.k')}</span> · <span data-i18n="home.p.title">{t('home.p.title')}</span></p>
+          <p class="kick"><span data-i18n="home.p.k">{t('home.p.k')}</span> | <span data-i18n="home.p.title">{t('home.p.title')}</span></p>
           <div class="steps-line" aria-hidden="true"><span></span></div>
           <ol class="steps">
             {steps.map((n) => (
@@ -95,6 +95,10 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
             ))}
           </ol>
         </div>
+      </div>
+      <div class="recap-ctas">
+        <a class="btn btn-outline" data-magnetic href={base + 'a-propos/'} data-i18n="nav.about">{t('nav.about')}</a>
+        <a class="btn btn-green" data-magnetic href={base + 'veilles/'} data-i18n="nav.veille">{t('nav.veille')}</a>
       </div>
     </div>
   </section>
@@ -109,14 +113,14 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
         </div>
         <div class="chat-side">
           <p class="chat-lead" data-i18n="home.cb.text">{t('home.cb.text')}</p>
-          <a class="chat-open" href={base + 'chatbot/'} target="_blank" rel="noopener"><span data-i18n="home.cb.open">{t('home.cb.open')}</span> <span aria-hidden="true">↗</span></a>
+          <a class="btn btn-orange chat-open" data-magnetic href={base + 'chatbot/'} target="_blank" rel="noopener"><span data-i18n="home.cb.open">{t('home.cb.open')}</span> <span aria-hidden="true">↗</span></a>
         </div>
       </div>
       <iframe class="chat-frame" src={base + 'chatbot/?embed=1'} title={t('home.cb.frame')} data-i18n-title="home.cb.frame" loading="lazy"></iframe>
     </div>
   </section>
 
-  <!-- 6 · Terrain de jeu : objet 3D manipulable et peignable (Three.js) -->
+  <!-- 6 | Terrain de jeu : objet 3D manipulable et peignable (Three.js) -->
   <section class="wrap">
     <div class="playground reveal" data-playground3d>
       <div class="pg-head">
@@ -196,7 +200,7 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
     </div>
   </section>
 
-  <!-- 7 · Musique : visualiseur + pads jouables (Web Audio API) -->
+  <!-- 7 | Musique : visualiseur + pads jouables (Web Audio API) -->
   <section class="wrap">
     <div class="music-box reveal" data-music-section>
       <div class="mu-text">
@@ -220,7 +224,7 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
     </div>
   </section>
 
-  <!-- 8 · Aperçu des projets -->
+  <!-- 8 | Aperçu des projets -->
   <section class="wrap teaser">
     <div class="teaser-head">
       <div>
@@ -234,7 +238,6 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
         <a class={`cat cat-${i} reveal`} href={base + 'projets/#' + c.id} data-tilt>
           <span class="cat-top">
             <span class="g cat-n">{String(count(c.id)).padStart(2, '0')}</span>
-            <span class="cat-arrow" aria-hidden="true">↗</span>
           </span>
           <span class="g cat-name" data-i18n={c.key}>{t(c.key)}</span>
           <span class="cat-d" data-i18n={c.key + '.d'}>{t(c.key + '.d')}</span>
@@ -248,14 +251,17 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
     </div>
   </section>
 
-  <!-- 9 · Appel à l'action -->
+  <!-- 9 | Appel à l'action -->
   <section class="wrap">
     <div class="cta reveal">
       <div>
         <h2 class="g"><span data-i18n="home.ctaTitle">{t('home.ctaTitle')}</span> <span style="color: #ff8a3d" data-i18n="home.ctaEm">{t('home.ctaEm')}</span></h2>
         <p data-i18n="home.ctaText">{t('home.ctaText')}</p>
       </div>
-      <a class="btn btn-green" data-magnetic href={base + 'contact/'} data-i18n="nav.contact">{t('nav.contact')}</a>
+      <div class="cta-btns">
+        <a class="btn btn-light" data-magnetic href={base + 'a-propos/'} data-i18n="nav.about">{t('nav.about')}</a>
+        <a class="btn btn-green" data-magnetic href={base + 'contact/'} data-i18n="nav.contact">{t('nav.contact')}</a>
+      </div>
     </div>
   </section>
 </Base>
@@ -324,8 +330,8 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
   .chat-head { display: flex; flex-wrap: wrap; gap: 16px 48px; align-items: end; justify-content: space-between; margin-bottom: 32px; }
   .chat-side { max-width: 460px; }
   .chat-lead { margin: 0; color: var(--muted); font-size: 17px; line-height: 1.55; }
-  .chat-open { display: inline-block; margin-top: 12px; font-weight: 600; color: var(--fg); text-decoration: none; border-bottom: 2px solid var(--orange); padding-bottom: 2px; }
-  .chat-open:hover { color: var(--orange); }
+  .chat-open { margin-top: 18px; text-decoration: none; }
+  .recap-ctas { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 32px; }
   .chat-frame { display: block; width: 100%; height: min(620px, 78vh); border: 0; border-radius: 26px; background: var(--bg); }
   .playground { margin-top: 120px; background: var(--card); border-radius: 36px; padding: 48px; }
   .pg-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px 48px; margin-bottom: 32px; }
@@ -392,11 +398,12 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
   .cat-d { font-size: 15px; line-height: 1.5; opacity: .82; }
   .cat-list { display: flex; flex-wrap: wrap; gap: 6px; }
   .cat-p { font-size: 13px; font-weight: 600; padding: 6px 11px; border-radius: 999px; border: 1.5px solid currentColor; opacity: .9; }
-  .cat-arrow { font-size: 26px; transition: transform .3s; }
-  .cat:hover .cat-arrow { transform: translate(4px, -4px); }
 
   /* CTA */
   .cta { margin-top: 120px; border-radius: 32px; background: var(--ink); color: var(--ink-fg); padding: 56px; display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-end; justify-content: space-between; }
+  .cta-btns { display: flex; flex-wrap: wrap; gap: 14px; }
+  .btn-light { background: var(--ink-fg); color: var(--ink); }
+  .btn-light:hover { box-shadow: 4px 4px 0 var(--orange); }
   .cta h2 { margin: 0; font-size: clamp(40px, 5vw, 64px); letter-spacing: -0.045em; line-height: 1; max-width: 640px; }
   .cta p { margin: 20px 0 0; font-size: 18px; line-height: 1.55; opacity: .75; max-width: 460px; }
 

@@ -216,8 +216,8 @@ export function heat(host, matrix, opts = {}) {
       const cell = el('rect', { x: labelW + j * cw + 1, y: padT + i * ch + 1, width: Math.max(1, cw - 2), height: ch - 2, rx: 3, style: `fill:color-mix(in oklab, var(--d1) ${k}%, var(--seq0))` }, s);
       if (opts.active && opts.active.size && !opts.active.has(i * cols.length + j)) cell.style.opacity = 0.3;
       if (opts.active && opts.active.has(i * cols.length + j)) { cell.style.stroke = 'var(--fg)'; cell.style.strokeWidth = 2; }
-      if (opts.onClick) clickable(cell, `${r} · ${c}`, opts.active?.has(i * cols.length + j), (e) => opts.onClick(i * cols.length + j, e));
-      cell.addEventListener('pointermove', (e) => showTip(opts.tip ? opts.tip(i, j, v) : `<b>${r} · ${c}</b><br>${(opts.format || fmt)(v)}`, e));
+      if (opts.onClick) clickable(cell, `${r} | ${c}`, opts.active?.has(i * cols.length + j), (e) => opts.onClick(i * cols.length + j, e));
+      cell.addEventListener('pointermove', (e) => showTip(opts.tip ? opts.tip(i, j, v) : `<b>${r} | ${c}</b><br>${(opts.format || fmt)(v)}`, e));
       cell.addEventListener('pointerleave', hideTip);
     });
   });

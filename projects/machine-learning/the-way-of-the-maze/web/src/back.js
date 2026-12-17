@@ -35,7 +35,7 @@ export async function renderBack(el, { t, lang, base, meta, onClose }) {
         <p class="per">${t('back.per')}</p>
         <dl>${rows.map(([k, v]) => `<div><dt>${t('back.rows.' + k)}</dt><dd>${v}</dd></div>`).join('')}</dl>
         <p class="ingr"><b>${t('back.ingredients')} :</b> ${t('back.ingr')}</p>
-        ${M.date ? `<p class="small-print">${t('back.trainedOn', { d: new Date(M.date).toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' }) })}${M.minutes < 30 ? ' · ' + t('back.noModel') : ''}</p>` : ''}
+        ${M.date ? `<p class="small-print">${t('back.trainedOn', { d: new Date(M.date).toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' }) })}${M.minutes < 30 ? ' | ' + t('back.noModel') : ''}</p>` : ''}
       </div>
       <div class="recipe">
         <h3>${t('back.recipe')}</h3>

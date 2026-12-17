@@ -12,8 +12,8 @@ const {
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const link = (p) => base + p;
 const canonical = new URL(Astro.url.pathname, Astro.site);
-const fullTitle = title ? `${title} · ${NAME}` : `${NAME} — Portfolio`;
-const fullTitleEn = titleEn ? `${titleEn} · ${NAME}` : `${NAME} — Portfolio`;
+const fullTitle = title ? `${title} | ${NAME}` : `${NAME} — Portfolio`;
+const fullTitleEn = titleEn ? `${titleEn} | ${NAME}` : `${NAME} — Portfolio`;
 ---
 <!doctype html>
 <html lang="fr" data-title-fr={fullTitle} data-title-en={fullTitleEn}>
@@ -77,7 +77,7 @@ const fullTitleEn = titleEn ? `${titleEn} · ${NAME}` : `${NAME} — Portfolio`;
 
   <div class="wrap">
     <footer class="site-footer">
-      <span>© {new Date().getFullYear()} {NAME} · <span data-i18n="foot">{t('foot')}</span></span>
+      <span>© {new Date().getFullYear()} {NAME} | <span data-i18n="foot">{t('foot')}</span></span>
       <nav class="foot-nav" aria-label="Pied de page">
         <a href={link('a-propos/')} data-i18n="nav.about">{t('nav.about')}</a>
         <a href={link('projets/')} data-i18n="nav.projects">{t('nav.projects')}</a>

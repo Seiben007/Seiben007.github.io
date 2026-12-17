@@ -4,10 +4,10 @@ import { explorer } from './bi.js';
 
 const DICT = {
   fr: {
-    title: 'Acheter dans la métropole lilloise · Étude exploratoire', back: 'Mes projets', theme: 'Changer de thème',
+    title: 'Acheter dans la métropole lilloise | Étude exploratoire', back: 'Mes projets', theme: 'Changer de thème',
     'src.a': '<strong>Métropole Européenne de Lille</strong>Le périmètre étudié : ses 95 communes, de Lille à Roubaix, Tourcoing et Villeneuve-d’Ascq',
-    'src.b': '<strong>DGFiP · data.gouv.fr</strong>Demandes de valeurs foncières (DVF), toutes les ventes publiées par l’administration fiscale',
-    kicker: 'Étude exploratoire · Immobilier',
+    'src.b': '<strong>DGFiP | data.gouv.fr</strong>Demandes de valeurs foncières (DVF), toutes les ventes publiées par l’administration fiscale',
+    kicker: 'Étude exploratoire | Immobilier',
     h1: 'Acheter dans la métropole lilloise : <em>ce que disent 57 000 ventes.</em>',
     'tag.rows': '15,8 M de lignes',
     lead: 'Toutes les ventes immobilières de France sur quatre ans, réduites aux 95 communes de la métropole de Lille, nettoyées puis explorées. Combien coûte un m², où, pour quel bien, et comment le marché a-t-il encaissé la hausse des taux ?',
@@ -21,7 +21,7 @@ const DICT = {
     'c3.t': 'De Roubaix à Marcq-en-Barœul, presque du simple au triple',
     'c3.p': 'Prix médian au m² par commune sur 2022-2025 (au moins 10 ventes). Survolez une barre pour le détail ; Lille est en bleu.',
     byPrice: 'Par prix', byName: 'Par nom', byVol: 'Par nombre de ventes',
-    tipC: (c) => `<b>${c.nom}</b><br>${fmt(c.med)} €/m² médian<br>${fmt(c.n)} ventes · ${fmt(c.surf_med)} m² médians<br>prix médian ${fmt(c.prix_med)} €${c.med_debut ? `<br>2022 → 2025 : ${c.med_fin > c.med_debut ? '+' : ''}${fmt(((c.med_fin - c.med_debut) / c.med_debut) * 100, 1)} %` : ''}`,
+    tipC: (c) => `<b>${c.nom}</b><br>${fmt(c.med)} €/m² médian<br>${fmt(c.n)} ventes | ${fmt(c.surf_med)} m² médians<br>prix médian ${fmt(c.prix_med)} €${c.med_debut ? `<br>2022 → 2025 : ${c.med_fin > c.med_debut ? '+' : ''}${fmt(((c.med_fin - c.med_debut) / c.med_debut) * 100, 1)} %` : ''}`,
     'c4.t': 'Combien de m² pour votre budget ?', 'c4.l': 'Budget',
     'c4.p': 'Le budget divisé par le prix médian au m² de chaque commune : une première idée de ce que l’on peut acheter, hors frais de notaire.',
     m2: (v) => `${fmt(v)} m²`,
@@ -39,10 +39,10 @@ const DICT = {
     'h.4': 'L’analyse complète, pas à pas, avec ses graphiques et ses limites, lisible directement sur GitHub.',
     'bi.k': 'Tableau de bord', 'bi.t': 'Explorez le marché vous-même',
     'bi.p': 'Avant le récit, les données brutes en mode BI. Chaque graphique filtre tous les autres : cliquez sur une commune, une année, un nombre de pièces ou un type de bien, et tout se recalcule.',
-    'bi.hint': 'Clic : filtrer sur cet élément · <kbd>Ctrl</kbd> + clic : en ajouter plusieurs · la croix d’une pastille retire le filtre.',
+    'bi.hint': 'Clic : filtrer sur cet élément | <kbd>Ctrl</kbd> + clic : en ajouter plusieurs | la croix d’une pastille retire le filtre.',
     'bi.fType': 'Type', 'bi.fYear': 'Année', 'bi.all': 'Tous', reset: 'Tout effacer', 'bi.none': 'Aucun filtre : toute la métropole, 2022-2025.', 'bi.remove': 'Retirer le filtre',
     'bi.kN': 'ventes', 'bi.kM2': 'prix médian au m² (€)', 'bi.kPrix': 'prix médian d’un bien', 'bi.kSurf': 'surface médiane',
-    'bi.com': 'Communes', 'bi.comS1': (n) => `${n} communes · prix médian au m², en euros. Lille en bleu.`, 'bi.comS2': (n) => `${n} communes · nombre de ventes. Lille en bleu.`,
+    'bi.com': 'Communes', 'bi.comS1': (n) => `${n} communes | prix médian au m², en euros. Lille en bleu.`, 'bi.comS2': (n) => `${n} communes | nombre de ventes. Lille en bleu.`,
     'bi.byPrice': 'Par prix', 'bi.byVol': 'Par volume', 'bi.years': 'Ventes par année', 'bi.types': 'Type de bien', 'bi.typesS': 'Prix médian au m²',
     'bi.piecesT': 'Nombre de pièces', 'bi.piecesS': 'Prix médian au m²', 'bi.pc': 'p.', 'bi.pAll': 'Toutes',
     'bi.hist': 'Répartition des prix au m²', 'bi.histS': 'Ventes de la sélection, par tranches de 250 €', 'bi.mois': 'Ventes par mois', 'bi.moisS': 'Cumul de la sélection',
@@ -52,20 +52,20 @@ const DICT = {
     eur: '€/m²', ventes: 'ventes', frLines: (n) => `Point de départ : <strong>${n} lignes brutes</strong> pour toute la France, puis le zoom sur la métropole.`,
   },
   en: {
-    title: 'Buying in the Lille metropolitan area · Exploratory study', back: 'My projects', theme: 'Toggle theme',
+    title: 'Buying in the Lille metropolitan area | Exploratory study', back: 'My projects', theme: 'Toggle theme',
     'bi.k': 'Dashboard', 'bi.t': 'Explore the market yourself',
     'bi.p': 'Before the story, the raw data in BI mode. Every chart filters all the others: click a town, a year, a number of rooms or a property type, and everything is recomputed.',
-    'bi.hint': 'Click: filter on this item · <kbd>Ctrl</kbd> + click: add several · the cross on a pill removes the filter.',
+    'bi.hint': 'Click: filter on this item | <kbd>Ctrl</kbd> + click: add several | the cross on a pill removes the filter.',
     'bi.fType': 'Type', 'bi.fYear': 'Year', 'bi.all': 'All', reset: 'Clear all', 'bi.none': 'No filter: the whole metropolitan area, 2022-2025.', 'bi.remove': 'Remove filter',
     'bi.kN': 'sales', 'bi.kM2': 'median price per m² (€)', 'bi.kPrix': 'median property price', 'bi.kSurf': 'median floor area',
-    'bi.com': 'Towns', 'bi.comS1': (n) => `${n} towns · median price per m², in euros. Lille in blue.`, 'bi.comS2': (n) => `${n} towns · number of sales. Lille in blue.`,
+    'bi.com': 'Towns', 'bi.comS1': (n) => `${n} towns | median price per m², in euros. Lille in blue.`, 'bi.comS2': (n) => `${n} towns | number of sales. Lille in blue.`,
     'bi.byPrice': 'By price', 'bi.byVol': 'By volume', 'bi.years': 'Sales per year', 'bi.types': 'Property type', 'bi.typesS': 'Median price per m²',
     'bi.piecesT': 'Number of rooms', 'bi.piecesS': 'Median price per m²', 'bi.pc': 'rm', 'bi.pAll': 'All',
     'bi.hist': 'Price per m² distribution', 'bi.histS': 'Sales in the selection, in €250 bands', 'bi.mois': 'Sales per month', 'bi.moisS': 'Selection total',
     'bi.note': 'Built on a cube of aggregates of at least 10 sales per cell (town × type × year × rooms); medians are read from histograms. Cells that are too small are pooled into “Other towns”.',
     'src.a': '<strong>Lille European Metropolis (MEL)</strong>The area studied: its 95 towns, from Lille to Roubaix, Tourcoing and Villeneuve-d’Ascq',
-    'src.b': '<strong>DGFiP · data.gouv.fr</strong>DVF land value requests: every property sale published by the French tax administration',
-    kicker: 'Exploratory study · Real estate',
+    'src.b': '<strong>DGFiP | data.gouv.fr</strong>DVF land value requests: every property sale published by the French tax administration',
+    kicker: 'Exploratory study | Real estate',
     h1: 'Buying around Lille: <em>what 57,000 sales tell us.</em>',
     'tag.rows': '15.8 M rows',
     lead: 'Every property sale in France over four years, narrowed down to the 95 municipalities of the Lille metropolitan area, cleaned and explored. What does a square metre cost, where, for which kind of home, and how did the market absorb rising interest rates?',
@@ -79,7 +79,7 @@ const DICT = {
     'c3.t': 'From Roubaix to Marcq-en-Barœul, nearly three times the price',
     'c3.p': 'Median price per m² by municipality over 2022-2025 (at least 10 sales). Hover a bar for details; Lille is in blue.',
     byPrice: 'By price', byName: 'By name', byVol: 'By number of sales',
-    tipC: (c) => `<b>${c.nom}</b><br>€${fmt(c.med)}/m² median<br>${fmt(c.n)} sales · ${fmt(c.surf_med)} m² median<br>median price €${fmt(c.prix_med)}${c.med_debut ? `<br>2022 → 2025: ${c.med_fin > c.med_debut ? '+' : ''}${fmt(((c.med_fin - c.med_debut) / c.med_debut) * 100, 1)}%` : ''}`,
+    tipC: (c) => `<b>${c.nom}</b><br>€${fmt(c.med)}/m² median<br>${fmt(c.n)} sales | ${fmt(c.surf_med)} m² median<br>median price €${fmt(c.prix_med)}${c.med_debut ? `<br>2022 → 2025: ${c.med_fin > c.med_debut ? '+' : ''}${fmt(((c.med_fin - c.med_debut) / c.med_debut) * 100, 1)}%` : ''}`,
     'c4.t': 'How many m² for your budget?', 'c4.l': 'Budget',
     'c4.p': 'Your budget divided by each municipality’s median price per m²: a first idea of what you can buy, before notary fees.',
     m2: (v) => `${fmt(v)} m²`,
@@ -161,7 +161,7 @@ function render() {
   document.getElementById('budget-v').textContent = `${fmt(budget)} €`;
   const bc = D.communes.filter((c) => c.type_bien === S.c4type && c.n >= 30).map((c) => ({ ...c, m2: budget / c.med })).sort((a, b) => b.m2 - a.m2);
   const pick = [...bc.slice(0, 6), ...bc.filter((c) => c.insee === '59350'), ...bc.slice(-6)].filter((c, i, a) => a.indexOf(c) === i);
-  barsH(document.getElementById('m2'), pick.map((c) => ({ label: c.nom, value: Math.round(c.m2), color: c.insee === '59350' ? 'var(--d2)' : 'var(--d3)', tip: `<b>${c.nom}</b><br>${T('m2')(Math.round(c.m2))} · ${fmt(c.med)} ${T('eur')}` })),
+  barsH(document.getElementById('m2'), pick.map((c) => ({ label: c.nom, value: Math.round(c.m2), color: c.insee === '59350' ? 'var(--d2)' : 'var(--d3)', tip: `<b>${c.nom}</b><br>${T('m2')(Math.round(c.m2))} | ${fmt(c.med)} ${T('eur')}` })),
     { labelW: 190, format: T('m2'), row: 28 });
 
   // 05 Pièces et distribution

@@ -57,7 +57,7 @@ export const T = {
       { name: 'Voisins', desc: 'La cabane est à 2 cases du camp. Scout réfléchit 16 tours.' },
       { name: 'Scout la sage', desc: 'Scout réfléchit 40 tours, plus qu’à l’entraînement.' },
     ],
-    rules: 'Étoiles : ★ détour ×1,5 · ★★ ×2,5 · ★★★ Scout abandonne.',
+    rules: 'Étoiles : ★ détour ×1,5 | ★★ ×2,5 | ★★★ Scout abandonne.',
   },
   en: {
     portfolio: 'Portfolio', slogan: 'Build a forest maze and trap Scout, an AI that learned to find the way out.',
@@ -117,7 +117,7 @@ export const T = {
       { name: 'Neighbours', desc: 'The cabin is 2 cells from the camp. Scout thinks for 16 turns.' },
       { name: 'Wise Scout', desc: 'Scout thinks for 40 turns, more than in training.' },
     ],
-    rules: 'Stars: ★ detour ×1.5 · ★★ ×2.5 · ★★★ Scout gives up.',
+    rules: 'Stars: ★ detour ×1.5 | ★★ ×2.5 | ★★★ Scout gives up.',
   },
 };
 

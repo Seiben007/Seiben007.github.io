@@ -5,7 +5,7 @@ export default {
   slug: 'musique-sante',
   date: '2025-09-07',
   color: 'var(--orange)',
-  context: { fr: 'Veille personnelle · Santé, neurosciences et son', en: 'Personal tech watch · Health, neuroscience and sound' },
+  context: { fr: 'Veille personnelle | Santé, neurosciences et son', en: 'Personal tech watch | Health, neuroscience and sound' },
   title: { fr: 'La musique qui soigne', en: 'Music that heals' },
   summary: {
     fr: 'Ce que la musique fait vraiment au corps, et où en est la recherche sur ses usages à l’hôpital : chirurgie, prématurés, Parkinson, AVC, démences, dépression, cancer… Ce qui est prouvé, ce qui est prometteur et ce qui reste à démontrer.',

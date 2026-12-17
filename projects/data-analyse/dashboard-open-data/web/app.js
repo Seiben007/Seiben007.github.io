@@ -4,13 +4,13 @@ import { initChrome, onLang, L, fmt, barsH, lines, heat, showTip, hideTip, el, o
 
 const DICT = {
   fr: {
-    title: 'Accidents de la route en France · Dashboard open data',
+    title: 'Accidents de la route en France | Dashboard open data',
     back: 'Mes projets', theme: 'Changer de thème', filters: 'Filtres', loading: 'Chargement des données…',
-    kicker: 'Dashboard open data · Sécurité routière',
+    kicker: 'Dashboard open data | Sécurité routière',
     h1: '276 000 accidents de la route, <em>filtrables en direct.</em>',
     'tag.star': 'modèle en étoile',
     lead: 'Toutes les victimes des accidents corporels en France entre 2021 et 2025, issues des fichiers publics du ministère de l’Intérieur. Cliquez sur un département, un mode de déplacement ou une tranche d’âge : tout le tableau se recalcule instantanément, dans votre navigateur.',
-    'src.a': '<strong>Ministère de l’Intérieur · ONISR</strong>Observatoire national interministériel de la sécurité routière, fichiers BAAC',
+    'src.a': '<strong>Ministère de l’Intérieur | ONISR</strong>Observatoire national interministériel de la sécurité routière, fichiers BAAC',
     'src.b': '<strong>data.gouv.fr</strong>Plateforme ouverte des données publiques, Licence Ouverte 2.0',
     hint: 'Cliquez sur n’importe quelle barre, case, point ou département pour filtrer tout le tableau. <kbd>Ctrl</kbd> + clic pour en sélectionner plusieurs.',
     remove: 'Retirer le filtre', 'agg.t': 'Lieu', agg: ['Hors agglomération', 'En agglomération'], 'sexe.t': 'Sexe de la victime', sexes: ['Non renseigné', 'Homme', 'Femme'],
@@ -40,11 +40,11 @@ const DICT = {
     'i.hour': (d, h) => `Le créneau le plus chargé de la semaine : <strong>${d} vers ${h} h</strong>, à la sortie du travail.`,
   },
   en: {
-    title: 'Road accidents in France · Open data dashboard',
+    title: 'Road accidents in France | Open data dashboard',
     back: 'My projects', theme: 'Toggle theme', filters: 'Filters', loading: 'Loading data…',
-    'src.a': '<strong>French Ministry of the Interior · ONISR</strong>National road safety observatory, BAAC files',
+    'src.a': '<strong>French Ministry of the Interior | ONISR</strong>National road safety observatory, BAAC files',
     'src.b': '<strong>data.gouv.fr</strong>French open government data platform, Open Licence 2.0',
-    kicker: 'Open data dashboard · Road safety',
+    kicker: 'Open data dashboard | Road safety',
     h1: '276,000 road accidents, <em>filtered live.</em>',
     'tag.star': 'star schema',
     lead: 'Every casualty of injury road accidents in France from 2021 to 2025, from the Ministry of the Interior’s public files. Click a department, a travel mode or an age group: the whole dashboard is recomputed instantly, in your browser.',
@@ -202,7 +202,7 @@ function renderMap(r) {
   }
   svg.querySelectorAll('path.sel').forEach((p) => svg.appendChild(p));   // contour sélectionné au premier plan
   const lg = document.getElementById('map-legend');
-  lg.innerHTML = `<span>${mapMetric === 'rate' ? fmt(Math.min(...vals), 1) : '0'}</span><i></i><span>${mapMetric === 'rate' ? fmt(max, 1) : fmt(max)}</span><span>${mapMetric === 'rate' ? T('rate.s') + ' · ' + T('few') : T('victims')}</span>`;
+  lg.innerHTML = `<span>${mapMetric === 'rate' ? fmt(Math.min(...vals), 1) : '0'}</span><i></i><span>${mapMetric === 'rate' ? fmt(max, 1) : fmt(max)}</span><span>${mapMetric === 'rate' ? T('rate.s') + ' | ' + T('few') : T('victims')}</span>`;
   const dom = document.getElementById('dom');
   dom.innerHTML = `<span class="sub" style="margin:0;align-self:center">${T('dom')}</span>`;
   meta.deps.forEach(([code, name], i) => {
@@ -217,7 +217,7 @@ function renderMap(r) {
   });
 }
 
-const share = (arr) => { const s = arr.reduce((a, b) => a + b, 0) || 1; return (v) => `${fmt(v)} · ${fmt((v / s) * 100, 1)} %`; };
+const share = (arr) => { const s = arr.reduce((a, b) => a + b, 0) || 1; return (v) => `${fmt(v)} | ${fmt((v / s) * 100, 1)} %`; };
 const order = (arr) => Array.from(arr, (v, i) => i).sort((a, b) => arr[b] - arr[a]);
 function bars(id, dim, labels, arr, opts = {}) {
   const idx = opts.sort ? order(arr).filter((i) => arr[i] > 0 || F[dim].has(i)) : labels.map((_, i) => i);
@@ -233,12 +233,12 @@ function render() {
   const ys = yearsOn();
   const labels = [], vals = [], keys = [];
   ys.forEach((y) => T('months').forEach((m, k) => { labels.push(ys.length > 1 ? (k === 0 ? String(meta.years[y]) : `${m} ${meta.years[y]}`) : m); vals.push(r.month[y * 12 + k]); keys.push(y * 12 + k); }));
-  document.getElementById('month-s').textContent = `${gravName}, ${ys.map((y) => meta.years[y]).join(', ').replace('2021, 2022, 2023, 2024, 2025', '2021-2025')} · ${T('month.s2')}`;
+  document.getElementById('month-s').textContent = `${gravName}, ${ys.map((y) => meta.years[y]).join(', ').replace('2021, 2022, 2023, 2024, 2025', '2021-2025')} | ${T('month.s2')}`;
   lines(document.getElementById('months'), labels, [{ name: gravName, color: 'var(--d1)', values: vals }],
     { height: 220, aria: T('month.t'), keys, active: F.ym, onClick: (k, e) => setF('ym', pick(F.ym, k, e)) });
   heat(document.getElementById('heat'), T('days').map((_, d) => Array.from(r.heat[d])), {
     rows: T('days'), cols: Array.from({ length: 24 }, (_, h) => `${h}h`), cell: 22, aria: T('heat.t'), active: F.dowh,
-    tip: (d, h, v) => `<b>${T('days')[d]} · ${h} h</b><br>${fmt(v)} ${T('victims')}`,
+    tip: (d, h, v) => `<b>${T('days')[d]} | ${h} h</b><br>${fmt(v)} ${T('victims')}`,
     onClick: (k, e) => setF('dowh', pick(F.dowh, k, e)),
     onRow: (d, e) => {
       const day = Array.from({ length: 24 }, (_, h) => d * 24 + h);
@@ -278,7 +278,7 @@ function renderFilters() {
   chipRow('f-grav', 'grav', [[null, T('g.all')], [0, T('g.0')], [1, T('g.1')], [2, T('g.2')]]);
   const sel = document.getElementById('f-dep');
   const one1 = F.dep.size === 1 ? [...F.dep][0] : null;
-  sel.innerHTML = `<option value="">${F.dep.size > 1 ? `${F.dep.size} ${T('f.dep').toLowerCase()}s` : T('france')}</option>` + meta.deps.map(([c, n], i) => `<option value="${i}" ${one1 === i ? 'selected' : ''}>${c} · ${n}</option>`).join('');
+  sel.innerHTML = `<option value="">${F.dep.size > 1 ? `${F.dep.size} ${T('f.dep').toLowerCase()}s` : T('france')}</option>` + meta.deps.map(([c, n], i) => `<option value="${i}" ${one1 === i ? 'selected' : ''}>${c} | ${n}</option>`).join('');
   const mm = document.getElementById('map-metric');
   mm.innerHTML = '';
   [['vic', T('m.vic')], ['rate', T('m.rate')]].forEach(([v, l]) => {

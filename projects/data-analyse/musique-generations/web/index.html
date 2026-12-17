@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Ce que l’âge fait à nos oreilles · Musique et générations</title>
+  <title>Ce que l’âge fait à nos oreilles | Musique et générations</title>
   <meta name="description" content="Analyse de données : styles de musique par tranche d’âge (sondage de 735 personnes) et évolution du son des années 1960 à 2010 (28 000 titres Spotify)." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='10' cy='24' r='5' fill='%2315803d'/%3E%3Cpath d='M14 24V5l12-3v18' fill='none' stroke='%2315803d' stroke-width='3'/%3E%3Ccircle cx='22' cy='21' r='4' fill='%2315803d'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -25,10 +25,10 @@
 
   <main class="wrap story">
     <section class="hero">
-      <p class="kicker" data-t="kicker">Analyse de données · Musique</p>
+      <p class="kicker" data-t="kicker">Analyse de données | Musique</p>
       <h1 data-t="h1">Ce que l’âge fait <em>à nos oreilles.</em></h1>
       <p data-t="lead">Deux jeux de données croisés : un sondage de 735 personnes sur leurs habitudes d’écoute, et 28 000 titres Spotify décrits par leurs caractéristiques audio. Quels styles écoute-t-on à chaque âge, et à quoi ressemblait la musique de vos 20 ans ? Pour finir, ce qui tourne aujourd’hui sur Deezer.</p>
-      <div class="tags"><span class="tag">Python · pandas</span><span class="tag">DuckDB</span><span class="tag" data-t="tag.stats">statistiques (Spearman, V de Cramér)</span><span class="tag" data-t="tag.star">modèle en étoile</span><span class="tag">Power BI</span></div>
+      <div class="tags"><span class="tag">Python | pandas</span><span class="tag">DuckDB</span><span class="tag" data-t="tag.stats">statistiques (Spearman, V de Cramér)</span><span class="tag" data-t="tag.star">modèle en étoile</span><span class="tag">Power BI</span></div>
       <div class="logos"><span data-t="plat" class="pl">Plateformes analysées</span>
         <span><svg class="logo" viewBox="0 0 24 24" role="img" aria-label="Spotify" fill="#1ED760"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>Spotify</span>
         <span><svg class="logo" viewBox="0 0 24 24" role="img" aria-label="YouTube Music" fill="#FF0000"><path d="M12 0C5.376 0 0 5.376 0 12s5.376 12 12 12 12-5.376 12-12S18.624 0 12 0zm0 19.104c-3.924 0-7.104-3.18-7.104-7.104S8.076 4.896 12 4.896s7.104 3.18 7.104 7.104-3.18 7.104-7.104 7.104zm0-13.332c-3.432 0-6.228 2.796-6.228 6.228S8.568 18.228 12 18.228s6.228-2.796 6.228-6.228S15.432 5.772 12 5.772zM9.684 15.54V8.46L15.816 12l-6.132 3.54z"/></svg>YouTube Music</span>
@@ -129,10 +129,10 @@
       <div><h2 data-t="cc.t">Limites et méthode</h2>
       <p class="txt" data-t="cc.p">Le sondage a été diffusé en ligne en 2022 : les 18-24 ans y sont surreprésentés et les plus de 35 ans peu nombreux, d’où des effectifs affichés pour chaque tranche. Les réponses sont déclaratives et les liens observés sont des corrélations, pas des causes. Le catalogue Spotify vient de playlists de 2020 : il reflète ce qu’on écoute encore aujourd’hui de chaque décennie, pas toute sa production.</p></div>
       <div class="how">
-        <div class="card"><p class="n">01 · Bronze</p><p data-t="h.1">Deux CSV publics : le sondage « Music &amp; Mental Health » (Kaggle, CC0) et le catalogue Spotify de TidyTuesday.</p></div>
-        <div class="card"><p class="n">02 · Silver</p><p data-t="h.2">Âges contrôlés, tranches, fréquences converties en échelle ordinale, titres dédoublonnés (un titre vit dans plusieurs playlists).</p></div>
-        <div class="card"><p class="n">03 · Gold</p><p data-t="h.3">Modèle en étoile : réponses, écoutes par genre (format long), titres, et leurs dimensions, en Parquet pour Power BI.</p></div>
-        <div class="card"><p class="n">04 · Stats</p><p data-t="h.4">Corrélations de Spearman, V de Cramér entre âge et genre préféré, agrégats restitués ici en direct.</p></div>
+        <div class="card"><p class="n">01 | Bronze</p><p data-t="h.1">Deux CSV publics : le sondage « Music &amp; Mental Health » (Kaggle, CC0) et le catalogue Spotify de TidyTuesday.</p></div>
+        <div class="card"><p class="n">02 | Silver</p><p data-t="h.2">Âges contrôlés, tranches, fréquences converties en échelle ordinale, titres dédoublonnés (un titre vit dans plusieurs playlists).</p></div>
+        <div class="card"><p class="n">03 | Gold</p><p data-t="h.3">Modèle en étoile : réponses, écoutes par genre (format long), titres, et leurs dimensions, en Parquet pour Power BI.</p></div>
+        <div class="card"><p class="n">04 | Stats</p><p data-t="h.4">Corrélations de Spearman, V de Cramér entre âge et genre préféré, agrégats restitués ici en direct.</p></div>
       </div>
       <p class="links"><a class="btn solid" href="https://github.com/Seiben007/Seiben007.github.io/tree/main/projects/data-analyse/musique-generations" data-t="code">Voir le code et le kit Power BI</a></p>
     </section>

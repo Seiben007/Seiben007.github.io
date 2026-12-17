@@ -42,7 +42,6 @@ import { GITHUB_REPO } from '../config.js';
               <p class="lbl" data-i18n="projects.tech">{t('projects.tech')}</p>
               <ul class="techs">{(p.tech || []).map((x) => <li>{x}</li>)}</ul>
             </div>
-            <span class="arrow" aria-hidden="true">↗</span>
           </a>
         ))}
       </div>
@@ -80,7 +79,5 @@ import { GITHUB_REPO } from '../config.js';
   .skills, .techs { list-style: none; padding: 0; margin: 0 0 6px; display: flex; flex-wrap: wrap; gap: 6px; }
   .skills li { font-size: 13px; font-weight: 600; padding: 6px 11px; border-radius: 999px; background: color-mix(in srgb, var(--cat) 18%, var(--bg)); color: var(--fg); }
   .techs li { font: 600 12px ui-monospace, SFMono-Regular, Menlo, monospace; padding: 5px 9px; border-radius: 8px; background: var(--bg); color: var(--fg); }
-  .arrow { position: absolute; right: 26px; top: 26px; font-size: 20px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--bg); color: var(--fg); transition: transform .3s; }
-  .card:hover .arrow { transform: translate(3px, -3px); }
   @media (prefers-reduced-motion: reduce) { .card:hover .shot img { transform: none; } }
 </style>

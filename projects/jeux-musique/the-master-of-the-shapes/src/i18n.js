@@ -1,6 +1,6 @@
 // Textes du jeu en français et en anglais
 const fr = {
-  'app.tag': 'Le jeu de devinettes où l’on sculpte en 3D', 'app.title': 'The Master of the Shapes · le jeu où l’on sculpte en 3D', 'ui.skip': 'Aller au contenu',
+  'app.tag': 'Le jeu de devinettes où l’on sculpte en 3D', 'app.title': 'The Master of the Shapes | le jeu où l’on sculpte en 3D', 'ui.skip': 'Aller au contenu',
   'ui.sound': 'Son', 'ui.lang': 'Language: English', 'ui.leave': 'Quitter',
 
   'home.you': 'Ton perso', 'home.name': 'Ton pseudo', 'home.random': 'Au hasard',
@@ -48,11 +48,11 @@ const fr = {
   'ed.h.corner': 'Glisse pour arrondir', 'ed.h.edge': 'Glisse pour agrandir', 'ed.h.face': 'Glisse pour tourner',
   'ed.h.slide': 'Glisse pour déplacer cette forme', 'ed.h.add': 'Clique pour coller', 'ed.h.cut': 'Trace un trait à travers une forme',
   'ed.h.fill': 'Clique pour colorier cette forme',
-  'ed.orbit': 'Glisse pour tourner autour · double-clic pour recentrer',
+  'ed.orbit': 'Glisse pour tourner autour | double-clic pour recentrer',
   'ed.placeTip': 'Clique sur l’objet pour y recoller la forme', 'ed.full': 'Maximum de formes atteint',
   'ed.cutMiss': 'Le trait doit traverser une forme de part en part', 'ed.cutMax': 'Maximum de coupes atteint pour cette forme',
   'ed.selected': 'Forme choisie :', 'ed.base': 'base', 'ed.place': 'Déplacer', 'ed.delete': 'Supprimer', 'ed.cuts': 'coupes',
-  'ed.tip.move': 'Coin = arrondir · arête = taille · glisser dans le vide = tourner · glisser une forme collée = la déplacer · molette = taille (Maj : arrondi)',
+  'ed.tip.move': 'Coin = arrondir | arête = taille | glisser dans le vide = tourner | glisser une forme collée = la déplacer | molette = taille (Maj : arrondi)',
   'ed.tip.fill': 'Choisis une couleur, puis clique sur une forme pour la colorier entièrement.',
   'ed.tip.paint': 'Peins directement sur l’objet. Le cercle montre exactement la taille du trait.',
   'ed.tip.cut': 'Trace un trait à travers une forme, comme avec un couteau : le plus petit morceau (en rouge) tombe. « Annuler » le recolle.',
@@ -65,7 +65,7 @@ const fr = {
 };
 
 const en = {
-  'app.tag': 'The guessing game where you sculpt in 3D', 'app.title': 'The Master of the Shapes · the game where you sculpt in 3D', 'ui.skip': 'Skip to content',
+  'app.tag': 'The guessing game where you sculpt in 3D', 'app.title': 'The Master of the Shapes | the game where you sculpt in 3D', 'ui.skip': 'Skip to content',
   'ui.sound': 'Sound', 'ui.lang': 'Langue : français', 'ui.leave': 'Leave',
 
   'home.you': 'Your character', 'home.name': 'Your nickname', 'home.random': 'Random',
@@ -113,11 +113,11 @@ const en = {
   'ed.h.corner': 'Drag to round', 'ed.h.edge': 'Drag to resize', 'ed.h.face': 'Drag to rotate',
   'ed.h.slide': 'Drag to move this shape', 'ed.h.add': 'Click to stick', 'ed.h.cut': 'Draw a line across a shape',
   'ed.h.fill': 'Click to colour this shape',
-  'ed.orbit': 'Drag to look around · double-click to recentre',
+  'ed.orbit': 'Drag to look around | double-click to recentre',
   'ed.placeTip': 'Click on the object to stick the shape there', 'ed.full': 'Maximum number of shapes reached',
   'ed.cutMiss': 'The line must go right across a shape', 'ed.cutMax': 'Maximum number of cuts reached for this shape',
   'ed.selected': 'Selected shape:', 'ed.base': 'base', 'ed.place': 'Move', 'ed.delete': 'Delete', 'ed.cuts': 'cuts',
-  'ed.tip.move': 'Corner = round · edge = size · drag empty space = rotate · drag a stuck shape = move it · wheel = size (Shift: roundness)',
+  'ed.tip.move': 'Corner = round | edge = size | drag empty space = rotate | drag a stuck shape = move it | wheel = size (Shift: roundness)',
   'ed.tip.fill': 'Pick a colour, then click on a shape to colour all of it.',
   'ed.tip.paint': 'Paint right on the object. The circle shows the exact size of the stroke.',
   'ed.tip.cut': 'Draw a line across a shape, like with a knife: the smaller piece (in red) falls off. “Undo” sticks it back.',

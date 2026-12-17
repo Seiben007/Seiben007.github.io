@@ -6,7 +6,7 @@ export default {
   slug: 'android-studio',
   date: '2026-01-30',
   color: 'var(--green)',
-  context: { fr: 'Veille personnelle · Développement mobile · Retour d’expérience en entreprise', en: 'Personal tech watch · Mobile development · Lessons from the field' },
+  context: { fr: 'Veille personnelle | Développement mobile | Retour d’expérience en entreprise', en: 'Personal tech watch | Mobile development | Lessons from the field' },
   title: { fr: 'Android Studio : l’atelier qui a changé l’app mobile', en: 'Android Studio: the workshop that changed mobile apps' },
   summary: {
     fr: 'Pourquoi Android Studio et les IDE de sa génération ont transformé la conception d’applications mobiles : histoire, marché, comparatif d’outils et de langages, arrivée des agents d’IA… et ce que j’en retiens après l’avoir utilisé en mission.',

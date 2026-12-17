@@ -27,7 +27,7 @@ export const veilles = [
     slug: 'ia-generative-son',
     date: '2024-11-15',
     color: 'var(--green)',
-    context: { fr: 'Travail d’équipe (5 étudiants) · CESI École d’ingénieurs · Projet Resonance', en: 'Team work (5 students) · CESI School of Engineering · Resonance project' },
+    context: { fr: 'Travail d’équipe (5 étudiants) | CESI École d’ingénieurs | Projet Resonance', en: 'Team work (5 students) | CESI School of Engineering | Resonance project' },
     title: { fr: 'L’IA générative appliquée au son', en: 'Generative AI for sound' },
     summary: {
       fr: 'État de l’art, acteurs du marché et tendances des IA qui créent des sons et de la musique, puis les questions éthiques et juridiques qu’elles soulèvent en Europe, en France et dans le monde.',
@@ -218,7 +218,7 @@ export const veilles = [
     slug: 'unreal-engine',
     date: '2022-01-24',
     color: 'var(--orange)',
-    context: { fr: 'CESI École d’ingénieurs · CPI A2 informatique', en: 'CESI School of Engineering · 2nd-year preparatory class, computer science' },
+    context: { fr: 'CESI École d’ingénieurs | CPI A2 informatique', en: 'CESI School of Engineering | 2nd-year preparatory class, computer science' },
     title: { fr: 'Unreal Engine', en: 'Unreal Engine' },
     summary: {
       fr: 'Comment un outil du monde du jeu vidéo a révolutionné les métiers de la 3D : histoire du moteur, nouveautés d’Unreal Engine 5 (Nanite, Lumen, MetaSounds…) et usages au cinéma, en architecture, dans l’automobile ou la simulation.',

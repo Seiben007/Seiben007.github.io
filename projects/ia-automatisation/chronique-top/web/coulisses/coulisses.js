@@ -35,7 +35,7 @@ const STEPS = {
 
 const DICT = {
   fr: {
-    title: 'Dans les coulisses de l’automate · La chronique du Top', theme: 'Changer de thème',
+    title: 'Dans les coulisses de l’automate | La chronique du Top', theme: 'Changer de thème',
     brand: 'La chronique <em>du Top</em>', 'tag.code': 'Code JavaScript', 'tag.cond': 'Condition et plan B',
     kicker: 'Dans les coulisses', h1: 'Un automate n8n, <em>étape par étape.</em>',
     lead: 'La chronique du Top est écrite par un workflow <strong>n8n</strong> de 10 nœuds, lancé chaque lundi et mercredi à 14 h par GitHub Actions. Voici chaque opération de la chaîne, ce qu’elle fait, pourquoi elle est là, et les vraies données de sa dernière exécution.',
@@ -64,7 +64,7 @@ const DICT = {
     files: [['workflow.json', 'Le workflow n8n (à importer)'], ['build-workflow.mjs', 'Le workflow en clair, nœud par nœud'], ['scripts/publier.mjs', 'Le script de publication'], ['gh', 'L’action GitHub planifiée']],
   },
   en: {
-    title: 'Behind the scenes of the automation · The Top chronicle', theme: 'Toggle theme',
+    title: 'Behind the scenes of the automation | The Top chronicle', theme: 'Toggle theme',
     brand: 'The <em>Top</em> chronicle', 'tag.code': 'JavaScript code', 'tag.cond': 'Condition and plan B',
     kicker: 'Behind the scenes', h1: 'An n8n automation, <em>step by step.</em>',
     lead: 'The Top chronicle is written by a 10-node <strong>n8n</strong> workflow, started every Monday and Wednesday at 2 pm by GitHub Actions. Here is every operation in the chain, what it does, why it is there, and the real data from its last run.',
@@ -200,7 +200,7 @@ function renderFlow() {
     words.forEach((w) => { if ((l1 + ' ' + w).trim().length <= 19 && !l2) l1 = (l1 + ' ' + w).trim(); else l2 = (l2 + ' ' + w).trim(); });
     el('text', { class: 'nm', x: W / 2, y: 54 }, g).textContent = l1;
     if (l2) el('text', { class: 'nm', x: W / 2, y: 70 }, g).textContent = l2.length > 21 ? l2.slice(0, 20) + '…' : l2;
-    if (r?.executed) el('text', { class: 'st', x: W / 2, y: H + 16 }, g).textContent = `${T('ms')(r.ms)} · ${r.items_out.reduce((s, v) => s + v, 0)} item${r.items_out.reduce((s, v) => s + v, 0) > 1 ? 's' : ''}`;
+    if (r?.executed) el('text', { class: 'st', x: W / 2, y: H + 16 }, g).textContent = `${T('ms')(r.ms)} | ${r.items_out.reduce((s, v) => s + v, 0)} item${r.items_out.reduce((s, v) => s + v, 0) > 1 ? 's' : ''}`;
     const go = () => { select(n.name, true); };
     g.addEventListener('click', go);
     g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });

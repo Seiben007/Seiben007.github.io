@@ -35,7 +35,7 @@ export const projects = [
   // Analyse de données
   { cat: 'data', folder: 'data-analyse/dashboard-open-data', img: '/projets/dashboard.webp',
     tech: ['DuckDB', 'SQL', 'Parquet', 'Power BI', 'DAX'], skills: { fr: ['Data lake', 'Modèle en étoile', 'Filtres croisés', 'KPI'], en: ['Data lake', 'Star schema', 'Cross-filtering', 'KPIs'] },
-    status: 'live', url: '/dashboard/', host: 'GitHub Pages · data.gouv.fr',
+    status: 'live', url: '/dashboard/', host: 'GitHub Pages | data.gouv.fr',
     fr: { title: 'Dashboard open data', desc: '276 000 accidents de la route (2021-2025) dans un tableau de bord à filtres croisés : carte, indicateurs, jour et heure, profil des victimes. Data lake DuckDB, modèle en étoile et kit Power BI.' },
     en: { title: 'Open data dashboard', desc: '276,000 road accidents (2021-2025) in a cross-filtered dashboard: map, KPIs, day and hour, casualty profile. DuckDB data lake, star schema and Power BI kit.' } },
   { cat: 'data', folder: 'data-analyse/etude-exploratoire', img: '/projets/etude.webp',
@@ -54,7 +54,7 @@ export const projects = [
     fr: { title: 'The Master of the Shapes', desc: 'Jeu multijoueur de devinettes : à son tour, on sculpte le mot secret en 3D (formes collées, couteau qui découpe, peinture) et les autres devinent. Rooms par lien, sans serveur.' },
     en: { title: 'The Master of the Shapes', desc: 'Multiplayer guessing game: on your turn, sculpt the secret word in 3D (stacked shapes, a knife that slices, paint) while the others guess. Link-based rooms, no server.' } },
   { cat: 'ia', folder: 'ia-automatisation/chronique-top', img: '/projets/chronique.webp',
-    tech: ['n8n', 'GitHub Actions', 'API Deezer', 'Groq · GPT-OSS', 'JavaScript'], skills: { fr: ['Automatisation', 'Orchestration de workflows', 'IA générative'], en: ['Automation', 'Workflow orchestration', 'Generative AI'] },
+    tech: ['n8n', 'GitHub Actions', 'API Deezer', 'Groq | GPT-OSS', 'JavaScript'], skills: { fr: ['Automatisation', 'Orchestration de workflows', 'IA générative'], en: ['Automation', 'Workflow orchestration', 'Generative AI'] },
     status: 'live', url: '/chronique/', host: 'GitHub Actions + n8n',
     fr: { title: 'La chronique du Top', desc: 'Un automate n8n lancé chaque lundi et mercredi à 14 h : il lit le Top France Deezer, mesure ce qui a bougé et fait écrire une chronique par une IA. Chaque nœud est expliqué dans les coulisses.' },
     en: { title: 'The Top chronicle', desc: 'An n8n workflow run every Monday and Wednesday at 2 pm: it reads the Deezer France chart, measures what moved and has an AI write a chronicle. Every node is explained behind the scenes.' } },

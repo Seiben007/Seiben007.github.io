@@ -1,12 +1,12 @@
 // Le journal du Top : affiche la dernière édition écrite par l'automate n8n, ses mesures et les archives.
 import { initChrome, onLang, L, fmt, barsH, lines, onResize } from '../data-commun/kit.js';
-import { createPlayer } from './player.js?v=20261217c';
+import { createPlayer } from './player.js?v=20261217d';
 
 const DICT = {
   fr: {
-    title: 'La chronique du Top · Automate n8n', theme: 'Changer de thème',
+    title: 'La chronique du Top | Automate n8n', theme: 'Changer de thème',
     brand: 'La chronique <em>du Top</em>',
-    kicker: 'Automatisation · n8n · Deezer', h1: 'Le Top France, <em>raconté par un automate.</em>',
+    kicker: 'Automatisation | n8n | Deezer', h1: 'Le Top France, <em>raconté par un automate.</em>',
     lead: 'Chaque lundi et mercredi à 14 h, un workflow n8n lit le Top France Deezer, mesure ce qui a bougé et en écrit la chronique.',
     'cta.c': 'Dans les coulisses', 'cta.g': 'Le workflow sur GitHub',
     src: 'Classement : playlist « Top France » de Deezer, via son API publique. Chronique écrite par une IA à partir des seuls faits calculés par l’automate ; à défaut, un texte de secours est composé à partir des mêmes faits.',
@@ -26,9 +26,9 @@ const DICT = {
     G: { 'Rap/Hip Hop': 'Rap / hip-hop', Pop: 'Pop', 'African Music': 'Musique africaine', Alternative: 'Alternatif', Electro: 'Électro', 'Non renseigné': 'Non renseigné', Rock: 'Rock', 'R&B': 'R&B', Country: 'Country', Dance: 'Dance', Reggae: 'Reggae', 'Latin Music': 'Musique latine', Jazz: 'Jazz', 'Films/Games': 'Films et jeux', Classical: 'Classique', 'Chanson française': 'Chanson française' },
   },
   en: {
-    title: 'The Top chronicle · n8n automation', theme: 'Toggle theme',
+    title: 'The Top chronicle | n8n automation', theme: 'Toggle theme',
     brand: 'The <em>Top</em> chronicle',
-    kicker: 'Automation · n8n · Deezer', h1: 'Deezer’s Top France, <em>told by an automation.</em>',
+    kicker: 'Automation | n8n | Deezer', h1: 'Deezer’s Top France, <em>told by an automation.</em>',
     lead: 'Every Monday and Wednesday at 2 pm, an n8n workflow reads Deezer’s Top France chart, measures what moved and writes the chronicle.',
     'cta.c': 'Behind the scenes', 'cta.g': 'The workflow on GitHub',
     src: 'Chart: Deezer’s “Top France” playlist, via its public API. Chronicle written by an AI from the facts computed by the automation only; failing that, a fallback text is built from the same facts.',
@@ -87,7 +87,7 @@ function render() {
         <div><p class="n1-l">${T('n1')}</p><h2 class="n1-t">${esc(e.faits.numero_un.titre)}</h2><p class="n1-a">${esc(e.faits.numero_un.artiste)}</p></div>
       </div>
       <div class="chron">${e.chronique.split(/\n+/).map((p) => `<p>${esc(p)}</p>`).join('')}
-        <p class="by"><i></i>${T('by')} <b>${esc(T('auteurs')[e.auteur] || e.auteur)}</b>${T('lang') ? ` · ${T('lang')}` : ''}</p>
+        <p class="by"><i></i>${T('by')} <b>${esc(T('auteurs')[e.auteur] || e.auteur)}</b>${T('lang') ? ` | ${T('lang')}` : ''}</p>
       </div>
     </article>
     <section class="blk"><h2>${T('top')}</h2><p class="sub">${e.precedente ? T('topS') : T('first')}</p>
@@ -101,7 +101,7 @@ function render() {
       <div><h3>${T('genres')}</h3><p class="sub">${T('genresS')}</p><div id="genres"></div></div>
       <div><h3>${T('trends')}</h3><p class="sub">${T('trendsS')}</p><div id="trends"></div><div class="legend" id="trends-l"></div></div>
     </section>
-    ${J.editions.length > 1 ? `<section class="blk"><h2>${T('archive')}</h2><div class="archive">${J.editions.slice(1).map((x) => `<details><summary>${esc(day(x.date))}<span>n° 1 : « ${esc(x.faits.numero_un.titre)} » · ${esc(x.faits.numero_un.artiste)}</span></summary>${x.chronique.split(/\n+/).map((p) => `<p>${esc(p)}</p>`).join('')}</details>`).join('')}</div></section>` : ''}`;
+    ${J.editions.length > 1 ? `<section class="blk"><h2>${T('archive')}</h2><div class="archive">${J.editions.slice(1).map((x) => `<details><summary>${esc(day(x.date))}<span>n° 1 : « ${esc(x.faits.numero_un.titre)} » | ${esc(x.faits.numero_un.artiste)}</span></summary>${x.chronique.split(/\n+/).map((p) => `<p>${esc(p)}</p>`).join('')}</details>`).join('')}</div></section>` : ''}`;
   player.setTracks(e.top.slice(0, 10));
   host.querySelectorAll('[data-play]').forEach((b) => b.addEventListener('click', () => player.toggleOrPlay(Number(b.dataset.play))));
   mark();

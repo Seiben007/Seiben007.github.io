@@ -105,7 +105,7 @@ export const skills = [
 
 export const extras = {
   mobility: { fr: 'Permis B, véhiculé', en: 'Driving licence, own car' },
-  languages: { fr: 'Français : langue maternelle · Anglais : B2 (TOEIC 805/990)', en: 'French: native · English: B2 (TOEIC 805/990)' },
-  qualities: { fr: 'Autonome · Curieux · Collaboratif · Créatif · Auto-apprentissage', en: 'Autonomous · Curious · Collaborative · Creative · Self-taught' },
-  interests: { fr: 'Musique (guitare, composition) · Jeux vidéo · BD / Comics · Cinéma / Séries · Course à pied', en: 'Music (guitar, composition) · Video games · Comics · Film / TV · Running' },
+  languages: { fr: 'Français : langue maternelle | Anglais : B2 (TOEIC 805/990)', en: 'French: native | English: B2 (TOEIC 805/990)' },
+  qualities: { fr: 'Autonome | Curieux | Collaboratif | Créatif | Auto-apprentissage', en: 'Autonomous | Curious | Collaborative | Creative | Self-taught' },
+  interests: { fr: 'Musique (guitare, composition) | Jeux vidéo | BD / Comics | Cinéma / Séries | Course à pied', en: 'Music (guitar, composition) | Video games | Comics | Film / TV | Running' },
 };

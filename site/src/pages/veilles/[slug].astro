@@ -19,10 +19,10 @@ const host = (u) => new URL(u).hostname.replace(/^www\./, '');
   <article class="veille" style={`--c:${v.color}`}>
     <header class="wrap vhead">
       <a class="back" href={base + 'veilles/'}><span aria-hidden="true">←</span> <span data-i18n="veilles.back">{t('veilles.back')}</span></a>
-      <p class="kick"><span data-i18n="veilles.kick">{t('veilles.kick')}</span> · <time datetime={v.date}><span class="l-fr">{fmtDate(v.date, 'fr')}</span><span class="l-en" lang="en">{fmtDate(v.date, 'en')}</span></time></p>
+      <p class="kick"><span data-i18n="veilles.kick">{t('veilles.kick')}</span> | <time datetime={v.date}><span class="l-fr">{fmtDate(v.date, 'fr')}</span><span class="l-en" lang="en">{fmtDate(v.date, 'en')}</span></time></p>
       <h1 class="g"><L t={v.title} /></h1>
       <p class="lead"><L t={v.summary} /></p>
-      <p class="ctx"><span class="cdot" aria-hidden="true"></span><L t={v.context} /> · {readingMinutes(v)} <span data-i18n="veilles.min">{t('veilles.min')}</span></p>
+      <p class="ctx"><span class="cdot" aria-hidden="true"></span><L t={v.context} /> | {readingMinutes(v)} <span data-i18n="veilles.min">{t('veilles.min')}</span></p>
     </header>
 
     {v.cover.src && (
@@ -49,7 +49,7 @@ const host = (u) => new URL(u).hostname.replace(/^www\./, '');
           if (b.t === 'fig') return (
             <figure class={`fig ${b.pos}${b.logo ? ' logo' : ''}`}>
               <img src={base + b.src} alt={b.alt.fr} data-alt-en={b.alt.en} loading="lazy" />
-              {!b.logo && <figcaption><L t={b.alt} />{b.credit && <span class="credit"> · <a href={b.credit.url} target="_blank" rel="noopener noreferrer">{b.credit.by}</a>, {b.credit.lic}</span>}</figcaption>}
+              {!b.logo && <figcaption><L t={b.alt} />{b.credit && <span class="credit"> | <a href={b.credit.url} target="_blank" rel="noopener noreferrer">{b.credit.by}</a>, {b.credit.lic}</span>}</figcaption>}
               {b.logo && b.credit && <figcaption class="credit lcred"><a href={b.credit.url} target="_blank" rel="noopener noreferrer">{b.credit.by}</a>, {b.credit.lic}</figcaption>}
             </figure>
           );

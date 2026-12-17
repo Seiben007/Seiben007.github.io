@@ -62,7 +62,7 @@ export async function explorer(T) {
     const byC = agg('commune', 'commune');
     const com = [...byC].map(([i, g]) => ({ key: i, label: C.communes[i][1], value: sortBy === 'price' ? Math.round(g.m2) : g.n, n: g.n, m2: g.m2, color: C.communes[i][0] === '59350' ? 'var(--d2)' : 'var(--d1)' }))
       .sort((a, b) => b.value - a.value);
-    barsH($('bi-communes'), com.map((c) => ({ ...c, tip: `<b>${c.label}</b><br>${eur(c.m2)} · ${fmt(c.n)} ${T('ventes')}` })),
+    barsH($('bi-communes'), com.map((c) => ({ ...c, tip: `<b>${c.label}</b><br>${eur(c.m2)} | ${fmt(c.n)} ${T('ventes')}` })),
       { active: F.commune, onClick: click('commune'), format: sortBy === 'price' ? (v) => fmt(v) : (v) => fmt(v), labelW: 190, aria: T('bi.com') });
     $('bi-com-s').textContent = T(sortBy === 'price' ? 'bi.comS1' : 'bi.comS2')(com.length);
 
@@ -70,18 +70,18 @@ export async function explorer(T) {
     const byY = agg('annee', 'annee');
     columns($('bi-years'), C.annees.map((y, i) => {
       const g = byY.get(i);
-      return { key: i, label: String(y), value: g ? g.n : 0, tip: `<b>${y}</b><br>${fmt(g ? g.n : 0)} ${T('ventes')}${g ? ` · ${eur(g.m2)}` : ''}` };
+      return { key: i, label: String(y), value: g ? g.n : 0, tip: `<b>${y}</b><br>${fmt(g ? g.n : 0)} ${T('ventes')}${g ? ` | ${eur(g.m2)}` : ''}` };
     }), { height: 170, showValues: true, active: F.annee, onClick: click('annee'), every: 1 });
 
     // Types
     const byT = agg('type', 'type');
-    barsH($('bi-types'), [0, 1].map((t) => { const g = byT.get(t); return { key: t, label: typeName(t), value: g ? Math.round(g.m2) : 0, color: t ? 'var(--d2)' : 'var(--d1)', tip: `<b>${typeName(t)}</b><br>${g ? eur(g.m2) : '–'} · ${fmt(g ? g.n : 0)} ${T('ventes')}` }; }),
+    barsH($('bi-types'), [0, 1].map((t) => { const g = byT.get(t); return { key: t, label: typeName(t), value: g ? Math.round(g.m2) : 0, color: t ? 'var(--d2)' : 'var(--d1)', tip: `<b>${typeName(t)}</b><br>${g ? eur(g.m2) : '–'} | ${fmt(g ? g.n : 0)} ${T('ventes')}` }; }),
       { active: F.type, onClick: click('type'), format: (v) => `${fmt(v)} ${T('eur')}`, labelW: 110, row: 30 });
 
     // Pièces
     const byP = agg('pieces', 'pieces');
     const ps = [1, 2, 3, 4, 5].filter((p) => byP.get(p));
-    barsH($('bi-pieces'), ps.map((p) => { const g = byP.get(p); return { key: p, label: pieceName(p), value: Math.round(g.m2), tip: `<b>${pieceName(p)}</b><br>${eur(g.m2)} · ${fmt(g.n)} ${T('ventes')}` }; }),
+    barsH($('bi-pieces'), ps.map((p) => { const g = byP.get(p); return { key: p, label: pieceName(p), value: Math.round(g.m2), tip: `<b>${pieceName(p)}</b><br>${eur(g.m2)} | ${fmt(g.n)} ${T('ventes')}` }; }),
       { active: F.pieces, onClick: click('pieces'), format: (v) => `${fmt(v)} ${T('eur')}`, labelW: 90, row: 28 });
 
     // Distribution des prix au m² et saisons : résultats de la sélection complète

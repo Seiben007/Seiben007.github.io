@@ -26,14 +26,14 @@ const list = [...veilles].sort((a, b) => b.date.localeCompare(a.date));
         <div class="vbody">
           <p class="meta g">
             <time datetime={v.date}><span class="l-fr">{fmtDate(v.date, 'fr')}</span><span class="l-en" lang="en">{fmtDate(v.date, 'en')}</span></time>
-            <span aria-hidden="true">·</span>
+            <span aria-hidden="true">|</span>
             <span>{readingMinutes(v)} <span data-i18n="veilles.min">{t('veilles.min')}</span></span>
           </p>
           <h2 class="g"><L t={v.title} /></h2>
           <p class="sum"><L t={v.summary} /></p>
           <p class="ctx"><L t={v.context} /></p>
           <div class="tags">{v.tags.map((tg) => <span class="tag">{typeof tg === 'string' ? tg : <L t={tg} />}</span>)}</div>
-          <span class="go g"><span data-i18n="veilles.read">{t('veilles.read')}</span> <span aria-hidden="true">→</span></span>
+          <span class="go g"><span data-i18n="veilles.read">{t('veilles.read')}</span></span>
         </div>
       </a>
     ))}
@@ -58,8 +58,8 @@ const list = [...veilles].sort((a, b) => b.date.localeCompare(a.date));
   .tags { display: flex; flex-wrap: wrap; gap: 6px; }
   .tag { font: 600 12px ui-monospace, SFMono-Regular, Menlo, monospace; padding: 6px 10px; border-radius: 999px; background: var(--bg); }
   .go { margin-top: auto; padding-top: 8px; font-weight: 700; font-size: 17px; }
-  .go span:last-child { display: inline-block; transition: transform .3s; }
-  .vcard:hover .go span:last-child { transform: translateX(6px); color: var(--orange); }
+  .go span { transition: color .3s; }
+  .vcard:hover .go span { color: var(--orange); }
   @media (max-width: 860px) {
     .vcard { grid-template-columns: minmax(0, 1fr); }
     .vcard.flip .vmedia { order: 0; }

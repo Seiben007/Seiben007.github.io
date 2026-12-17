@@ -46,8 +46,8 @@ export async function explorer(T, G, bands) {
       let idx = labels.map((_, i) => i);
       if (opts.sort) idx = idx.sort((a, b) => c[b] - c[a]);
       if (opts.top) idx = idx.filter((i, k) => k < opts.top || F[d].has(i));
-      barsH($(id), idx.map((i) => ({ key: i, label: labels[i], value: opts.share ? sh(c[i], tot) : c[i], color: opts.color, tip: `<b>${labels[i]}</b><br>${fmt(c[i])} ${T('resp')} · ${P(sh(c[i], tot))}` })),
-        { active: F[d], onClick: click(d), format: opts.share ? P : (v) => `${fmt(v)} · ${P(sh(v, tot))}`, labelW: opts.labelW ?? 150, row: opts.row ?? 26, max: opts.share ? 1 : undefined });
+      barsH($(id), idx.map((i) => ({ key: i, label: labels[i], value: opts.share ? sh(c[i], tot) : c[i], color: opts.color, tip: `<b>${labels[i]}</b><br>${fmt(c[i])} ${T('resp')} | ${P(sh(c[i], tot))}` })),
+        { active: F[d], onClick: click(d), format: opts.share ? P : (v) => `${fmt(v)} | ${P(sh(v, tot))}`, labelW: opts.labelW ?? 150, row: opts.row ?? 26, max: opts.share ? 1 : undefined });
     };
     bars('bx-band', 'band', bands, { labelW: 70 });
     bars('bx-fav', 'fav', G(), { sort: true, top: 10 });
@@ -56,7 +56,7 @@ export async function explorer(T, G, bands) {
     bars('bx-explo', 'explo', T('bx.explo'), { labelW: 130, color: 'var(--d2)' });
     bars('bx-effect', 'effect', T('bx.effects'), { labelW: 130, color: 'var(--d3)' });
     const rh = sel('hc'), ch = count(rh, 'hc', HOURS.length);
-    columns($('bx-hours'), T('bx.hours').map((l, i) => ({ key: i, label: l, value: ch[i], tip: `<b>${l}</b><br>${fmt(ch[i])} ${T('resp')} · ${P(sh(ch[i], rh.length))}` })),
+    columns($('bx-hours'), T('bx.hours').map((l, i) => ({ key: i, label: l, value: ch[i], tip: `<b>${l}</b><br>${fmt(ch[i])} ${T('resp')} | ${P(sh(ch[i], rh.length))}` })),
       { height: 160, showValues: true, every: 1, active: F.hc, onClick: click('hc') });
 
     // Catalogue Spotify : cube décennie × genre de playlist (moyennes pondérées exactes)

@@ -236,7 +236,7 @@ function setup(root, THREE, data) {
   let word = 0;
   // Les tailles ci-dessous sont en pixels à l'écran (multipliées par k pour la texture).
   const anim = label(27, 49, -72, -20, (ctx, w, h, k) => {
-    const y = write(ctx, `${tr('home.k1').toUpperCase()} · ${tr(WORDS[word]).toUpperCase()}`, 20, 14, 15 * k, { weight: 700, color: css('--orange') });
+    const y = write(ctx, `${tr('home.k1').toUpperCase()} | ${tr(WORDS[word]).toUpperCase()}`, 20, 14, 15 * k, { weight: 700, color: css('--orange') });
     write(ctx, tr('home.t1'), 20, y + 4 * k, 19 * k, { maxW: w - 40 });
   });
   const click = label(7, 23, -50, -16, (ctx, w, h, k) => {

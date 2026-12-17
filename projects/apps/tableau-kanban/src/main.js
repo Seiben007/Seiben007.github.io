@@ -276,7 +276,7 @@ function drawAll() {
       <div class="wait"><span class="spinner" aria-hidden="true"></span><p>${t('waiting')}</p></div>`;
     return;
   }
-  document.title = `${meta.emoji || ''} ${meta.name} · Kanban`;
+  document.title = `${meta.emoji || ''} ${meta.name} | Kanban`;
   const [a, b] = THEMES[meta.theme] || THEMES.mango;
   document.body.style.setProperty('--a', a); document.body.style.setProperty('--b', b);
   if (!app.classList.contains('board-view') || app.classList.contains('waiting')) {
