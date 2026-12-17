@@ -18,12 +18,6 @@ const STEPS = {
     'Chronique reçue ?': ['Condition (If)', 'Vérifie que l’IA a bien répondu. <strong>Vrai</strong> : on passe à la mise en page. <strong>Faux</strong> : on bascule sur le plan B.', 'Un service externe peut tomber : la chronique doit paraître quand même.'],
     'Plan B : modèle léger': ['Requête HTTP → IA de secours', 'Un second modèle, <strong>GPT-OSS 20B</strong>, plus léger et avec son propre quota gratuit, appelé <strong>seulement si la première a échoué</strong>, avec la même consigne et les mêmes faits.', 'Deux modèles aux quotas séparés, puis un texte de secours : l’automate publie toujours, même si une IA est saturée.'],
     'Mise en page de l’édition': ['Code JavaScript', 'Contrôle la chronique (longueur, mention du numéro un). Si elle ne passe pas, un <strong>texte de secours</strong> est composé à partir des faits. Puis l’édition est ajoutée en tête du journal, avec l’historique.', 'Dernier garde-fou contre une réponse vide ou hors sujet : on ne publie jamais un texte non vérifié.'],
-    'Les 10 titres à relier': ['Code JavaScript', 'Reprend les <strong>10 premiers titres</strong> de l’édition et en fait 10 items, un par morceau.', 'Préparer une requête par titre : n8n répète automatiquement le nœud suivant pour chaque item.'],
-    'YouTube (recherche)': ['Requête HTTP × 10', 'Cherche la <strong>vidéo musicale</strong> de chaque titre avec l’API YouTube Data, pour que le lecteur du site puisse le jouer en entier, sans compte.', 'Clé gratuite rangée dans les secrets du dépôt : chaque recherche coûte 100 unités sur les 10 000 offertes par jour. Sans clé, le nœud échoue sans rien bloquer.'],
-    'Apple Music (recherche iTunes)': ['Requête HTTP × 10', 'Cherche chaque titre dans le catalogue Apple Music grâce à l’<strong>API de recherche iTunes</strong>, une requête toutes les 3 s.', 'Gratuite et sans clé, mais limitée à une vingtaine de requêtes par minute : le rythme est réglé dans le nœud (batching).'],
-    'Jeton Spotify': ['Requête HTTP', 'Demande à Spotify un <strong>jeton d’accès temporaire</strong> (flux « client credentials ») avec les identifiants d’une application gratuite.', 'Les identifiants restent dans les secrets du dépôt ; le jeton, valable une heure, n’est jamais publié dans la trace.'],
-    'Spotify (recherche par ISRC)': ['Requête HTTP × 10', 'Retrouve chaque titre sur Spotify par son <strong>ISRC</strong>, le code international unique d’un enregistrement, fourni par Deezer.', 'Chercher par code plutôt que par nom évite de confondre un remix, une reprise ou un homonyme.'],
-    'Ajouter les liens': ['Code JavaScript', 'Range le lien Apple Music et l’identifiant Spotify trouvés dans chaque titre du journal, en vérifiant que le titre et l’artiste correspondent.', 'C’est ce qui permet au lecteur de la page de jouer le morceau sur la plateforme de chacun, sans compte ni clé côté site. Un titre introuvable garde simplement Deezer et un lien de recherche.'],
   },
   en: {
     'Lundi et mercredi, 14 h': ['The trigger', 'GitHub Actions starts the automation at a fixed time (a <code>cron</code> expression). In n8n it is a manual trigger: GitHub “presses the button”.', 'No server running day and night waiting for the time: the automation only exists while it runs, which makes it free.'],
@@ -36,12 +30,6 @@ const STEPS = {
     'Chronique reçue ?': ['Condition (If)', 'Checks that the AI did answer. <strong>True</strong>: on to the layout. <strong>False</strong>: switch to plan B.', 'An external service can go down: the chronicle must still be published.'],
     'Plan B : modèle léger': ['HTTP request → fallback AI', 'A second model, <strong>GPT-OSS 20B</strong>, lighter and with its own free quota, called <strong>only if the first one failed</strong>, with the same instruction and facts.', 'Two models with separate quotas, then a fallback text: the automation always publishes, even if one AI is saturated.'],
     'Mise en page de l’édition': ['JavaScript code', 'Checks the chronicle (length, mention of the number one). If it fails, a <strong>fallback text</strong> is built from the facts. Then the edition is added at the top of the journal, with the history.', 'Last safeguard against an empty or off-topic answer: an unchecked text is never published.'],
-    'Les 10 titres à relier': ['JavaScript code', 'Takes the edition’s <strong>top 10 tracks</strong> and turns them into 10 items, one per song.', 'One request per track: n8n automatically repeats the next node for each item.'],
-    'YouTube (recherche)': ['HTTP request × 10', 'Finds each track’s <strong>music video</strong> with the YouTube Data API, so the site’s player can play it in full, with no account.', 'Free key kept in the repository secrets: each search costs 100 of the 10,000 daily units. Without a key, the node fails without blocking anything.'],
-    'Apple Music (recherche iTunes)': ['HTTP request × 10', 'Looks up each track in the Apple Music catalogue with the <strong>iTunes Search API</strong>, one request every 3 s.', 'Free and keyless, but limited to about twenty requests a minute: the pace is set in the node (batching).'],
-    'Jeton Spotify': ['HTTP request', 'Asks Spotify for a <strong>temporary access token</strong> (“client credentials” flow) using the credentials of a free app.', 'The credentials stay in the repository secrets; the token, valid for one hour, is never published in the trace.'],
-    'Spotify (recherche par ISRC)': ['HTTP request × 10', 'Finds each track on Spotify by its <strong>ISRC</strong>, the unique international code of a recording, provided by Deezer.', 'Searching by code rather than by name avoids mixing up a remix, a cover or a namesake.'],
-    'Ajouter les liens': ['JavaScript code', 'Stores the IDs found in each track of the journal. A track that cannot be found simply keeps Deezer.', 'This is what lets the page’s player play the song on everyone’s own platform, with no account or key on the site side.'],
   },
 };
 
@@ -49,7 +37,7 @@ const DICT = {
   fr: {
     title: 'Dans les coulisses de l’automate · La chronique du Top', back: 'Le journal du Top', theme: 'Changer de thème',
     kicker: 'Dans les coulisses', h1: 'Un automate n8n, <em>étape par étape.</em>',
-    lead: 'La chronique du Top est écrite par un workflow <strong>n8n</strong> de 16 nœuds, lancé chaque lundi et mercredi à 14 h par GitHub Actions. Voici chaque opération de la chaîne, ce qu’elle fait, pourquoi elle est là, et les vraies données de sa dernière exécution.',
+    lead: 'La chronique du Top est écrite par un workflow <strong>n8n</strong> de 10 nœuds, lancé chaque lundi et mercredi à 14 h par GitHub Actions. Voici chaque opération de la chaîne, ce qu’elle fait, pourquoi elle est là, et les vraies données de sa dernière exécution.',
     replay: '▶ Rejouer l’exécution', 'flow.t': 'Le workflow', 'flow.s': 'Le schéma tel qu’il apparaît dans n8n. Cliquez sur un nœud pour lire ce qu’il fait et ce qu’il a produit lors de la dernière exécution.',
     'steps.t': 'Chaque opération, expliquée', 'steps.s': 'Pour chaque nœud : son rôle, pourquoi il est là, et les vraies données qui l’ont traversé.',
     'gh.t': 'Autour de n8n : GitHub Actions', 'gh.s': 'n8n n’a pas de serveur allumé en permanence : GitHub Actions l’installe, le lance, puis publie le résultat. Gratuit pour un dépôt public.',
@@ -63,7 +51,7 @@ const DICT = {
       '<strong>Le bon créneau.</strong> GitHub planifie en heure UTC : deux créneaux sont déclarés (12 h et 13 h UTC) et la première étape ne garde que celui qui tombe à 14 h à Paris, été comme hiver.',
       '<strong>Installer n8n.</strong> <code>npm ci</code> : l’édition Community, gratuite et open source, avec des versions figées par un <code>package-lock.json</code> pour que l’installation soit identique à chaque lancement.',
       '<strong>Importer le workflow.</strong> <code>n8n import:workflow --input=workflow.json</code> : le fichier versionné dans le dépôt.',
-      '<strong>L’exécuter.</strong> <code>n8n execute --id chroniqueTop01 --rawOutput</code> : n8n déroule les 16 nœuds et renvoie le détail complet de l’exécution.',
+      '<strong>L’exécuter.</strong> <code>n8n execute --id chroniqueTop01 --rawOutput</code> : n8n déroule les 10 nœuds et renvoie le détail complet de l’exécution.',
       '<strong>Publier.</strong> Un petit script lit ce détail, écrit le journal et la trace de cette page, puis l’action commite l’édition et redéploie le site.',
     ],
     whyCards: [
@@ -77,7 +65,7 @@ const DICT = {
   en: {
     title: 'Behind the scenes of the automation · The Top chronicle', back: 'The Top journal', theme: 'Toggle theme',
     kicker: 'Behind the scenes', h1: 'An n8n automation, <em>step by step.</em>',
-    lead: 'The Top chronicle is written by a 16-node <strong>n8n</strong> workflow, started every Monday and Wednesday at 2 pm by GitHub Actions. Here is every operation in the chain, what it does, why it is there, and the real data from its last run.',
+    lead: 'The Top chronicle is written by a 10-node <strong>n8n</strong> workflow, started every Monday and Wednesday at 2 pm by GitHub Actions. Here is every operation in the chain, what it does, why it is there, and the real data from its last run.',
     replay: '▶ Replay the run', 'flow.t': 'The workflow', 'flow.s': 'The diagram as it appears in n8n. Click a node to read what it does and what it produced during the last run.',
     'steps.t': 'Every operation, explained', 'steps.s': 'For each node: its role, why it is there, and the real data that went through it.',
     'gh.t': 'Around n8n: GitHub Actions', 'gh.s': 'n8n has no server running all the time: GitHub Actions installs it, runs it, then publishes the result. Free for a public repository.',
@@ -91,7 +79,7 @@ const DICT = {
       '<strong>The right slot.</strong> GitHub schedules in UTC: two slots are declared (12:00 and 13:00 UTC) and the first step only keeps the one that falls at 2 pm in Paris, summer and winter.',
       '<strong>Install n8n.</strong> <code>npm ci</code>: the free, open source Community edition, with versions pinned by a <code>package-lock.json</code> so the install is identical on every run.',
       '<strong>Import the workflow.</strong> <code>n8n import:workflow --input=workflow.json</code>: the file versioned in the repository.',
-      '<strong>Run it.</strong> <code>n8n execute --id chroniqueTop01 --rawOutput</code>: n8n goes through the 16 nodes and returns the full run details.',
+      '<strong>Run it.</strong> <code>n8n execute --id chroniqueTop01 --rawOutput</code>: n8n goes through the 10 nodes and returns the full run details.',
       '<strong>Publish.</strong> A small script reads those details, writes the journal and this page’s trace, then the action commits the edition and redeploys the site.',
     ],
     whyCards: [

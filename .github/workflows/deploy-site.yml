@@ -95,12 +95,7 @@ jobs:
           cp -r ../projects/data-analyse/musique-generations/web dist/musique
       # La chronique du Top : pages statiques, données écrites par l'automate n8n (workflow chronique-top.yml)
       - name: Ajouter la chronique du Top
-        env:
-          # identifiant public de l'application Spotify (connexion PKCE : aucun secret dans la page)
-          SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
-        run: |
-          cp -r ../projects/ia-automatisation/chronique-top/web dist/chronique
-          if [[ "$SPOTIFY_CLIENT_ID" =~ ^[0-9a-f]{32}$ ]]; then printf "export const SPOTIFY_CLIENT_ID = '%s';\n" "$SPOTIFY_CLIENT_ID" > dist/chronique/config.js; fi
+        run: cp -r ../projects/ia-automatisation/chronique-top/web dist/chronique
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site/dist
