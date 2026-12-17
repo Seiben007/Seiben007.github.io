@@ -1,13 +1,8 @@
 ---
-// Polices hébergées avec le site (plus de requête bloquante vers Google Fonts) : mêmes graisses qu'avant.
-import '@fontsource/inter/400.css';
-import '@fontsource/inter/500.css';
-import '@fontsource/inter/600.css';
-import '@fontsource/space-grotesk/500.css';
-import '@fontsource/space-grotesk/600.css';
-import '@fontsource/space-grotesk/700.css';
-import interLatin from '@fontsource/inter/files/inter-latin-400-normal.woff2?url';
-import groteskLatin from '@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff2?url';
+// Polices hébergées avec le site (plus de requête bloquante vers Google Fonts), voir fonts.css.
+import '../styles/fonts.css';
+import interLatin from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
+import groteskLatin from '@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2?url';
 import '../styles/global.css';
 import { dict, t } from '../i18n/dict.js';
 import { NAME, INITIALS } from '../config.js';
