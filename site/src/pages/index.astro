@@ -199,15 +199,15 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
         </div>
       </div>
       <!-- Du cube au jeu : The Master of the Shapes -->
-      <a class="pg-game" href={base + 'shapes/'}>
+      <div class="pg-game">
         <span class="pg-game-shot"><img src={base + 'projets/shapes.webp'} srcset={srcset('projets/shapes.webp', base)} sizes="(max-width: 760px) 92vw, 360px" data-src-fr={base + 'projets/shapes.webp'} data-src-en={base + 'projets/shapes-en.webp'} data-srcset-fr={srcset('projets/shapes.webp', base)} data-srcset-en={srcset('projets/shapes-en.webp', base)} alt="" width="1080" height="675" loading="lazy" decoding="async" /></span>
         <span class="pg-game-text">
           <span class="kick" data-i18n="home.pg.game.k">{t('home.pg.game.k')}</span>
           <span class="g pg-game-title">The Master of the Shapes</span>
           <span class="pg-game-p" data-i18n="home.pg.game.text">{t('home.pg.game.text')}</span>
-          <span class="btn btn-green pg-game-btn" data-i18n="home.pg.game.cta">{t('home.pg.game.cta')}</span>
+          <a class="btn btn-green pg-game-btn" href={base + 'shapes/'} data-magnetic data-i18n="home.pg.game.cta">{t('home.pg.game.cta')}</a>
         </span>
-      </a>
+      </div>
     </div>
 
   </section>
@@ -351,14 +351,14 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
   .pg-game .kick { color: color-mix(in srgb, var(--ink-fg) 60%, transparent); }
   .pg-game-shot { display: block; aspect-ratio: 16 / 10; border-radius: 18px; overflow: hidden; background: color-mix(in srgb, var(--ink-fg) 10%, transparent); }
   .pg-game-shot img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; transition: transform .5s cubic-bezier(.2,.7,.2,1); }
-  .pg-game:hover .pg-game-shot img { transform: scale(1.04); }
+  .pg-game:has(.pg-game-btn:hover) .pg-game-shot img { transform: scale(1.04); }
   .pg-game-text { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
   .pg-game-text .kick { margin: 0; }
   .pg-game-title { font-size: clamp(26px, 3vw, 36px); font-weight: 700; letter-spacing: -0.04em; line-height: 1.05; }
   .pg-game-p { font-size: 16px; line-height: 1.55; color: color-mix(in srgb, var(--ink-fg) 72%, transparent); max-width: 560px; }
   .pg-game-btn { margin-top: 6px; }
   @media (max-width: 760px) { .pg-game { grid-template-columns: 1fr; gap: 18px; padding: 16px; } }
-  @media (prefers-reduced-motion: reduce) { .pg-game-shot img { transition: none; } .pg-game:hover .pg-game-shot img { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .pg-game-shot img { transition: none; } .pg-game:has(.pg-game-btn:hover) .pg-game-shot img { transform: none; } }
   .pg-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px 48px; margin-bottom: 32px; }
   .pg-lead { font-size: 17px; line-height: 1.55; color: var(--muted); margin: 0; max-width: 440px; }
   .pg-grid { display: grid; gap: 16px; }
