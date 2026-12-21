@@ -22,6 +22,8 @@ const T = {
     waitHost: 'Regarde l’écran : la partie va commencer.',
     connecting: 'Connexion…',
     notFound: 'Partie introuvable. Vérifie le code sur l’écran.',
+    howTitle: 'Comment jouer', room: 'Salle', net_connecting: 'Connexion à la salle…', net_ok: 'Connecté à l’écran', net_lost: 'Écran introuvable pour l’instant',
+    creating: 'En création…', kicked: 'Tu as été retiré de la partie.',
     stillSearching: 'Toujours en recherche de l’écran… Vérifie le code, et que le PC affiche bien la partie. La connexion continue en arrière-plan.',
     // options
     o_draw: 'Temps de dessin', o_pick: 'Temps pour choisir sa musique', o_relays: 'Relais par musique',
@@ -119,6 +121,8 @@ const T = {
     waitHost: 'Look at the screen: the game is about to start.',
     connecting: 'Connecting…',
     notFound: 'Game not found. Check the code on the screen.',
+    howTitle: 'How to play', room: 'Room', net_connecting: 'Joining the room…', net_ok: 'Connected to the screen', net_lost: 'Screen not found yet',
+    creating: 'Joining…', kicked: 'You were removed from the game.',
     stillSearching: 'Still looking for the screen… Check the code and that the PC shows the game. Still trying in the background.',
     o_draw: 'Drawing time', o_pick: 'Time to pick a song', o_relays: 'Relays per song',
     o_bars: 'Track length', o_tempo: 'Tempo', o_key: 'Scale', o_reveal: 'Reveal', o_remote: 'Remote control',

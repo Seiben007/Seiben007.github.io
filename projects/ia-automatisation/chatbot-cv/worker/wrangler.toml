@@ -7,3 +7,12 @@ workers_dev = true
 # IA intégrée de Cloudflare (10 000 « neurones » gratuits par jour)
 [ai]
 binding = "AI"
+
+# Salons du jeu Music Contest (Durable Objects SQLite : inclus dans l'offre gratuite)
+[[durable_objects.bindings]]
+name = "SALON"
+class_name = "Salon"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Salon"]

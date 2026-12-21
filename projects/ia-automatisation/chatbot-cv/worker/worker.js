@@ -89,9 +89,59 @@ async function extrait(req, cors) {
   });
 }
 
+// Salon du jeu Music Contest : relais WebSocket gratuit (Durable Object) entre l'écran et les téléphones.
+// Chaque salle (code de 4 lettres) a son propre objet ; il ne garde rien, il fait suivre les messages.
+// Message reçu : { to?: id | [id], d } → envoyé aux destinataires (ou à tous les autres) sous la forme { from, d }.
+export class Salon {
+  constructor(ctx) { this.ctx = ctx; }
+  async fetch(req) {
+    const id = (new URL(req.url).searchParams.get('id') || '').replace(/[^a-z0-9]/gi, '').slice(0, 24);
+    if (!id) return new Response('id manquant', { status: 400 });
+    const all = this.ctx.getWebSockets();
+    if (all.length >= 40) return new Response('salle pleine', { status: 429 });
+    for (const old of this.ctx.getWebSockets(id)) { try { old.close(4000, 'remplacé'); } catch { /* déjà fermé */ } }
+    const [client, server] = Object.values(new WebSocketPair());
+    this.ctx.acceptWebSocket(server, [id]);
+    const others = this.ctx.getWebSockets().filter((w) => w !== server).map((w) => this.ctx.getTags(w)[0]).filter((x) => x && x !== id);
+    server.send(JSON.stringify({ t: 'peers', ids: [...new Set(others)] }));
+    this.broadcast(server, { t: 'join', id });
+    return new Response(null, { status: 101, webSocket: client });
+  }
+  broadcast(from, obj) {
+    const s = JSON.stringify(obj);
+    for (const w of this.ctx.getWebSockets()) if (w !== from) { try { w.send(s); } catch { /* fermé */ } }
+  }
+  webSocketMessage(ws, raw) {
+    if (typeof raw !== 'string' || raw.length > 400000) return;
+    let m; try { m = JSON.parse(raw); } catch { return; }
+    if (!m || typeof m !== 'object') return;
+    if (m.t === 'ping') { ws.send('{"t":"pong"}'); return; }
+    const from = this.ctx.getTags(ws)[0];
+    const out = JSON.stringify({ from, d: m.d });
+    const to = m.to ? (Array.isArray(m.to) ? m.to : [m.to]).slice(0, 40) : null;
+    const targets = to ? to.flatMap((id) => this.ctx.getWebSockets(String(id))) : this.ctx.getWebSockets().filter((w) => w !== ws);
+    for (const w of targets) { try { w.send(out); } catch { /* fermé */ } }
+  }
+  webSocketClose(ws) { this.left(ws); }
+  webSocketError(ws) { this.left(ws); }
+  left(ws) {
+    const id = this.ctx.getTags(ws)[0];
+    if (this.ctx.getWebSockets(id).some((w) => w !== ws && w.readyState === 1)) return; // reconnecté entre-temps
+    this.broadcast(ws, { t: 'leave', id });
+  }
+}
+
 export default {
   async fetch(req, env) {
     const origin = req.headers.get('Origin') || '';
+    const path = new URL(req.url).pathname;
+    const salle = path.match(/^\/salon\/([A-Z]{4})$/);
+    if (salle && req.method === 'GET') {
+      if (req.headers.get('Upgrade') !== 'websocket') return new Response('websocket attendu', { status: 426 });
+      if (!ALLOWED.includes(origin) && !(env.DEV && origin.startsWith('http://localhost'))) return new Response('forbidden', { status: 403 });
+      if (!env.SALON) return new Response('indisponible', { status: 503 });
+      return env.SALON.get(env.SALON.idFromName(salle[1])).fetch(req);
+    }
     if (req.method === 'GET' && new URL(req.url).pathname === '/extrait') {
       const c = { 'Access-Control-Allow-Origin': ALLOWED.includes(origin) ? origin : ALLOWED[0], Vary: 'Origin' };
       if (!ALLOWED.includes(origin)) return json({ error: 'forbidden' }, 403, c);

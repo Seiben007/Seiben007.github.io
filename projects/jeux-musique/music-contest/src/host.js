@@ -40,7 +40,7 @@ export async function startHost(root, code) {
   const engine = new Engine();
   const save = () => { try { localStorage.setItem(`mc-host-${code}`, JSON.stringify({ ...H, players: H.players.map((p) => ({ ...p, online: false })) })); } catch { /* quota */ } };
 
-  const net = await connect(code);
+  const net = await connect(code, { host: true });
   const player = (pid) => H.players.find((p) => p.pid === pid);
   const online = () => H.players.filter((p) => p.online);
   const send = (pid, msg) => { const peer = peerOf.get(pid); if (peer) net.send(msg, peer); };
@@ -103,8 +103,12 @@ export async function startHost(root, code) {
       if (H.players.length >= H.settings.max) return net.send({ t: 'refused', why: 'full' }, peer);
       p = { pid }; H.players.push(p);
     }
-    p.name = String(m.name || '').trim().slice(0, 16) || 'DJ';
-    p.av = m.av && typeof m.av === 'object' ? m.av : {};
+    if (m.ready === false) { if (!p.name) { p.pending = true; p.name = ''; p.av = null; } } // relié, profil pas encore validé
+    else {
+      p.pending = false;
+      p.name = String(m.name || '').trim().slice(0, 16) || 'DJ';
+      p.av = m.av && typeof m.av === 'object' ? m.av : {};
+    }
     p.online = true;
     const old = peerOf.get(pid); if (old) pidOf.delete(old);
     peerOf.set(pid, peer); pidOf.set(peer, pid);
@@ -141,8 +145,9 @@ export async function startHost(root, code) {
   /* ---------- Déroulé ---------- */
   function start() {
     engine.ensure();
-    const ps = online();
+    const ps = online().filter((p) => !p.pending);
     if (ps.length < MIN_PLAYERS && !isLocal) return;
+    online().filter((p) => p.pending).forEach((p) => send(p.pid, { t: 'refused', why: 'started' }));
     H.players = ps;
     H.order = shuffle(ps.map((p) => p.pid));
     H.chains = H.order.map((pid) => ({ owner: pid, song: null, steps: [] }));
@@ -214,14 +219,15 @@ export async function startHost(root, code) {
   const seenCards = new Set();
   function playerCard(p, status) {
     const fresh = !seenCards.has(p.pid); seenCards.add(p.pid);
-    return h(`div.pcard${fresh ? '.fresh' : ''}${p.online ? '' : '.off'}${status ? `.${status}` : ''}`,
-      avatarEl(p.av, 76), h('span.pname', p.name),
+    return h(`div.pcard${p.pending ? '.pending' : ''}${fresh ? '.fresh' : ''}${p.online ? '' : '.off'}${status ? `.${status}` : ''}`,
+      p.pending ? h('div.av.ghost', { 'aria-hidden': 'true' }, h('i'), h('i'), h('i')) : avatarEl(p.av, 76),
+      h('span.pname', p.pending ? t('creating') : p.name),
       H.phase === 'lobby' ? h('button.kick-btn', { 'aria-label': `Retirer ${p.name}`, onclick: () => { H.players = H.players.filter((x) => x !== p); send(p.pid, { t: 'refused', why: 'kicked' }); refresh(); } }, '×') : null,
       status === 'ok' ? h('span.tick', '✓') : null);
   }
 
   function lobby() {
-    const ps = H.players.filter((p) => p.online);
+    const ps = H.players.filter((p) => p.online), readyN = ps.filter((p) => !p.pending).length;
     return h('main.lobby',
       h('section.join-box',
         h('h1.sr-only', 'Music Contest'),
@@ -236,9 +242,10 @@ export async function startHost(root, code) {
       h('section.players-box',
         h('h2', t('players'), h('span.count', `${ps.length}/${H.settings.max}`)),
         ps.length ? h('div.pgrid', ps.map((p) => playerCard(p))) : h('p.muted.wait-dots', t('waitingPlayers')),
-        h('button.btn.primary.big.start', { disabled: ps.length < MIN_PLAYERS && !isLocal, onclick: start }, ps.length < MIN_PLAYERS && !isLocal ? t('needPlayers') : t('start')),
+        h('button.btn.primary.big.start', { disabled: (readyN < MIN_PLAYERS && !isLocal) || !readyN, onclick: start }, readyN < MIN_PLAYERS && !isLocal ? t('needPlayers') : t('start')),
       ),
-      h('section.opts-box', h('h2', t('options')), h('ol.howto', t('howTo').map((x) => h('li', x))), h('div.opts', options())),
+      h('section.how-box', h('h2', t('howTitle')), h('ol.howto', t('howTo').map((x) => h('li', x)))),
+      h('section.opts-box', h('h2', t('options')), h('div.opts', options())),
     );
   }
 

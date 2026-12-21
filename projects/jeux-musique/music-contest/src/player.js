@@ -21,9 +21,16 @@ export function startPlayer(root, code) {
   let profile = load('mc-profile', null);
   let net = null, hostPeer = null, view = null, task = null, board = null, playing = null, raf = 0, draftT = 0, sentFinal = false, listensUsed = 0;
   let song = null; // musique choisie pendant la phase de choix
+  let ready = false; // profil validé : tant qu'il ne l'est pas, le PC affiche un joueur « en création »
+
+  // Badge permanent avec le code de la salle et l'état de la connexion.
+  const tag = h('div.room-tag', { role: 'status' }, h('i'), h('span', `${t('room')} `), h('b', code));
+  document.body.append(tag);
+  const setTag = (state) => { tag.dataset.state = state; tag.title = t(`net_${state}`); tag.querySelector('i').setAttribute('aria-label', t(`net_${state}`)); };
+  setTag('connecting');
 
   const toHost = (m) => { if (net && hostPeer) net.send(m, hostPeer); };
-  const hello = () => toHost({ t: 'hello', pid, name: profile.name, av: profile.av });
+  const hello = () => toHost(ready ? { t: 'hello', pid, ready, name: profile.name, av: profile.av } : { t: 'hello', pid, ready });
 
   /* ---------- Profil ---------- */
   function editProfile(first) {
@@ -42,37 +49,36 @@ export function startPlayer(root, code) {
       h('div.parts', parts),
       h('button.btn.primary.big', { onclick: () => {
         p.name = name.value.trim().slice(0, 16) || `DJ ${Math.floor(Math.random() * 90 + 10)}`;
-        profile = p; store('mc-profile', profile);
-        if (first) join(); else { hello(); render(); }
+        profile = p; store('mc-profile', profile); ready = true;
+        hello(); render();
       } }, t('ready')),
     ));
   }
 
   /* ---------- Connexion ---------- */
   async function join() {
-    screen(t('connecting'));
     net = await connect(code);
     // Le PC s'annonce à l'ouverture de la connexion, mais ce premier message peut se perdre
     // si le téléphone n'est pas encore prêt : on redemande donc « qui est l'hôte ? » tant qu'il ne répond pas.
     const ask = (peer) => { if (!hostPeer) net.send({ t: 'who' }, peer); };
     setInterval(() => { if (!hostPeer) net.peers().forEach(ask); }, 2000);
-    const slow = setTimeout(() => { if (!hostPeer) screen(t('stillSearching'), true); }, 25000);
+    const slow = setTimeout(() => { if (!hostPeer) { setTag('lost'); if (ready) screen(t('stillSearching'), true); } }, 25000);
     net.onJoin((peer) => { ask(peer); setTimeout(() => ask(peer), 600); });
     net.onMsg((m, from) => {
       if (!m || typeof m !== 'object') return;
       if (m.t === 'host') {
         if (m.code && m.code !== code) return;
         if (hostPeer === from) return;
-        clearTimeout(slow); hostPeer = from; hello();
-        if (!view) screen(t('connecting'));
+        clearTimeout(slow); hostPeer = from; setTag('ok'); hello();
+        if (ready && !view) screen(t('connecting'));
         return;
       }
       if (from !== hostPeer) return;
       if (m.t === 'view') { setLang(m.v.lang || getLang()); onView(m.v); }
       else if (m.t === 'collect' && m.round === view?.round) finish(true);
-      else if (m.t === 'refused') screen(t(m.why === 'full' ? 'full' : 'started'), true);
+      else if (m.t === 'refused') { ready = true; screen(t(m.why === 'full' ? 'full' : m.why === 'kicked' ? 'kicked' : 'started'), true); }
     });
-    net.onLeave((peer) => { if (peer === hostPeer) { hostPeer = null; view = null; screen(t('hostLeft')); net.peers().forEach(ask); } });
+    net.onLeave((peer) => { if (peer === hostPeer) { hostPeer = null; view = null; setTag('lost'); if (ready) screen(t('hostLeft')); net.peers().forEach(ask); } });
   }
 
   function screen(text, retry) {
@@ -85,6 +91,7 @@ export function startPlayer(root, code) {
 
   function onView(v) {
     const prev = view; view = v;
+    if (!ready) return; // le profil est encore en cours de création
     if (v.phase === 'draw' && prev?.task === v.task && board) { return; } // même tour : on garde le dessin
     if (v.phase === 'reveal' && prev?.phase === 'reveal' && root.querySelector('.jam')) { updateJam(); return; }
     if (v.phase === 'pick' && prev?.phase === 'pick') return;
@@ -287,4 +294,5 @@ export function startPlayer(root, code) {
   }
 
   editProfile(true);
+  join();
 }
