@@ -22,6 +22,7 @@ const T = {
     waitHost: 'Regarde l’écran : la partie va commencer.',
     connecting: 'Connexion…',
     notFound: 'Partie introuvable. Vérifie le code sur l’écran.',
+    stillSearching: 'Toujours en recherche de l’écran… Vérifie le code, et que le PC affiche bien la partie. La connexion continue en arrière-plan.',
     // options
     o_draw: 'Temps de dessin', o_pick: 'Temps pour choisir sa musique', o_relays: 'Relais par musique',
     o_bars: 'Longueur du morceau', o_tempo: 'Tempo', o_key: 'Gamme', o_reveal: 'Révélation', o_remote: 'Télécommande',
@@ -94,7 +95,7 @@ const T = {
     portfolio: '← Portfolio',
     editProfile: 'Modifier mon DJ',
     noTitle: 'Écris le titre et l’artiste pour que je trouve la tonalité.',
-    p_skin: 'Peau', p_hair: 'Coiffure', p_hairColor: 'Cheveux', p_eyes: 'Yeux', p_glasses: 'Lunettes', p_mouth: 'Bouche', p_phones: 'Casque', p_phonesColor: 'Couleur du casque',
+    p_skin: 'Peau', p_hair: 'Coiffure', p_hairColor: 'Cheveux', p_brows: 'Sourcils', p_eyes: 'Yeux', p_mouth: 'Bouche', p_face: 'Détails', p_glasses: 'Lunettes', p_phones: 'Casque', p_phonesColor: 'Couleur casque', p_outfit: 'Tenue', p_outfitColor: 'Couleur tenue',
   },
   en: {
     tagline: 'Telephone, the musical edition',
@@ -118,6 +119,7 @@ const T = {
     waitHost: 'Look at the screen: the game is about to start.',
     connecting: 'Connecting…',
     notFound: 'Game not found. Check the code on the screen.',
+    stillSearching: 'Still looking for the screen… Check the code and that the PC shows the game. Still trying in the background.',
     o_draw: 'Drawing time', o_pick: 'Time to pick a song', o_relays: 'Relays per song',
     o_bars: 'Track length', o_tempo: 'Tempo', o_key: 'Scale', o_reveal: 'Reveal', o_remote: 'Remote control',
     o_emojis: 'Emojis', o_jam: 'Jam keyboard', o_names: 'Names during the reveal', o_listen: 'Plays of the previous relay',
@@ -185,7 +187,7 @@ const T = {
     portfolio: '← Portfolio',
     editProfile: 'Edit my DJ',
     noTitle: 'Type the title and artist so I can find the key.',
-    p_skin: 'Skin', p_hair: 'Hairstyle', p_hairColor: 'Hair', p_eyes: 'Eyes', p_glasses: 'Glasses', p_mouth: 'Mouth', p_phones: 'Headphones', p_phonesColor: 'Headphone colour',
+    p_skin: 'Skin', p_hair: 'Hairstyle', p_hairColor: 'Hair', p_brows: 'Brows', p_eyes: 'Eyes', p_mouth: 'Mouth', p_face: 'Details', p_glasses: 'Glasses', p_phones: 'Headphones', p_phonesColor: 'Phones colour', p_outfit: 'Outfit', p_outfitColor: 'Outfit colour',
   },
 };
 

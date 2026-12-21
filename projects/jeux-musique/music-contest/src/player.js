@@ -1,7 +1,7 @@
 // Téléphone d'un joueur : profil DJ, choix de la musique, dessin, puis clavier d'impro et émojis.
 import { connect, isLocal } from './net.js';
 import { t, setLang, getLang } from './i18n.js';
-import { h, icon, EMOJIS } from './ui.js';
+import { h, icon, EMOJIS, logo } from './ui.js';
 import { avatarEl, drawAvatar, randomAvatar, PARTS, PART_KEYS } from './avatar.js';
 import { Engine, INSTRUMENTS, NOTE_NAMES, UNIVERSAL, keyName, jamMidis, drawingToEvents } from './music.js';
 import { Board } from './board.js';
@@ -36,7 +36,7 @@ export function startPlayer(root, code) {
       h('button.arrow', { 'aria-label': `${t(`p_${k}`)} +`, html: icon.next, onclick: () => { p.av[k] = ((p.av[k] | 0) + 1) % PARTS[k]; redraw(); } })));
     const name = h('input.field', { maxlength: 16, placeholder: t('name'), value: p.name, autocomplete: 'nickname', enterkeyhint: 'done' });
     root.replaceChildren(h('main.phone.profile',
-      h('div.brand.small', h('span.logo', '♪'), h('b', 'Music Contest')),
+      logo('sm'),
       h('div.av-wrap', cv, h('button.icon-btn.dice', { 'aria-label': t('random'), html: icon.dice, onclick: () => { p.av = randomAvatar(); redraw(); } })),
       name,
       h('div.parts', parts),
@@ -52,16 +52,27 @@ export function startPlayer(root, code) {
   async function join() {
     screen(t('connecting'));
     net = await connect(code);
-    const lost = setTimeout(() => { if (!hostPeer) screen(t('notFound'), true); }, 20000);
+    // Le PC s'annonce à l'ouverture de la connexion, mais ce premier message peut se perdre
+    // si le téléphone n'est pas encore prêt : on redemande donc « qui est l'hôte ? » tant qu'il ne répond pas.
+    const ask = (peer) => { if (!hostPeer) net.send({ t: 'who' }, peer); };
+    setInterval(() => { if (!hostPeer) net.peers().forEach(ask); }, 2000);
+    const slow = setTimeout(() => { if (!hostPeer) screen(t('stillSearching'), true); }, 25000);
+    net.onJoin((peer) => { ask(peer); setTimeout(() => ask(peer), 600); });
     net.onMsg((m, from) => {
       if (!m || typeof m !== 'object') return;
-      if (m.t === 'host') { clearTimeout(lost); hostPeer = from; hello(); return; }
+      if (m.t === 'host') {
+        if (m.code && m.code !== code) return;
+        if (hostPeer === from) return;
+        clearTimeout(slow); hostPeer = from; hello();
+        if (!view) screen(t('connecting'));
+        return;
+      }
       if (from !== hostPeer) return;
       if (m.t === 'view') { setLang(m.v.lang || getLang()); onView(m.v); }
       else if (m.t === 'collect' && m.round === view?.round) finish(true);
       else if (m.t === 'refused') screen(t(m.why === 'full' ? 'full' : 'started'), true);
     });
-    net.onLeave((peer) => { if (peer === hostPeer) { hostPeer = null; screen(t('hostLeft')); } });
+    net.onLeave((peer) => { if (peer === hostPeer) { hostPeer = null; view = null; screen(t('hostLeft')); net.peers().forEach(ask); } });
   }
 
   function screen(text, retry) {

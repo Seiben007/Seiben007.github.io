@@ -48,3 +48,9 @@ export const icon = {
 };
 
 export const EMOJIS = ['❤️', '😂', '😮', '🔥', '👏', '💀'];
+
+// Logo « Music Contest » : MUSIC en néon (Monoton), CONTEST en étiquette (Bungee), penché comme une pochette.
+export const logo = (size = 'md') => h(`div.mc-logo.${size}`, { 'aria-hidden': 'true' }, h('span.l1', 'Music'), h('span.l2', 'Contest'));
+
+// Égaliseur décoratif en fond d'écran (animé seulement si l'utilisateur accepte les animations).
+export const equalizer = (n = 48) => h('div.eq', { 'aria-hidden': 'true' }, Array.from({ length: n }, (_, i) => h('i', { style: { '--d': `${(-(i * 137) % 1000) / 1000}s`, '--s': `${0.35 + ((i * 53) % 60) / 100}` } })));

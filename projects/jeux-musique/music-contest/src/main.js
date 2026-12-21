@@ -1,8 +1,10 @@
 import '@fontsource-variable/inter';
 import '@fontsource-variable/space-grotesk';
+import '@fontsource/monoton/latin-400.css';
+import '@fontsource/bungee/latin-400.css';
 import './style.css';
 import { t, getLang, setLang } from './i18n.js';
-import { h, newCode } from './ui.js';
+import { h, newCode, logo } from './ui.js';
 import { startHost } from './host.js';
 import { startPlayer } from './player.js';
 
@@ -26,7 +28,7 @@ function landing() {
   code.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
   root.replaceChildren(h('main.landing',
     h('nav.land-top', h('a.muted', { href: '../' }, t('portfolio')), h('button.btn.small.ghost', { onclick: () => { setLang(getLang() === 'fr' ? 'en' : 'fr'); landing(); } }, getLang() === 'fr' ? 'EN' : 'FR')),
-    h('div.hero', h('div.logo-big', '♪'), h('h1', 'Music Contest'), h('p.lead', t('tagline'))),
+    h('div.hero', h('h1.sr-only', 'Music Contest'), logo('xl'), h('p.lead', t('tagline'))),
     h('div.cards',
       h('section.card', h('h2', t('join')), h('div.join-row', code, h('button.btn.primary', { onclick: go }, t('joinBtn')))),
       h('section.card', h('h2', t('host')), h('p.muted', t('hostHint')), h('button.btn', { onclick: () => { location.search = `?host=${newCode()}${local}`; } }, t('host'))),

@@ -2,7 +2,7 @@
 // d'un joueur à l'autre, puis la révélation. Les téléphones ne parlent qu'à lui.
 import { connect, isLocal } from './net.js';
 import { t, setLang, getLang } from './i18n.js';
-import { h, qrSvg, shuffle, fmtTime, icon, EMOJIS } from './ui.js';
+import { h, qrSvg, shuffle, fmtTime, icon, EMOJIS, logo, equalizer } from './ui.js';
 import { avatarEl } from './avatar.js';
 import { Engine, INSTRUMENTS, UNIVERSAL, keyName, drawingToEvents } from './music.js';
 import { paintBoard } from './board.js';
@@ -63,6 +63,7 @@ export async function startHost(root, code) {
   const lastEmoji = new Map();
   net.onMsg((m, peer) => {
     if (!m || typeof m !== 'object') return;
+    if (m.t === 'who') return net.send({ t: 'host', code }, peer);
     if (m.t === 'hello') return hello(m, peer);
     const pid = pidOf.get(peer), p = pid && player(pid);
     if (!p) return;
@@ -195,8 +196,9 @@ export async function startHost(root, code) {
     if (H.phase === 'reveal') { renderReveal(); lastPhase = H.phase; return; }
     revealKey = null;
     root.replaceChildren(
+      h('div.deco', { 'aria-hidden': 'true' }, h('i.blob.b1'), h('i.blob.b2'), equalizer()),
       h('header.top',
-        h('div.brand', h('span.logo', '♪'), h('b', 'Music Contest')),
+        H.phase === 'lobby' ? h('span.grow') : logo('sm'),
         h('div.code-pill', t('code'), h('b', code)),
         h('button.icon-btn', { 'aria-label': 'Plein écran', html: icon.fs, onclick: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()) }),
       ),
@@ -213,7 +215,7 @@ export async function startHost(root, code) {
   function playerCard(p, status) {
     const fresh = !seenCards.has(p.pid); seenCards.add(p.pid);
     return h(`div.pcard${fresh ? '.fresh' : ''}${p.online ? '' : '.off'}${status ? `.${status}` : ''}`,
-      avatarEl(p.av, 64), h('span.pname', p.name),
+      avatarEl(p.av, 76), h('span.pname', p.name),
       H.phase === 'lobby' ? h('button.kick-btn', { 'aria-label': `Retirer ${p.name}`, onclick: () => { H.players = H.players.filter((x) => x !== p); send(p.pid, { t: 'refused', why: 'kicked' }); refresh(); } }, '×') : null,
       status === 'ok' ? h('span.tick', '✓') : null);
   }
@@ -222,18 +224,21 @@ export async function startHost(root, code) {
     const ps = H.players.filter((p) => p.online);
     return h('main.lobby',
       h('section.join-box',
-        h('div.qr', { html: qrSvg(joinUrl()) }),
-        h('p.muted', t('scan')),
-        h('p.small', t('orGo'), ' ', h('b', shortUrl()), ' ', t('andType')),
+        h('h1.sr-only', 'Music Contest'),
+        logo('lg'),
+        h('div.sleeve',
+          h('div.vinyl', { 'aria-hidden': 'true' }, h('i')),
+          h('div.qr', { html: qrSvg(joinUrl()) })),
+        h('p.scan', t('scan')),
+        h('p.small.muted', t('orGo'), ' ', h('b', shortUrl()), ' ', t('andType')),
         h('div.big-code', code),
       ),
       h('section.players-box',
-        h('h2', t('players'), h('span.count', ` ${ps.length} / ${H.settings.max}`)),
+        h('h2', t('players'), h('span.count', `${ps.length}/${H.settings.max}`)),
         ps.length ? h('div.pgrid', ps.map((p) => playerCard(p))) : h('p.muted.wait-dots', t('waitingPlayers')),
-        h('ol.howto', t('howTo').map((x) => h('li', x))),
-        h('button.btn.primary.big', { disabled: ps.length < MIN_PLAYERS && !isLocal, onclick: start }, ps.length < MIN_PLAYERS && !isLocal ? t('needPlayers') : t('start')),
+        h('button.btn.primary.big.start', { disabled: ps.length < MIN_PLAYERS && !isLocal, onclick: start }, ps.length < MIN_PLAYERS && !isLocal ? t('needPlayers') : t('start')),
       ),
-      h('section.opts-box', h('h2', t('options')), h('div.opts', options())),
+      h('section.opts-box', h('h2', t('options')), h('ol.howto', t('howTo').map((x) => h('li', x))), h('div.opts', options())),
     );
   }
 
@@ -252,7 +257,7 @@ export async function startHost(root, code) {
   }
 
   function clockBlock() {
-    return h('div.clock', { 'data-ring': '' }, h('span', { 'data-clock': '' }, deadline ? fmtTime((deadline - Date.now()) / 1000) : '∞'));
+    return h('div.clock', { 'data-ring': '' }, h('i.grooves', { 'aria-hidden': 'true' }), h('span', { 'data-clock': '' }, deadline ? fmtTime((deadline - Date.now()) / 1000) : '∞'));
   }
 
   function pick() {
@@ -350,8 +355,9 @@ export async function startHost(root, code) {
       h('label.auto', h('input', { type: 'checkbox', checked: H.rv.auto, onchange: (e) => { H.rv.auto = e.target.checked; if (H.rv.auto && H.rv.playing && !playback && !root.querySelector('iframe.yt')) next(); } }), t('autoplay')),
     );
     root.replaceChildren(
+      h('div.deco', { 'aria-hidden': 'true' }, h('i.blob.b1'), h('i.blob.b2'), equalizer()),
       h('header.top',
-        h('div.brand', h('span.logo', '♪'), h('b', 'Music Contest')),
+        H.phase === 'lobby' ? h('span.grow') : logo('sm'),
         h('div.chain-dots', H.chains.map((_, k) => h(`button.dot${k === ci ? '.on' : ''}`, { 'aria-label': t('songOf', player(H.chains[k].owner)?.name || '?'), onclick: () => { H.rv = { ...H.rv, c: k, i: 0, playing: true }; refresh(); } }))),
         h('div.code-pill', t('code'), h('b', code)),
       ),
