@@ -21,6 +21,7 @@ export function startPlayer(root, code) {
   let profile = load('mc-profile', null);
   let net = null, hostPeer = null, view = null, task = null, board = null, playing = null, raf = 0, draftT = 0, sentFinal = false, listensUsed = 0;
   let song = null; // musique choisie pendant la phase de choix
+  let lastFinal = null, lastResend = 0;
   let ready = false; // profil validé : tant qu'il ne l'est pas, le PC affiche un joueur « en création »
 
   // Badge permanent avec le code de la salle et l'état de la connexion.
@@ -78,6 +79,9 @@ export function startPlayer(root, code) {
       else if (m.t === 'collect' && m.round === view?.round) finish(true);
       else if (m.t === 'refused') { ready = true; screen(t(m.why === 'full' ? 'full' : m.why === 'kicked' ? 'kicked' : 'started'), true); }
     });
+    // Après une coupure, on se présente à nouveau : le PC renvoie la vue à jour.
+    net.onReconnect?.(() => { if (hostPeer) hello(); });
+    addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && hostPeer) hello(); });
     net.onLeave((peer) => { if (peer === hostPeer) { hostPeer = null; view = null; setTag('lost'); if (ready) screen(t('hostLeft')); net.peers().forEach(ask); } });
   }
 
@@ -91,6 +95,11 @@ export function startPlayer(root, code) {
 
   function onView(v) {
     const prev = view; view = v;
+    // Le PC n'a pas reçu ce qu'on a validé (connexion coupée à ce moment-là) : on le renvoie.
+    if (Date.now() - lastResend > 3000) {
+      if (v.phase === 'pick' && !v.done && song?.sent && song.msg) { lastResend = Date.now(); toHost(song.msg); }
+      if (v.phase === 'draw' && v.submitted === false && lastFinal && lastFinal.task === v.task) { lastResend = Date.now(); const { task: _, ...m } = lastFinal; toHost(m); }
+    }
     if (!ready) return; // le profil est encore en cours de création
     if (v.phase === 'draw' && prev?.task === v.task && board) { return; } // même tour : on garde le dessin
     if (v.phase === 'reveal' && prev?.phase === 'reveal' && root.querySelector('.jam')) { updateJam(); return; }
@@ -144,7 +153,8 @@ export function startPlayer(root, code) {
     const validate = h('button.btn.primary.big', { onclick: () => {
       song.title = title.value.trim();
       const key = mode === 'universal' ? UNIVERSAL : song.key || UNIVERSAL;
-      toHost({ t: 'song', song: { id: song.id, start: song.start, title: song.title, key, bpm: song.bpm } });
+      song.msg = { t: 'song', song: { id: song.id, start: song.start, title: song.title, key, bpm: song.bpm } };
+      toHost(song.msg);
       song.sent = true; pickedScreen();
     } }, t('validate'));
     box.replaceChildren(frame, mode === 'universal' ? null : h('label.lbl', t('titleLbl'), title), status, keyBox, validate);
@@ -225,7 +235,7 @@ export function startPlayer(root, code) {
     const updateMine = () => { mineBtn.innerHTML = `${playing && !playing.relay ? icon.stop : icon.play}<span>${playing && !playing.relay ? t('stop') : t('play')}</span>`; };
     const doneBtn = h('button.btn.primary.small', { onclick: () => finish(false) }, t('done'));
     const yt = v.song ? h('iframe.yt-strip', { src: embedUrl(v.song.id, v.song.start), allow: 'autoplay; encrypted-media', title: 'YouTube' }) : null;
-    const sentLayer = h('div.sent-layer', h('p', t('sent')), h('button.btn', { onclick: () => { sentFinal = false; board.editable = true; toHost({ t: 'draw', round: v.round, d: board.drawing, final: false }); root.querySelector('.draw').classList.remove('locked'); } }, t('edit')));
+    const sentLayer = h('div.sent-layer', h('p', t('sent')), h('button.btn', { onclick: () => { sentFinal = false; lastFinal = null; board.editable = true; toHost({ t: 'draw', round: v.round, d: board.drawing, final: false }); root.querySelector('.draw').classList.remove('locked'); } }, t('edit')));
     root.replaceChildren(h(`main.draw${sentFinal ? '.locked' : ''}`,
       h('div.draw-top', h('p.prompt', v.round === 0 ? (v.song ? t('drawTitle0') : t('noSong')) : t('drawTitleN')), h('span.key-tag', keyName(v.key, getLang()))),
       tools,
@@ -256,7 +266,8 @@ export function startPlayer(root, code) {
   function finish(forced) {
     if (!board || view?.phase !== 'draw') return;
     clearTimeout(draftT);
-    toHost({ t: 'draw', round: view.round, d: board.drawing, final: true });
+    lastFinal = { t: 'draw', round: view.round, d: board.drawing, final: true, task: view.task };
+    toHost(lastFinal);
     sentFinal = true; board.editable = false;
     stopAudio();
     root.querySelector('.draw')?.classList.add('locked');

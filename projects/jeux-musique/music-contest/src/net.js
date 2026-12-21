@@ -24,25 +24,39 @@ function wsNet(roomId, timeout = 7000) {
   const id = sessionStorage.getItem('mc-net-id') || Math.random().toString(36).slice(2, 12);
   try { sessionStorage.setItem('mc-net-id', id); } catch { /* stockage indisponible */ }
   const url = `${SALON}/salon/${roomId}?id=${id}`;
-  const peers = new Set(), msg = new Set(), join = new Set(), leave = new Set();
-  let ws = null, closed = false, ping = 0, retry = 0;
+  const peers = new Set(), msg = new Set(), join = new Set(), leave = new Set(), back = new Set();
+  let ws = null, closed = false, ping = 0, retry = 0, again = 0;
+  // Messages envoyés pendant une coupure (téléphone en veille, passage par l'app YouTube…) : gardés puis envoyés au retour.
+  const outbox = [];
+  const flush = () => { while (outbox.length && ws?.readyState === 1) ws.send(outbox.shift()); };
   const add = (p) => { if (p === id || peers.has(p)) return; peers.add(p); join.forEach((f) => f(p)); };
   const del = (p) => { if (peers.delete(p)) leave.forEach((f) => f(p)); };
   const api = {
     id, via: 'ws',
-    send: (d, to) => { if (ws?.readyState === 1) ws.send(JSON.stringify(to ? { to, d } : { d })); return Promise.resolve(); },
+    send: (d, to) => {
+      const s = JSON.stringify(to ? { to, d } : { d });
+      if (ws?.readyState === 1) ws.send(s); else { outbox.push(s); if (outbox.length > 200) outbox.shift(); wake(); }
+      return Promise.resolve();
+    },
+    onReconnect: (cb) => back.add(cb),
     onMsg: (cb) => msg.add(cb), onJoin: (cb) => join.add(cb), onLeave: (cb) => leave.add(cb),
     peers: () => [...peers],
     leave: () => { closed = true; clearInterval(ping); ws?.close(); },
   };
   return new Promise((resolve, reject) => {
     let first = true;
+    // Au retour sur la page, on se reconnecte tout de suite au lieu d'attendre le prochain essai.
+    var wake = () => { if (closed || first || (ws && ws.readyState <= 1)) return; clearTimeout(again); retry = 0; open(); };
+    addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
+    addEventListener('online', wake);
+    addEventListener('pageshow', wake);
     const fail = setTimeout(() => { if (first) { closed = true; ws?.close(); reject(new Error('timeout')); } }, timeout);
     const open = () => {
       ws = new WebSocket(url);
       ws.onopen = () => {
         retry = 0;
-        if (first) { first = false; clearTimeout(fail); resolve(api); }
+        if (first) { first = false; clearTimeout(fail); resolve(api); } else back.forEach((f) => f());
+        flush();
         clearInterval(ping); ping = setInterval(() => ws.readyState === 1 && ws.send('{"t":"ping"}'), 25000);
       };
       ws.onmessage = ({ data }) => {
@@ -55,7 +69,7 @@ function wsNet(roomId, timeout = 7000) {
       ws.onclose = () => {
         clearInterval(ping);
         if (first) { if (!closed) { first = false; clearTimeout(fail); reject(new Error('closed')); } return; }
-        if (!closed) setTimeout(open, Math.min(8000, 500 * 2 ** retry++));
+        if (!closed) again = setTimeout(open, Math.min(5000, 400 * 2 ** retry++));
       };
     };
     open();
@@ -86,6 +100,7 @@ function both(first, later) {
     onMsg: (cb) => { subs.onMsg.push(cb); ways.forEach((w) => w.net.onMsg((d, p) => cb(d, w.pre + p))); },
     onJoin: (cb) => { subs.onJoin.push(cb); ways.forEach((w) => w.net.onJoin((p) => cb(w.pre + p))); },
     onLeave: (cb) => { subs.onLeave.push(cb); ways.forEach((w) => w.net.onLeave((p) => cb(w.pre + p))); },
+    onReconnect: (cb) => first.onReconnect?.(cb),
     peers: () => ways.flatMap((w) => w.net.peers().map((p) => w.pre + p)),
     leave: () => ways.forEach((w) => w.net.leave()),
   };
