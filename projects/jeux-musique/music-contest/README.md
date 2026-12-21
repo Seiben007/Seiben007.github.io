@@ -14,6 +14,17 @@ En ligne : https://seiben007.github.io/music-contest/
 
 Le chrono n'est affiché que sur l'écran commun, pour laisser toute la place au dessin sur les téléphones (paysage conseillé, portrait possible).
 
+## Bots
+
+Dans le salon, « Ajouter un bot » ajoute un joueur simulé par l'écran (aucun téléphone).
+Pratique pour tester seul, ou pour compléter une partie à 1 ou 2 joueurs (il en faut 3).
+
+- **Choix** : un morceau connu, avec sa tonalité et son tempo déjà renseignés.
+- **Dessin** : au premier tour, 2 à 4 instruments avec des motifs qui se répètent, dans la gamme.
+  Aux relais, il imite le dessin reçu en se trompant un peu (décalages, oublis, ajouts, instrument changé),
+  comme au téléphone arabe.
+- **Révélation** : il envoie de temps en temps un émoji.
+
 ## Options
 
 Temps de dessin, nombre de relais par musique, temps pour choisir sa musique, longueur du morceau (2, 4 ou 8 mesures), tempo (automatique ou fixe), gamme (analysée, au choix du joueur ou pentatonique), nombre d'écoutes du relais précédent, durée de l'extrait d'origine, révélation automatique ou manuelle, télécommande, émojis, clavier d'impro, noms affichés, nombre de joueurs maximum, langue, instruments disponibles.

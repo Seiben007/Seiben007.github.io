@@ -4,6 +4,7 @@ import { connect, isLocal } from './net.js';
 import { t, setLang, getLang } from './i18n.js';
 import { h, qrSvg, shuffle, fmtTime, icon, EMOJIS, logo, equalizer } from './ui.js';
 import { avatarEl } from './avatar.js';
+import { newBot, botSong, compose, imitate } from './bots.js';
 import { Engine, INSTRUMENTS, UNIVERSAL, keyName, drawingToEvents } from './music.js';
 import { paintBoard } from './board.js';
 import { embedUrl, thumbUrl } from './source.js';
@@ -27,11 +28,13 @@ const OPTS = [
   ['lang', 'o_lang', ['fr', 'en'], (v) => (v === 'fr' ? 'Français' : 'English')],
 ];
 const MIN_PLAYERS = 3;
+const rnd = (a, b) => a + Math.random() * (b - a);
 
 export async function startHost(root, code) {
   const saved = (() => { try { return JSON.parse(localStorage.getItem(`mc-host-${code}`) || 'null'); } catch { return null; } })();
   const H = saved || { code, phase: 'lobby', settings: { ...DEFAULTS }, players: [], order: [], chains: [], round: 0, rv: null };
   H.settings = { ...DEFAULTS, ...H.settings };
+  H.players.forEach((p) => { if (p.bot) p.online = true; }); // les bots ne se déconnectent jamais
   setLang(H.settings.lang);
   const peerOf = new Map(); // pid → peer
   const pidOf = new Map(); // peer → pid
@@ -70,16 +73,11 @@ export async function startHost(root, code) {
     switch (m.t) {
       case 'song':
         if (H.phase !== 'pick') return;
-        { const c = H.chains.find((x) => x.owner === pid); if (c) c.song = sanitizeSong(m.song); }
-        refresh(); save();
-        if (H.chains.every((c) => c.song || !player(c.owner)?.online)) startRound(0);
+        setSong(pid, sanitizeSong(m.song));
         break;
       case 'draw':
         if (H.phase !== 'draw' || m.round !== H.round) return;
-        drafts.set(pid, sanitizeDrawing(m.d));
-        if (m.final) submitted.add(pid); else submitted.delete(pid);
-        refresh();
-        if (!collecting && H.order.every((x) => submitted.has(x) || !player(x)?.online)) endRound();
+        setDrawing(pid, sanitizeDrawing(m.d), !!m.final);
         break;
       case 'emoji': {
         if (H.phase !== 'reveal' || !H.settings.emojis || !EMOJIS.includes(m.e)) return;
@@ -93,6 +91,45 @@ export async function startHost(root, code) {
         break;
     }
   });
+
+  function setSong(pid, song) {
+    const c = H.chains.find((x) => x.owner === pid); if (c) c.song = song;
+    refresh(); save();
+    if (H.chains.every((c) => c.song || !player(c.owner)?.online)) startRound(0);
+  }
+  function setDrawing(pid, d, final) {
+    drafts.set(pid, d);
+    if (final) submitted.add(pid); else submitted.delete(pid);
+    refresh();
+    if (!collecting && H.order.every((x) => submitted.has(x) || !player(x)?.online)) endRound();
+  }
+
+  /* ---------- Bots ---------- */
+  const bots = () => H.players.filter((p) => p.bot);
+  function addBot() {
+    if (H.phase !== 'lobby' || H.players.length >= H.settings.max) return;
+    H.players.push(newBot(new Set(H.players.map((p) => p.name))));
+    refresh(); save();
+  }
+  let botTimers = [];
+  const botLater = (ms, f) => { const tok = `${H.startedAt}-${H.phase}-${H.round}`; botTimers.push(setTimeout(() => { if (`${H.startedAt}-${H.phase}-${H.round}` === tok) f(); }, ms)); };
+  function botsPick() {
+    const used = new Set();
+    bots().filter((b) => !H.chains.find((c) => c.owner === b.pid)?.song).forEach((b) => { const s = botSong(used); used.add(s.id); botLater(rnd(1500, 5000), () => setSong(b.pid, sanitizeSong(s))); });
+  }
+  function botsDraw(r) {
+    const span = Math.min(H.settings.draw * 0.6, 25) * 1000;
+    bots().filter((b) => !submitted.has(b.pid)).forEach((b) => botLater(rnd(3000, 3000 + span), () => {
+      const c = H.chains[taskOf(b.pid, r)];
+      if (!c) return;
+      const d = r === 0 ? compose(H.settings.instruments, H.settings.bars) : imitate(c.steps[r - 1]?.d, H.settings.instruments, H.settings.bars);
+      setDrawing(b.pid, sanitizeDrawing(d), true);
+    }));
+  }
+  setInterval(() => { // pendant la révélation, les bots réagissent de temps en temps
+    if (H.phase !== 'reveal' || !H.settings.emojis || !bots().length || Math.random() > 0.3) return;
+    floatEmoji(EMOJIS[Math.floor(Math.random() * EMOJIS.length)], bots()[Math.floor(Math.random() * bots().length)]);
+  }, 2500);
 
   function hello(m, peer) {
     const pid = String(m.pid || '').slice(0, 24);
@@ -155,11 +192,13 @@ export async function startHost(root, code) {
     H.phase = 'pick'; H.rv = null;
     deadline = H.settings.pick ? Date.now() + H.settings.pick * 1000 : null;
     refresh(); save();
+    botsPick();
   }
   function startRound(r) {
     H.phase = 'draw'; H.round = r; drafts.clear(); submitted.clear(); collecting = false;
     deadline = Date.now() + H.settings.draw * 1000;
     refresh(); save();
+    botsDraw(r);
   }
   function endRound() {
     if (collecting) return;
@@ -223,6 +262,7 @@ export async function startHost(root, code) {
       p.pending ? h('div.av.ghost', { 'aria-hidden': 'true' }, h('i'), h('i'), h('i')) : avatarEl(p.av, 76),
       h('span.pname', p.pending ? t('creating') : p.name),
       H.phase === 'lobby' ? h('button.kick-btn', { 'aria-label': `Retirer ${p.name}`, onclick: () => { H.players = H.players.filter((x) => x !== p); send(p.pid, { t: 'refused', why: 'kicked' }); refresh(); } }, '×') : null,
+      p.bot ? h('span.bot-tag', 'BOT') : null,
       status === 'ok' ? h('span.tick', '✓') : null);
   }
 
@@ -242,6 +282,7 @@ export async function startHost(root, code) {
       h('section.players-box',
         h('h2', t('players'), h('span.count', `${ps.length}/${H.settings.max}`)),
         ps.length ? h('div.pgrid', ps.map((p) => playerCard(p))) : h('p.muted.wait-dots', t('waitingPlayers')),
+        H.players.length < H.settings.max ? h('button.btn.ghost.add-bot', { onclick: addBot }, h('span', { 'aria-hidden': 'true' }, '🤖'), t('addBot')) : null,
         h('button.btn.primary.big.start', { disabled: (readyN < MIN_PLAYERS && !isLocal) || !readyN, onclick: start }, readyN < MIN_PLAYERS && !isLocal ? t('needPlayers') : t('start')),
       ),
       h('section.how-box', h('h2', t('howTitle')), h('ol.howto', t('howTo').map((x) => h('li', x)))),
@@ -422,7 +463,7 @@ export async function startHost(root, code) {
 
   // Reprise après un rechargement de la page : on reprend le tour en cours avec un nouveau chrono
   if (saved && H.phase === 'draw') startRound(H.round);
-  else if (saved && H.phase === 'pick') { deadline = H.settings.pick ? Date.now() + H.settings.pick * 1000 : null; }
+  else if (saved && H.phase === 'pick') { deadline = H.settings.pick ? Date.now() + H.settings.pick * 1000 : null; botsPick(); }
   else if (saved && H.phase === 'between') { H.round + 1 < totalRounds() && !H.toReveal ? startRound(H.round + 1) : beginReveal(); }
   refresh();
 }
