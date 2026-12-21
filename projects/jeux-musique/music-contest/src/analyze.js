@@ -2,9 +2,11 @@
 // on mesure l'énergie de chaque note (chromagramme), puis on la compare aux profils de
 // tonalité de Krumhansl-Kessler (24 tonalités majeures et mineures). Le tempo vient de
 // l'autocorrélation des attaques. Tout tourne dans le navigateur, sans service extérieur.
+// Réglages choisis en comparant à des tonalités connues sur de vrais extraits : on ne garde
+// que les pics du spectre (les notes jouées), entre 100 Hz et 2 kHz, avec les profils de Temperley.
 
-const MAJOR = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88];
-const MINOR = [6.33, 2.68, 3.52, 5.38, 2.6, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
+const MAJOR = [5, 2, 3.5, 2, 4.5, 4, 2, 4.5, 2, 3.5, 1.5, 4];
+const MINOR = [5, 2, 3.5, 4.5, 2, 4, 2, 4.5, 3.5, 2, 1.5, 4];
 
 function pearson(a, b) {
   const n = a.length, ma = a.reduce((s, v) => s + v, 0) / n, mb = b.reduce((s, v) => s + v, 0) / n;
@@ -13,7 +15,7 @@ function pearson(a, b) {
   return num / Math.sqrt(da * db || 1);
 }
 
-// Tonalité la plus probable pour un chromagramme (12 valeurs, Do = 0)
+// Tonalité la plus probable pour un chromagramme (12 valeurs, Do = 0) : profils de Temperley
 export function keyFromChroma(chroma) {
   const scores = [];
   for (let r = 0; r < 12; r++) {
@@ -49,7 +51,7 @@ function fft(re, im) {
   }
 }
 
-// Correspondance case de FFT → classe de note (0-11), entre 55 Hz et 2 kHz
+// Correspondance case de FFT → classe de note (0-11), entre 55 Hz et 2 kHz (écoute au micro)
 function binMap(N, sr) {
   const map = new Int8Array(N / 2).fill(-1);
   for (let k = 1; k < N / 2; k++) {
@@ -64,17 +66,22 @@ export function analyzeBuffer(buffer) {
   const sr = buffer.sampleRate, len = buffer.length;
   const mono = new Float32Array(len);
   for (let c = 0; c < buffer.numberOfChannels; c++) { const d = buffer.getChannelData(c); for (let i = 0; i < len; i++) mono[i] += d[i] / buffer.numberOfChannels; }
-  // Chromagramme
-  const N = 8192, hop = 4096, map = binMap(N, sr), win = new Float32Array(N);
+  // Chromagramme à partir des pics du spectre
+  const N = 16384, hop = 4096, win = new Float32Array(N);
   for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (N - 1));
-  const chroma = new Array(12).fill(0), re = new Float32Array(N), im = new Float32Array(N);
+  const kLo = Math.ceil((100 * N) / sr), kHi = Math.min(N / 2 - 2, Math.floor((2000 * N) / sr));
+  const chroma = new Array(12).fill(0), re = new Float32Array(N), im = new Float32Array(N), mag = new Float32Array(N / 2);
   for (let s = 0; s + N <= len; s += hop) {
     for (let i = 0; i < N; i++) { re[i] = mono[s + i] * win[i]; im[i] = 0; }
     fft(re, im);
-    const frame = new Array(12).fill(0);
-    for (let k = 1; k < N / 2; k++) if (map[k] >= 0) frame[map[k]] += Math.sqrt(re[k] * re[k] + im[k] * im[k]);
-    const tot = frame.reduce((a, b) => a + b, 0) || 1;
-    for (let i = 0; i < 12; i++) chroma[i] += frame[i] / tot;
+    for (let k = kLo - 1; k <= kHi + 1; k++) mag[k] = Math.hypot(re[k], im[k]);
+    for (let k = kLo; k <= kHi; k++) {
+      const a = mag[k - 1], b = mag[k], c = mag[k + 1];
+      if (!(b > a && b >= c)) continue; // pic local seulement
+      const off = (0.5 * (a - c)) / (a - 2 * b + c || 1); // position fine du pic (interpolation parabolique)
+      const pitch = 69 + 12 * Math.log2((((k + off) * sr) / N) / 440), near = Math.round(pitch), d = pitch - near;
+      chroma[((near % 12) + 12) % 12] += b * b * Math.cos(Math.PI * d) ** 2; // moins de poids aux pics entre deux notes
+    }
   }
   return { ...keyFromChroma(chroma), bpm: tempo(mono, sr), chroma };
 }
