@@ -118,15 +118,22 @@ export function initInkTrail() {
 
   // Cibles interactives, relues de temps en temps (le DOM change peu).
   let targets = [], targetsAt = 0;
-  const near = () => {
+  const near = (hb) => {
     const now = performance.now();
     if (now - targetsAt > 800) { targets = [...document.querySelectorAll(INK_TARGETS)]; targetsAt = now; }
+    // Souris dans l'en-tête : seuls ses boutons comptent ; ailleurs, seulement la partie visible
+    // des éléments (ce qui est caché sous l'en-tête ne peut pas être visé).
+    const inHeader = my < hb;
     // La plus proche (34 px max) ; si la souris est dedans, la plus petite (un bouton dans une carte).
     let best = null, bd = 34, ba = Infinity;
     for (const el of targets) {
       const r = el.getBoundingClientRect();
       if (!r.width || r.width > W * 0.96 || r.height > H * 1.2 || r.bottom < 0 || r.top > H) continue;
-      const dx = Math.max(r.left - mx, 0, mx - r.right), dy = Math.max(r.top - my, 0, my - r.bottom);
+      const ofHeader = !!topbar?.contains(el);
+      if (inHeader !== ofHeader && hb > 0) continue;
+      const top = ofHeader ? r.top : Math.max(r.top, hb);
+      if (r.bottom <= top) continue;
+      const dx = Math.max(r.left - mx, 0, mx - r.right), dy = Math.max(top - my, 0, my - r.bottom);
       const d = Math.hypot(dx, dy), area = r.width * r.height;
       if (d < bd || (d === bd && area < ba)) { bd = d; ba = area; best = el; }
     }
@@ -195,7 +202,7 @@ export function initInkTrail() {
     const idle = still > 120;
     if (seen) {
       // On ne s'enroule autour d'un élément qu'après ~100 ms à proximité (pas en le frôlant).
-      const cand = inFrame === null ? near() : inFrame || null;
+      const cand = inFrame === null ? near(hb) : inFrame || null;
       if (cand !== pending) { pending = cand; pendingAt = now; }
       const el = pending && now - pendingAt < 100 ? focus : pending;
       if (el !== focus) {
