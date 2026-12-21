@@ -110,6 +110,9 @@ export function initInkTrail() {
   // Poils du pinceau : décalages fixes de part et d'autre du tracé, épaisseurs et opacités variées.
   const bristles = Array.from({ length: 7 }, (_, i) => ({ off: (i - 3) / 3, w: 0.35 + Math.random() * 0.5, a: 0.35 + Math.random() * 0.55 }));
   const LIFE = 650; // durée de vie d'un point de la traînée (ms)
+  // L'encre passe sous l'en-tête, sauf le trait tracé pendant que la souris est dans l'en-tête.
+  const topbar = document.querySelector('.topbar');
+  const headerBottom = () => { const r = topbar?.getBoundingClientRect(); return r && r.bottom > 0 ? r.bottom : 0; };
   const pts = []; // { x, y, t, w }
   let mx = -100, my = -100, hx = -100, hy = -100, seen = false, lastMove = 0;
 
@@ -185,6 +188,8 @@ export function initInkTrail() {
   let prev = performance.now();
   (function frame(now) {
     const dt = Math.min(50, now - prev); prev = now;
+    const hb = headerBottom();
+    const inHeader = my < hb;
     const hidden = document.documentElement.classList.contains('hide-cursor') || !seen;
     const still = now - lastMove; // depuis quand la souris est immobile (ms)
     const idle = still > 120;
@@ -237,10 +242,10 @@ export function initInkTrail() {
         const steps = last ? Math.min(6, Math.ceil(v / 6)) : 1;
         for (let i = 1; i <= steps; i++) {
           const f = i / steps;
-          pts.push({ x: ox + (hx - ox) * f, y: oy + (hy - oy) * f, t: now, life: idle && !focus ? 1500 : LIFE, w: last ? last.w + (w - last.w) * f : w });
+          pts.push({ x: ox + (hx - ox) * f, y: oy + (hy - oy) * f, t: now, life: idle && !focus ? 1500 : LIFE, w: last ? last.w + (w - last.w) * f : w, top: inHeader });
         }
         // Petites éclaboussures quand le geste est vif.
-        if (v > 28 && Math.random() < 0.35) pts.push({ x: hx + (Math.random() - 0.5) * 30, y: hy + (Math.random() - 0.5) * 30, t: now, w: 1 + Math.random() * 2.5, drop: true });
+        if (v > 28 && Math.random() < 0.35) pts.push({ x: hx + (Math.random() - 0.5) * 30, y: hy + (Math.random() - 0.5) * 30, t: now, w: 1 + Math.random() * 2.5, drop: true, top: inHeader });
       }
     }
     while (pts.length && now - pts[0].t > (pts[0].life || LIFE)) pts.shift();
@@ -250,8 +255,14 @@ export function initInkTrail() {
 
     ctx.clearRect(0, 0, W, H);
     ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = ink; ctx.fillStyle = ink;
+    // Deux passes : le trait « de la page » est coupé à la hauteur de l'en-tête (il passe dessous),
+    // le trait « de l'en-tête » est peint partout, par-dessus.
+    for (const top of [false, true]) {
+    ctx.save();
+    if (!top && hb > 0) { ctx.beginPath(); ctx.rect(0, hb, W, H - hb); ctx.clip(); }
     for (let i = 1; i < pts.length; i++) {
       const a = pts[i - 1], b = pts[i];
+      if (!!b.top !== top) continue;
       const life = 1 - (now - b.t) / (b.life || LIFE);
       if (life <= 0) continue;
       if (b.drop) { ctx.globalAlpha = life * 0.6; ctx.beginPath(); ctx.arc(b.x, b.y, b.w * life, 0, 7); ctx.fill(); continue; }
@@ -268,6 +279,8 @@ export function initInkTrail() {
         ctx.lineTo(b.x + nx * o, b.y + ny * o);
         ctx.stroke();
       }
+    }
+    ctx.restore();
     }
     ctx.globalAlpha = 1;
     requestAnimationFrame(frame);
