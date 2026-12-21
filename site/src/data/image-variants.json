@@ -83,6 +83,18 @@
   "sm": "projets/maze-sm.webp",
   "smw": 720
  },
+ "projets/music-contest-en.webp": {
+  "w": 1080,
+  "h": 675,
+  "sm": "projets/music-contest-en-sm.webp",
+  "smw": 720
+ },
+ "projets/music-contest.webp": {
+  "w": 1080,
+  "h": 675,
+  "sm": "projets/music-contest-sm.webp",
+  "smw": 720
+ },
  "projets/musique-en.webp": {
   "w": 1080,
   "h": 675,

@@ -1,0 +1,36 @@
+import '@fontsource-variable/inter';
+import '@fontsource-variable/space-grotesk';
+import './style.css';
+import { t, getLang, setLang } from './i18n.js';
+import { h, newCode } from './ui.js';
+import { startHost } from './host.js';
+import { startPlayer } from './player.js';
+
+const root = document.getElementById('app');
+const q = new URLSearchParams(location.search);
+const local = q.has('local') ? '&local' : '';
+setLang(getLang());
+
+const hostCode = (q.get('host') || '').toUpperCase();
+const joinCode = (q.get('r') || '').toUpperCase();
+const valid = (c) => /^[A-Z]{4}$/.test(c);
+
+if (valid(hostCode)) { document.body.classList.add('is-host'); startHost(root, hostCode); }
+else if (valid(joinCode)) { document.body.classList.add('is-phone'); startPlayer(root, joinCode); }
+else landing();
+
+function landing() {
+  const code = h('input.field.code-in', { maxlength: 4, placeholder: 'ABCD', autocapitalize: 'characters', autocomplete: 'off', spellcheck: 'false', 'aria-label': t('code'), enterkeyhint: 'go' });
+  const go = () => { const c = code.value.trim().toUpperCase(); if (valid(c)) location.search = `?r=${c}${local}`; else code.focus(); };
+  code.addEventListener('input', () => { code.value = code.value.toUpperCase().replace(/[^A-Z]/g, ''); });
+  code.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+  root.replaceChildren(h('main.landing',
+    h('nav.land-top', h('a.muted', { href: '../' }, t('portfolio')), h('button.btn.small.ghost', { onclick: () => { setLang(getLang() === 'fr' ? 'en' : 'fr'); landing(); } }, getLang() === 'fr' ? 'EN' : 'FR')),
+    h('div.hero', h('div.logo-big', '♪'), h('h1', 'Music Contest'), h('p.lead', t('tagline'))),
+    h('div.cards',
+      h('section.card', h('h2', t('join')), h('div.join-row', code, h('button.btn.primary', { onclick: go }, t('joinBtn')))),
+      h('section.card', h('h2', t('host')), h('p.muted', t('hostHint')), h('button.btn', { onclick: () => { location.search = `?host=${newCode()}${local}`; } }, t('host'))),
+    ),
+    h('ol.howto', t('howTo').map((x) => h('li', x))),
+  ));
+}

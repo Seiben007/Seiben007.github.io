@@ -64,9 +64,40 @@ async function workersAI(env, messages) {
   return null;
 }
 
+// Music Contest : extrait de 30 s d'un titre, trouvé sur Deezer (API publique, sans clé).
+// Le jeu en a besoin pour analyser la tonalité : la page ne peut pas lire l'extrait directement
+// (Deezer n'autorise pas les autres sites à le lire). Réservé aux pages du portfolio.
+async function extrait(req, cors) {
+  const q = (new URL(req.url).searchParams.get('q') || '').trim().slice(0, 160);
+  if (!q) return json({ error: 'empty' }, 400, cors);
+  const res = await fetch(`https://api.deezer.com/search?limit=1&q=${encodeURIComponent(q)}`);
+  const hit = res.ok ? (await res.json())?.data?.[0] : null;
+  if (!hit?.preview) return json({ error: 'not found' }, 404, cors);
+  const url = new URL(hit.preview);
+  if (!url.hostname.endsWith('.dzcdn.net')) return json({ error: 'bad source' }, 502, cors);
+  const audio = await fetch(url);
+  if (!audio.ok) return json({ error: 'unavailable' }, 502, cors);
+  return new Response(audio.body, {
+    headers: {
+      ...cors,
+      'Content-Type': 'audio/mpeg',
+      'Cache-Control': 'public, max-age=3600',
+      'X-Title': encodeURIComponent(hit.title || ''),
+      'X-Artist': encodeURIComponent(hit.artist?.name || ''),
+      'Access-Control-Expose-Headers': 'X-Title, X-Artist',
+    },
+  });
+}
+
 export default {
   async fetch(req, env) {
     const origin = req.headers.get('Origin') || '';
+    if (req.method === 'GET' && new URL(req.url).pathname === '/extrait') {
+      const c = { 'Access-Control-Allow-Origin': ALLOWED.includes(origin) ? origin : ALLOWED[0], Vary: 'Origin' };
+      if (!ALLOWED.includes(origin)) return json({ error: 'forbidden' }, 403, c);
+      if (tooMany(req.headers.get('CF-Connecting-IP') || 'inconnu')) return json({ error: 'slow down' }, 429, c);
+      try { return await extrait(req, c); } catch { return json({ error: 'unavailable' }, 502, c); }
+    }
     const cors = { 'Access-Control-Allow-Origin': ALLOWED.includes(origin) ? origin : ALLOWED[0], 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', Vary: 'Origin' };
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     if (req.method !== 'POST' || !ALLOWED.includes(origin)) return json({ error: 'forbidden' }, 403, cors);

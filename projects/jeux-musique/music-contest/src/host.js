@@ -1,0 +1,430 @@
+// Écran de la partie (PC ou télé). Il arbitre tout : salon, chronos, passage des dessins
+// d'un joueur à l'autre, puis la révélation. Les téléphones ne parlent qu'à lui.
+import { connect, isLocal } from './net.js';
+import { t, setLang, getLang } from './i18n.js';
+import { h, qrSvg, shuffle, fmtTime, icon, EMOJIS } from './ui.js';
+import { avatarEl } from './avatar.js';
+import { Engine, INSTRUMENTS, UNIVERSAL, keyName, drawingToEvents } from './music.js';
+import { paintBoard } from './board.js';
+import { embedUrl, thumbUrl } from './source.js';
+
+export const DEFAULTS = { draw: 120, pick: 120, relays: 0, bars: 4, tempo: 0, keyMode: 'auto', listens: 0, original: 30, reveal: 'auto', remote: 'all', emojis: true, jam: true, names: true, max: 20, lang: getLang(), instruments: INSTRUMENTS.map((i) => i.id) };
+const OPTS = [
+  ['draw', 'o_draw', [60, 90, 120, 180, 240, 300], (v) => (v % 60 ? t('sec', v) : t('min', v / 60))],
+  ['relays', 'o_relays', [0, 1, 2, 3, 4, 5, 6, 8], (v) => (v ? String(v) : t('all'))],
+  ['pick', 'o_pick', [60, 120, 180, 0], (v) => (v ? t('min', v / 60) : t('noLimit'))],
+  ['bars', 'o_bars', [2, 4, 8], (v) => t('bars', v)],
+  ['tempo', 'o_tempo', [0, 80, 100, 120, 140], (v) => (v ? t('bpm', v) : t('auto'))],
+  ['keyMode', 'o_key', ['auto', 'ear', 'universal'], (v) => t(`k_${v}`)],
+  ['listens', 'o_listen', [0, 1, 2, 3, 5], (v) => (v ? t('times', v) : t('unlimited'))],
+  ['original', 'o_original', [15, 30, 45, 60], (v) => t('sec', v)],
+  ['reveal', 'o_reveal', ['auto', 'manual'], (v) => t(v)],
+  ['remote', 'o_remote', ['all', 'none'], (v) => (v === 'all' ? t('everyone') : t('none'))],
+  ['emojis', 'o_emojis', [true, false], (v) => t(v ? 'on' : 'off')],
+  ['jam', 'o_jam', [true, false], (v) => t(v ? 'on' : 'off')],
+  ['names', 'o_names', [true, false], (v) => t(v ? 'on' : 'off')],
+  ['max', 'o_maxPlayers', [8, 12, 16, 20, 24], String],
+  ['lang', 'o_lang', ['fr', 'en'], (v) => (v === 'fr' ? 'Français' : 'English')],
+];
+const MIN_PLAYERS = 3;
+
+export async function startHost(root, code) {
+  const saved = (() => { try { return JSON.parse(localStorage.getItem(`mc-host-${code}`) || 'null'); } catch { return null; } })();
+  const H = saved || { code, phase: 'lobby', settings: { ...DEFAULTS }, players: [], order: [], chains: [], round: 0, rv: null };
+  H.settings = { ...DEFAULTS, ...H.settings };
+  setLang(H.settings.lang);
+  const peerOf = new Map(); // pid → peer
+  const pidOf = new Map(); // peer → pid
+  const drafts = new Map(), submitted = new Set();
+  let deadline = null, timer = null, collecting = false;
+  const engine = new Engine();
+  const save = () => { try { localStorage.setItem(`mc-host-${code}`, JSON.stringify({ ...H, players: H.players.map((p) => ({ ...p, online: false })) })); } catch { /* quota */ } };
+
+  const net = await connect(code);
+  const player = (pid) => H.players.find((p) => p.pid === pid);
+  const online = () => H.players.filter((p) => p.online);
+  const send = (pid, msg) => { const peer = peerOf.get(pid); if (peer) net.send(msg, peer); };
+  const N = () => H.order.length;
+  const totalRounds = () => 1 + Math.min(N() - 1, H.settings.relays || N() - 1);
+  const chainKey = (c) => (H.settings.keyMode === 'universal' || !c.song?.key ? UNIVERSAL : c.song.key);
+  const chainBpm = (c) => H.settings.tempo || Math.max(70, Math.min(160, c.song?.bpm || 100));
+  const taskOf = (pid, r = H.round) => { const i = H.order.indexOf(pid); return i < 0 ? -1 : (i - r + N() * 8) % N(); }; // chaîne travaillée par ce joueur
+
+  /* ---------- Réseau ---------- */
+  net.onJoin((peer) => net.send({ t: 'host', code }, peer));
+  net.onLeave((peer) => {
+    const pid = pidOf.get(peer); pidOf.delete(peer);
+    if (!pid || peerOf.get(pid) !== peer) return;
+    peerOf.delete(pid);
+    const p = player(pid); if (p) p.online = false;
+    if (H.phase === 'lobby') H.players = H.players.filter((x) => x.pid !== pid);
+    refresh();
+  });
+  const lastEmoji = new Map();
+  net.onMsg((m, peer) => {
+    if (!m || typeof m !== 'object') return;
+    if (m.t === 'hello') return hello(m, peer);
+    const pid = pidOf.get(peer), p = pid && player(pid);
+    if (!p) return;
+    switch (m.t) {
+      case 'song':
+        if (H.phase !== 'pick') return;
+        { const c = H.chains.find((x) => x.owner === pid); if (c) c.song = sanitizeSong(m.song); }
+        refresh(); save();
+        if (H.chains.every((c) => c.song || !player(c.owner)?.online)) startRound(0);
+        break;
+      case 'draw':
+        if (H.phase !== 'draw' || m.round !== H.round) return;
+        drafts.set(pid, sanitizeDrawing(m.d));
+        if (m.final) submitted.add(pid); else submitted.delete(pid);
+        refresh();
+        if (!collecting && H.order.every((x) => submitted.has(x) || !player(x)?.online)) endRound();
+        break;
+      case 'emoji': {
+        if (H.phase !== 'reveal' || !H.settings.emojis || !EMOJIS.includes(m.e)) return;
+        const now = Date.now(); if (now - (lastEmoji.get(pid) || 0) < 350) return; lastEmoji.set(pid, now);
+        floatEmoji(m.e, p);
+        break;
+      }
+      case 'remote':
+        if (H.phase !== 'reveal' || H.settings.remote !== 'all') return;
+        if (m.a === 'next') next(); else if (m.a === 'prev') prev(); else if (m.a === 'toggle') toggle();
+        break;
+    }
+  });
+
+  function hello(m, peer) {
+    const pid = String(m.pid || '').slice(0, 24);
+    if (!pid) return;
+    let p = player(pid);
+    if (!p) {
+      if (H.phase !== 'lobby') return net.send({ t: 'refused', why: 'started' }, peer);
+      if (H.players.length >= H.settings.max) return net.send({ t: 'refused', why: 'full' }, peer);
+      p = { pid }; H.players.push(p);
+    }
+    p.name = String(m.name || '').trim().slice(0, 16) || 'DJ';
+    p.av = m.av && typeof m.av === 'object' ? m.av : {};
+    p.online = true;
+    const old = peerOf.get(pid); if (old) pidOf.delete(old);
+    peerOf.set(pid, peer); pidOf.set(peer, pid);
+    refresh(); save();
+  }
+
+  /* ---------- Ce que voit chaque téléphone ---------- */
+  function viewFor(pid) {
+    const s = H.settings, base = { lang: s.lang, phase: H.phase, me: player(pid) };
+    switch (H.phase) {
+      case 'lobby': return { ...base, count: H.players.length };
+      case 'pick': return { ...base, keyMode: s.keyMode, done: !!H.chains.find((c) => c.owner === pid)?.song };
+      case 'draw': {
+        const c = H.chains[taskOf(pid)];
+        if (!c) return { ...base, phase: 'wait' };
+        return {
+          ...base, task: `${H.startedAt}-${H.round}`, round: H.round, total: totalRounds(),
+          key: chainKey(c), bpm: chainBpm(c), bars: s.bars, instruments: s.instruments, listens: s.listens,
+          song: H.round === 0 && c.song ? { id: c.song.id, start: c.song.start } : null,
+          prev: H.round > 0 ? c.steps[H.round - 1]?.d || { strokes: [] } : null,
+          submitted: submitted.has(pid),
+        };
+      }
+      case 'between': return { ...base, phase: 'wait' };
+      case 'reveal': {
+        const c = H.chains[H.rv?.c] || H.chains[0];
+        return { ...base, key: chainKey(c), rv: `${H.rv?.c}`, jam: s.jam, emojis: s.emojis, remote: s.remote === 'all' };
+      }
+      default: return { ...base, remote: s.remote === 'all' };
+    }
+  }
+  const pushViews = () => H.players.forEach((p) => p.online && send(p.pid, { t: 'view', v: viewFor(p.pid) }));
+
+  /* ---------- Déroulé ---------- */
+  function start() {
+    engine.ensure();
+    const ps = online();
+    if (ps.length < MIN_PLAYERS && !isLocal) return;
+    H.players = ps;
+    H.order = shuffle(ps.map((p) => p.pid));
+    H.chains = H.order.map((pid) => ({ owner: pid, song: null, steps: [] }));
+    H.startedAt = Date.now().toString(36);
+    H.phase = 'pick'; H.rv = null;
+    deadline = H.settings.pick ? Date.now() + H.settings.pick * 1000 : null;
+    refresh(); save();
+  }
+  function startRound(r) {
+    H.phase = 'draw'; H.round = r; drafts.clear(); submitted.clear(); collecting = false;
+    deadline = Date.now() + H.settings.draw * 1000;
+    refresh(); save();
+  }
+  function endRound() {
+    if (collecting) return;
+    collecting = true; deadline = null;
+    H.players.forEach((p) => p.online && send(p.pid, { t: 'collect', round: H.round }));
+    setTimeout(() => {
+      const r = H.round;
+      H.chains.forEach((c, ci) => {
+        const by = H.order[(ci + r) % N()];
+        c.steps[r] = { by, d: drafts.get(by) || { strokes: [] } };
+      });
+      collecting = false;
+      if (r + 1 < totalRounds()) { H.phase = 'between'; refresh(); setTimeout(() => startRound(r + 1), 3500); }
+      else { H.phase = 'between'; H.toReveal = true; refresh(); setTimeout(() => beginReveal(), 4500); }
+      save();
+    }, 2200);
+  }
+  function beginReveal() { H.toReveal = false; H.phase = 'reveal'; H.rv = { c: 0, i: 0, auto: H.settings.reveal === 'auto', playing: true }; refresh(); save(); }
+
+  // Chronos : choix des musiques et tours de dessin
+  setInterval(() => {
+    if (!deadline) return;
+    const left = (deadline - Date.now()) / 1000;
+    root.querySelectorAll('[data-clock]').forEach((el) => { el.textContent = fmtTime(Math.ceil(left)); el.classList.toggle('hurry', left < 11); });
+    root.querySelectorAll('[data-ring]').forEach((el) => { const tot = (H.phase === 'pick' ? H.settings.pick : H.settings.draw) * 1000; el.style.setProperty('--p', Math.max(0, (deadline - Date.now()) / tot)); });
+    if (left <= 0) {
+      deadline = null;
+      if (H.phase === 'pick') startRound(0);
+      else if (H.phase === 'draw') endRound();
+    }
+  }, 250);
+
+  /* ---------- Affichage ---------- */
+  let lastPhase = null, revealKey = null;
+  function refresh() {
+    pushViews();
+    if (H.phase !== 'reveal') stopPlayback();
+    const scrollY = root.querySelector('.opts')?.scrollTop;
+    if (H.phase === 'reveal') { renderReveal(); lastPhase = H.phase; return; }
+    revealKey = null;
+    root.replaceChildren(
+      h('header.top',
+        h('div.brand', h('span.logo', '♪'), h('b', 'Music Contest')),
+        h('div.code-pill', t('code'), h('b', code)),
+        h('button.icon-btn', { 'aria-label': 'Plein écran', html: icon.fs, onclick: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()) }),
+      ),
+      { lobby: lobby, pick: pick, draw: draw, between: between, end: ending }[H.phase](),
+    );
+    if (scrollY) root.querySelector('.opts') && (root.querySelector('.opts').scrollTop = scrollY);
+    lastPhase = H.phase;
+  }
+
+  const joinUrl = () => `${location.origin}${location.pathname}?r=${code}${isLocal ? '&local' : ''}`;
+  const shortUrl = () => `${location.host}${location.pathname}`.replace(/\/$/, '');
+
+  const seenCards = new Set();
+  function playerCard(p, status) {
+    const fresh = !seenCards.has(p.pid); seenCards.add(p.pid);
+    return h(`div.pcard${fresh ? '.fresh' : ''}${p.online ? '' : '.off'}${status ? `.${status}` : ''}`,
+      avatarEl(p.av, 64), h('span.pname', p.name),
+      H.phase === 'lobby' ? h('button.kick-btn', { 'aria-label': `Retirer ${p.name}`, onclick: () => { H.players = H.players.filter((x) => x !== p); send(p.pid, { t: 'refused', why: 'kicked' }); refresh(); } }, '×') : null,
+      status === 'ok' ? h('span.tick', '✓') : null);
+  }
+
+  function lobby() {
+    const ps = H.players.filter((p) => p.online);
+    return h('main.lobby',
+      h('section.join-box',
+        h('div.qr', { html: qrSvg(joinUrl()) }),
+        h('p.muted', t('scan')),
+        h('p.small', t('orGo'), ' ', h('b', shortUrl()), ' ', t('andType')),
+        h('div.big-code', code),
+      ),
+      h('section.players-box',
+        h('h2', t('players'), h('span.count', ` ${ps.length} / ${H.settings.max}`)),
+        ps.length ? h('div.pgrid', ps.map((p) => playerCard(p))) : h('p.muted.wait-dots', t('waitingPlayers')),
+        h('ol.howto', t('howTo').map((x) => h('li', x))),
+        h('button.btn.primary.big', { disabled: ps.length < MIN_PLAYERS && !isLocal, onclick: start }, ps.length < MIN_PLAYERS && !isLocal ? t('needPlayers') : t('start')),
+      ),
+      h('section.opts-box', h('h2', t('options')), h('div.opts', options())),
+    );
+  }
+
+  function options() {
+    const s = H.settings;
+    const rows = OPTS.map(([k, label, vals, fmt]) => h('div.opt', h('span.olabel', t(label)), h('div.seg', vals.map((v) => h(`button${s[k] === v ? '.on' : ''}`, { 'aria-pressed': String(s[k] === v), onclick: () => { s[k] = v; if (k === 'lang') setLang(v); refresh(); save(); } }, fmt(v))))));
+    rows.push(h('div.opt', h('span.olabel', t('o_instr')), h('div.seg.wrap', INSTRUMENTS.map((ins) => {
+      const on = s.instruments.includes(ins.id);
+      return h(`button.inst${on ? '.on' : ''}`, { 'aria-pressed': String(on), style: { '--c': ins.color }, onclick: () => {
+        if (on && s.instruments.length === 1) return;
+        s.instruments = on ? s.instruments.filter((x) => x !== ins.id) : INSTRUMENTS.map((i) => i.id).filter((x) => x === ins.id || s.instruments.includes(x));
+        refresh(); save();
+      } }, h('i'), t(`i_${ins.id}`));
+    }))));
+    return rows;
+  }
+
+  function clockBlock() {
+    return h('div.clock', { 'data-ring': '' }, h('span', { 'data-clock': '' }, deadline ? fmtTime((deadline - Date.now()) / 1000) : '∞'));
+  }
+
+  function pick() {
+    const doneOf = (p) => !!H.chains.find((c) => c.owner === p.pid)?.song;
+    return h('main.phase',
+      h('div.phase-head', h('h1', t('pickPhase')), h('p.muted', t('headphones'))),
+      H.settings.pick ? clockBlock() : null,
+      h('div.pgrid.center', H.players.map((p) => playerCard(p, doneOf(p) ? 'ok' : ''))),
+    );
+  }
+
+  function draw() {
+    return h('main.phase',
+      h('div.phase-head', h('h1', t('drawPhase', H.round, totalRounds() - 1)), h('p.muted', t('headphones'))),
+      clockBlock(),
+      h('div.pgrid.center', H.order.map((pid) => playerCard(player(pid), submitted.has(pid) ? 'ok' : ''))),
+    );
+  }
+
+  function between() {
+    return h('main.phase.center-all', h('h1.huge', H.toReveal ? t('removeHeadphones') : '…'), H.toReveal ? null : h('p.muted', t('drawPhase', H.round + 1, totalRounds() - 1)));
+  }
+
+  function ending() {
+    return h('main.phase',
+      h('div.phase-head', h('h1', t('end'))),
+      h('div.summary', H.chains.map((c, ci) => h('button.sum-row', { onclick: () => { H.phase = 'reveal'; H.rv = { c: ci, i: 0, auto: false, playing: true }; refresh(); } },
+        h('div.sum-who', avatarEl(player(c.owner)?.av, 40), h('b', c.song ? c.song.title || t('songOf', player(c.owner)?.name || '?') : t('noSong'))),
+        h('div.sum-steps', c.steps.map((st) => { const cv = h('canvas.mini'); requestAnimationFrame(() => thumb(cv, st.d, chainKey(c))); return cv; }))))),
+      h('div.end-actions', h('button.btn.primary.big', { onclick: () => { H.phase = 'lobby'; H.chains = []; H.order = []; H.rv = null; refresh(); save(); } }, t('again'))),
+    );
+  }
+
+  function thumb(cv, d, key) {
+    const r = cv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+    cv.width = r.width * dpr; cv.height = r.height * dpr;
+    const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    paintBoard(ctx, r.width, r.height, d, key, H.settings.bars, { grid: false, line: 2.5 });
+  }
+
+  /* ---------- Révélation ---------- */
+  let playback = null, raf = 0, advanceTimer = null;
+  const items = (c) => [...(c.song ? [{ type: 'orig' }] : []), ...c.steps.map((s, k) => ({ type: 'step', k, ...s }))];
+  function stopPlayback() {
+    playback?.stop(); playback = null; cancelAnimationFrame(raf); clearTimeout(advanceTimer);
+    const yt = root.querySelector('iframe.yt'); yt?.remove();
+  }
+  function next() {
+    const c = H.chains[H.rv.c], n = items(c).length;
+    if (H.rv.i + 1 < n) H.rv.i++;
+    else if (H.rv.c + 1 < H.chains.length) { H.rv.c++; H.rv.i = 0; }
+    else { H.phase = 'end'; refresh(); save(); return; }
+    H.rv.playing = true; refresh(); save();
+  }
+  function prev() {
+    if (H.rv.i > 0) H.rv.i--;
+    else if (H.rv.c > 0) { H.rv.c--; H.rv.i = items(H.chains[H.rv.c]).length - 1; }
+    H.rv.playing = true; refresh(); save();
+  }
+  function toggle() {
+    H.rv.playing = !H.rv.playing;
+    const yt = root.querySelector('iframe.yt');
+    if (yt) { yt.contentWindow?.postMessage(JSON.stringify({ event: 'command', func: H.rv.playing ? 'playVideo' : 'pauseVideo', args: [] }), '*'); if (H.rv.playing) scheduleAdvance(H.settings.original * 1000); else clearTimeout(advanceTimer); }
+    else if (H.rv.playing) play(); else { playback?.stop(); playback = null; cancelAnimationFrame(raf); clearTimeout(advanceTimer); }
+    syncControls();
+  }
+  const scheduleAdvance = (ms) => { clearTimeout(advanceTimer); if (H.rv.auto) advanceTimer = setTimeout(next, ms); };
+
+  function renderReveal() {
+    const { c: ci, i } = H.rv, c = H.chains[ci], list = items(c), it = list[i];
+    stopPlayback();
+    const owner = player(c.owner);
+    const showName = (p) => (H.settings.names ? p?.name || '?' : '');
+    const stage = h('div.stage');
+    const caption = h('div.caption');
+    if (it.type === 'orig') {
+      caption.append(h('span.kick', t('original')), h('b', c.song.title || t('songOf', showName(owner) || '…')), h('span.muted', `${t('keyOf')} : ${keyName(chainKey(c), getLang())} · ${chainBpm(c)} BPM`));
+      stage.append(h('iframe.yt', { src: embedUrl(c.song.id, c.song.start, '&autoplay=1&enablejsapi=1&controls=0'), allow: 'autoplay; encrypted-media', title: c.song.title || 'YouTube' }));
+    } else {
+      const by = player(it.by);
+      const empty = !it.d?.strokes?.length;
+      caption.append(...[h('span.kick', t('step', it.k + 1, c.steps.length)), h('div.by', avatarEl(by?.av, 44), h('b', showName(by) ? t('versionBy', showName(by)) : '')), empty ? h('span.muted', `${showName(by) || ''} ${t('skipped')}`) : null].filter(Boolean));
+      stage.append(h('canvas.big-board'));
+    }
+    const strip = h('div.strip', list.map((x, k) => {
+      const b = h(`button.st${k === i ? '.on' : ''}`, { 'aria-label': x.type === 'orig' ? t('original') : t('step', x.k + 1, c.steps.length), onclick: () => { H.rv.i = k; H.rv.playing = true; refresh(); } });
+      if (x.type === 'orig') b.append(h('img', { src: thumbUrl(c.song.id), alt: '' }));
+      else { const cv = h('canvas.mini'); b.append(cv); requestAnimationFrame(() => thumb(cv, x.d, chainKey(c))); }
+      return b;
+    }));
+    const controls = h('div.controls',
+      h('button.icon-btn', { 'aria-label': t('prev'), html: icon.prev, onclick: prev }),
+      h('button.icon-btn.play', { 'aria-label': t('pause'), html: icon.pause, onclick: toggle }),
+      h('button.icon-btn', { 'aria-label': t('next'), html: icon.next, onclick: next }),
+      h('label.auto', h('input', { type: 'checkbox', checked: H.rv.auto, onchange: (e) => { H.rv.auto = e.target.checked; if (H.rv.auto && H.rv.playing && !playback && !root.querySelector('iframe.yt')) next(); } }), t('autoplay')),
+    );
+    root.replaceChildren(
+      h('header.top',
+        h('div.brand', h('span.logo', '♪'), h('b', 'Music Contest')),
+        h('div.chain-dots', H.chains.map((_, k) => h(`button.dot${k === ci ? '.on' : ''}`, { 'aria-label': t('songOf', player(H.chains[k].owner)?.name || '?'), onclick: () => { H.rv = { ...H.rv, c: k, i: 0, playing: true }; refresh(); } }))),
+        h('div.code-pill', t('code'), h('b', code)),
+      ),
+      h('main.reveal',
+        h('div.rv-head', avatarEl(owner?.av, 52), h('div', h('span.kick', t('reveal')), h('h1', t('songOf', showName(owner) || '…')))),
+        stage, caption, strip, controls,
+        h('div.emoji-layer'),
+      ),
+    );
+    syncControls();
+    if (it.type === 'orig') { if (H.rv.playing) scheduleAdvance(H.settings.original * 1000); }
+    else requestAnimationFrame(() => { paintStage(null); if (H.rv.playing) play(); });
+    // Le clavier des téléphones suit la gamme de la musique affichée
+    if (revealKey !== ci) { revealKey = ci; }
+  }
+  function syncControls() {
+    const b = root.querySelector('.controls .play');
+    if (b) { b.innerHTML = H.rv.playing ? icon.pause : icon.play; b.setAttribute('aria-label', H.rv.playing ? t('pause') : t('resume')); }
+  }
+  function paintStage(p) {
+    const cv = root.querySelector('canvas.big-board'); if (!cv) return;
+    const c = H.chains[H.rv.c], it = items(c)[H.rv.i];
+    const r = cv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+    if (cv.width !== Math.round(r.width * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
+    const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    paintBoard(ctx, r.width, r.height, it.d, chainKey(c), H.settings.bars, { playhead: p });
+  }
+  function play() {
+    const c = H.chains[H.rv.c], it = items(c)[H.rv.i];
+    if (it?.type !== 'step') return;
+    const key = chainKey(c), bpm = chainBpm(c);
+    const ev = drawingToEvents(it.d, key, H.settings.bars);
+    playback = engine.play(ev, bpm, H.settings.bars, { onEnd: () => { playback = null; cancelAnimationFrame(raf); paintStage(null); scheduleAdvance(1400); } });
+    const pb = playback;
+    const loop = () => {
+      if (playback !== pb) return;
+      const p = (engine.now - pb.start) / pb.duration;
+      paintStage(p >= 0 && p <= 1 ? p : null);
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+  }
+
+  function floatEmoji(e, p) {
+    const layer = root.querySelector('.emoji-layer'); if (!layer) return;
+    const el = h('div.float', { style: { left: `${8 + Math.random() * 84}%` } }, h('span.fe', e), H.settings.names ? h('span.fn', p.name) : null);
+    layer.append(el); setTimeout(() => el.remove(), 3200);
+  }
+
+  addEventListener('keydown', (e) => {
+    if (H.phase !== 'reveal' || e.target.closest?.('input, textarea')) return;
+    if (e.key === 'ArrowRight') next(); else if (e.key === 'ArrowLeft') prev(); else if (e.key === ' ') { e.preventDefault(); toggle(); }
+  });
+  addEventListener('resize', () => { if (H.phase === 'reveal' && !playback) paintStage(null); });
+
+  // Reprise après un rechargement de la page : on reprend le tour en cours avec un nouveau chrono
+  if (saved && H.phase === 'draw') startRound(H.round);
+  else if (saved && H.phase === 'pick') { deadline = H.settings.pick ? Date.now() + H.settings.pick * 1000 : null; }
+  else if (saved && H.phase === 'between') { H.round + 1 < totalRounds() && !H.toReveal ? startRound(H.round + 1) : beginReveal(); }
+  refresh();
+}
+
+/* ---------- Contrôle de ce que les téléphones envoient ---------- */
+function sanitizeSong(s) {
+  if (!s || typeof s !== 'object' || !/^[\w-]{11}$/.test(s.id || '')) return null;
+  const key = s.key && Number.isInteger(s.key.root) && s.key.root >= 0 && s.key.root < 12 && ['major', 'minor', 'penta'].includes(s.key.mode) ? { root: s.key.root, mode: s.key.mode } : null;
+  return { id: s.id, start: Math.max(0, Math.min(36000, s.start | 0)), title: String(s.title || '').slice(0, 120), key, bpm: Math.max(60, Math.min(180, s.bpm | 0)) || 100 };
+}
+function sanitizeDrawing(d) {
+  const ok = new Set(INSTRUMENTS.map((i) => i.id));
+  const strokes = (Array.isArray(d?.strokes) ? d.strokes : []).slice(0, 400)
+    .filter((s) => s && ok.has(s.i) && Array.isArray(s.p) && s.p.length >= 2)
+    .map((s) => ({ i: s.i, p: s.p.slice(0, 1200).map((v) => Math.max(0, Math.min(1000, v | 0))) }))
+    .map((s) => (s.p.length % 2 ? { ...s, p: s.p.slice(0, -1) } : s));
+  return { strokes };
+}
