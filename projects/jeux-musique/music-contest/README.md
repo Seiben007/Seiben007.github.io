@@ -71,7 +71,14 @@ Temps de dessin, nombre de relais par musique, temps pour choisir sa musique, lo
   - **tonalité** : un chromagramme (énergie de chaque note, obtenue par FFT), comparé aux profils de tonalité de Temperley ;
   - **tempo** : l'autocorrélation des attaques.
 
+  **Écoute par IA (pistes séparées).** Juste après, le PC passe les 13,6 premières secondes du passage à deux modèles d'IA libres, qui tournent dans son navigateur (rien n'est envoyé, rien n'est payant) :
+  - **Demucs** (htdemucs de Meta, licence MIT, version ONNX de [demucs-web](https://github.com/timcsy/demucs-web)) sépare la voix, la basse, la batterie et le reste ;
+  - **Basic Pitch** (Spotify, Apache-2.0) relève les notes de la voix seule et de la basse seule.
+
+  Le relevé du morceau se fait alors piste par piste : la mélodie à reconnaître suit la vraie voix (ou, sans chant dans le passage, les instruments), la basse suit la basse seule, la batterie la batterie seule, et le bonus Refrain fait entendre la ligne réellement chantée. Sur « Someone Like You », la ligne relevée passe des arpèges du piano au chant d'Adele. Le modèle Demucs (180 Mo) se télécharge depuis Hugging Face pendant le salon, une seule fois (il reste dans le cache du navigateur). Le calcul se fait sur la carte graphique quand le navigateur y a accès (WebGPU), sinon sur le processeur ; l'écran montre où en est l'IA. Si elle ne peut pas tourner (réseau coupé, navigateur trop ancien) ou si elle prend plus de 2 min 30 pour une musique, le jeu garde l'analyse classique ci-dessus pour ne pas bloquer la partie (`src/ai.js`).
+
   Vérification sur des passages jamais vus séparément : les notes de la gamme sont justes sur 60 morceaux de synthèse sur 60. Sur des fenêtres de 10 s de vrais morceaux, elles le sont dans 10 cas sur 15. Le majeur et son relatif mineur (mêmes notes) restent souvent confondus. Le tempo est juste, ou au double ou à la moitié, dans 14 cas sur 18 sur des passages de 24 s.
+- **Calibrage du pourcentage.** À la fin d'une partie, le bouton « Exporter la partie » enregistre sur le PC les relevés des musiques et tous les dessins (fichier JSON, sans le son). Les avis des joueurs sur des versions précises (« celle-ci ressemble beaucoup, celle-là pas du tout ») sont notés dans `calibration/` et servent à régler `src/score.js`.
 - **Instruments.** Tous sont synthétisés avec Web Audio (oscillateurs, filtres, réverbe générée), sans aucun fichier son.
 - **Hébergement.** Gratuit, sur GitHub Pages, avec le reste du portfolio.
 

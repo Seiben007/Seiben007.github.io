@@ -9,6 +9,7 @@ import { transcribe, grooveOf } from './transcribe.js';
 import { parseYouTube, songTitle } from './source.js';
 import { similarity } from './score.js';
 import { analyzeBuffer } from './analyze.js';
+import { ai, prepareAi, listenAi, onAi, stopAi } from './ai.js';
 import { canCapture, captureOn, askCapture, stopCapture, listenVideo, onCaptureChange } from './capture.js';
 import { Engine, INSTRUMENTS, UNIVERSAL, keyName, drawingToEvents, rowsOf, instId, styleOf, STYLE_IDS } from './music.js';
 import { paintBoard } from './board.js';
@@ -224,6 +225,7 @@ export async function startHost(root, code) {
       if (!buf) { s.failed = true; refresh(); save(); checkReady(); continue; }
       try {
         s.at = buf.at; // le passage écouté : les joueurs entendront exactement celui-là
+        s.ai = false;
         if (!s.known && !s.locked) { const a = analyzeBuffer(buf); s.key = { root: a.root, mode: a.mode }; s.bpm = a.bpm; }
         try { s.groove = grooveOf(buf, chainBpm(c)); } catch { s.groove = null; }
         if (s.groove) s.groove.style = styleOf(s.groove, chainBpm(c));
@@ -232,11 +234,48 @@ export async function startHost(root, code) {
         const ref = transcribe(buf, key, bpm, bars, ['melody', 'pad', 'bass', 'drums']);
         s.ref = ref?.strokes?.length ? { strokes: ref.strokes } : null;
         s.voice = (transcribe(buf, key, bpm, bars, ['voice'])?.strokes || []).filter((x) => x.i === 'voice');
-        s.analyzed = !!s.ref; s.failed = !s.ref;
+        s.failed = !s.ref;
+        // puis l'écoute IA (pistes séparées) : c'est elle qui fait foi, l'analyse ci-dessus sert de secours
+        if (s.ref) { if (ai.state === 'off') s.analyzed = true; else { aiQueue.push({ c, s, buf }); aiPump(); } }
       } catch (e) { console.warn('[music-contest] analyse', e); s.failed = true; }
       refresh(); save(); checkReady();
     }
     if (!['lobby', 'pick'].includes(H.phase)) stopCapture();
+  }
+  // Écoute IA, une musique après l'autre (en parallèle des enregistrements). Au-delà de 2 minutes et demie (PC trop
+  // lent, modèle encore en téléchargement…), on garde l'analyse classique pour ne pas bloquer la partie ; si c'est
+  // la séparation elle-même qui a été trop lente, ce PC passe à l'analyse classique pour les musiques suivantes.
+  const aiQueue = [];
+  let aiBusy = null;
+  async function aiPump() {
+    if (aiBusy) return;
+    while (aiQueue.length) {
+      const { c, s, buf } = aiQueue.shift();
+      if (c.song !== s || s.analyzed) continue;
+      aiBusy = { s, pct: 0 }; refresh();
+      let r = null, slow = false;
+      try {
+        r = await Promise.race([
+          listenAi(buf, (p) => { if (aiBusy && p !== aiBusy.pct) { aiBusy.pct = p; refresh(); } }),
+          new Promise((ok) => setTimeout(() => { slow = ai.state === 'ready'; ok(null); }, 150000)),
+        ]);
+      } catch (e) { console.warn('[music-contest] écoute IA', e); }
+      if (slow) { stopAi(); aiQueue.splice(0).forEach((j) => { j.s.analyzed = true; }); }
+      aiBusy = null;
+      if (c.song !== s) continue;
+      if (r) {
+        try {
+          const key = chainKey(c), bpm = chainBpm(c), bars = H.settings.bars;
+          const ref = transcribe(buf, key, bpm, bars, ['melody', 'pad', 'bass', 'drums'], r);
+          if (ref?.strokes?.length) s.ref = { strokes: ref.strokes };
+          // le bonus Refrain : la vraie ligne chantée ; sans chant dans ce passage, pas d'indice
+          s.voice = r.voiced ? (transcribe(buf, key, bpm, bars, ['voice'], r)?.strokes || []).filter((x) => x.i === 'voice') : [];
+          s.ai = true;
+        } catch (e) { console.warn('[music-contest] relevé IA', e); }
+      }
+      s.analyzed = true;
+      refresh(); save(); checkReady();
+    }
   }
   function botsListen(r) {
     if (r !== 0) return;
@@ -472,7 +511,9 @@ export async function startHost(root, code) {
   // Écoute des vidéos : demandée à la création de la partie, réactivable dans le salon.
   let capAsked = false, capMsg = '';
   const capOk = canCapture();
-  onCaptureChange(() => refresh());
+  onCaptureChange(() => { if (captureOn()) prepareAi(); refresh(); });
+  // l'IA d'écoute se prépare dès le salon (le modèle se télécharge pendant que les joueurs arrivent)
+  onAi(() => { if (['lobby', 'pick'].includes(H.phase)) refresh(); });
   async function enableCapture() {
     capAsked = true;
     try { await askCapture(); capMsg = ''; } catch (e) { capMsg = e?.message === 'noaudio' ? t('capNoAudio') : t('capRefused'); }
@@ -518,6 +559,7 @@ export async function startHost(root, code) {
         ps.length ? h('div.pgrid', ps.map((p) => playerCard(p))) : h('p.muted.wait-dots', t('waitingPlayers')),
         H.players.length < H.settings.max ? h('button.btn.ghost.add-bot', { onclick: addBot }, h('span', { 'aria-hidden': 'true' }, '🤖'), t('addBot')) : null,
         h('button.btn.primary.big.start', { disabled: (readyN < MIN_PLAYERS && !isLocal) || !readyN || !captureOn(), onclick: start }, !capOk ? t('needChrome') : !captureOn() ? t('needCapture') : readyN < MIN_PLAYERS && !isLocal ? t('needPlayers') : t('start')),
+        aiLine(),
       ),
       h('section.how-box', h('h2', t('howTitle')), h('ol.howto', t('howTo').map((x) => h('li', x)))),
       h('section.opts-box', h('h2', t('options')), botSongs(), h('div.opts', options())),
@@ -572,9 +614,16 @@ export async function startHost(root, code) {
     return h('main.phase',
       h('div.phase-head', h('h1', t('pickPhase')), h('p.muted', t('headphones'))),
       h('div.pick-wait', h('span.vinyl-sm', { 'aria-hidden': 'true' }, h('i')), h('p', t(H.pickOver ? 'pickOver' : 'pickWait'))),
-      h('p.analysis', { role: 'status' }, probing ? h('span.busy-dot', { 'aria-hidden': 'true' }) : null, t('analysisState', ready, chosen, H.chains.length)),
+      h('p.analysis', { role: 'status' }, probing || aiBusy ? h('span.busy-dot', { 'aria-hidden': 'true' }) : null, t('analysisState', ready, chosen, H.chains.length)),
+      aiLine(),
       h('div.pgrid.center', H.players.map((p) => playerCard(p, stat(p)))),
     );
+  }
+
+  // ce que fait l'IA d'écoute, en une ligne (téléchargement du modèle, séparation d'une musique)
+  function aiLine() {
+    const txt = ai.state === 'download' ? t('aiDownload', ai.pct) : aiBusy ? t('aiWorking', aiBusy.pct) : ai.state === 'off' ? t('aiOff') : ai.state === 'ready' ? t('aiReady') : null;
+    return txt ? h('p.ai-line.muted', { role: 'status' }, h('span', { 'aria-hidden': 'true' }, '🧠 '), txt) : null;
   }
 
   function listenPhase() {
@@ -618,8 +667,19 @@ export async function startHost(root, code) {
         h('div.sum-who', avatarEl(player(c.owner)?.av, 40), h('b', c.song ? c.song.title || t('songOf', player(c.owner)?.name || '?') : t('noSong'))),
         h('div.sum-steps', c.steps.map((st) => { const cv = h('canvas.mini'); requestAnimationFrame(() => thumb(cv, st.d, chainKey(c), chainGroove(c))); return h('span.mini-wrap', cv, st.refrain ? h('span.mic', { 'aria-hidden': 'true' }, '🎤') : null, st.pct != null ? h('span.mini-pct', `${st.pct} %`) : null); }))))),
       H.settings.refrains ? refrainSummary() : null,
-      h('div.end-actions', h('button.btn.primary.big', { onclick: () => { H.phase = 'lobby'; H.chains = []; H.order = []; H.rv = null; refresh(); save(); } }, t('again'))),
+      h('div.end-actions', h('button.btn.primary.big', { onclick: () => { H.phase = 'lobby'; H.chains = []; H.order = []; H.rv = null; refresh(); save(); } }, t('again')),
+        h('button.btn.ghost', { onclick: exportGame, title: t('exportHint') }, h('span', { 'aria-hidden': 'true' }, '💾 '), t('exportGame'))),
     );
+  }
+  // Les données de la partie (relevés des musiques, dessins, pourcentages), dans un fichier sur ce PC.
+  // Sert à recaler le pourcentage de ressemblance quand une note ne correspond pas à ce qu'on entend.
+  function exportGame() {
+    const data = { app: 'music-contest', v: 1, date: new Date().toISOString(), bars: H.settings.bars, instruments: H.settings.instruments,
+      chains: H.chains.map((c) => ({ title: c.song?.title || null, id: c.song?.id || null, at: c.song?.at ?? c.song?.start ?? null,
+        key: chainKey(c), bpm: chainBpm(c), groove: chainGroove(c), ai: !!c.song?.ai, ref: c.song?.ref || null, voice: c.song?.voice || null,
+        steps: c.steps.map((st) => ({ by: player(st.by)?.name || st.by, pct: st.pct ?? null, refrain: !!st.refrain, d: st.d })) })) };
+    const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' })), download: `music-contest-${data.date.slice(0, 16).replace(/[:T]/g, '-')}.json` });
+    document.body.append(a); a.click(); a.remove();
   }
 
   // Bonus Refrain : pour chaque joueur, à quel tour et sur quelle musique il l'a utilisé

@@ -114,8 +114,14 @@ export function grooveOf(buffer, bpm) {
   return { k: scale(fold(B.fl)), s: scale(fold(B.fm)), h: scale(fold(B.fh)) };
 }
 
-export function transcribe(buffer, key, bpm, bars, instruments) {
-  const sr = buffer.sampleRate, mono = monoOf(buffer), B = bands(mono, sr);
+// `ai` (facultatif, voir ai.js) : les pistes séparées par Demucs et les notes chantées relevées par Basic Pitch.
+// Avec elles, chaque partie est relevée sur sa propre piste : la basse sur la basse seule, la mélodie sur la
+// voix seule (ou, sans chant, sur les instruments), la batterie sur la batterie seule.
+export function transcribe(buffer, key, bpm, bars, instruments, ai = null) {
+  const sr = ai ? ai.sr : buffer.sampleRate, mono = ai ? ai.mix : monoOf(buffer), B = bands(mono, sr);
+  const S = ai?.stems, BD = S ? bands(S.drums, sr) : B;
+  const lead = S ? (ai.voiced ? S.vocals : S.other) : mono, BL = S ? bands(lead, sr) : B;
+  const VF = ai?.voiced ? ai.vocalFrames : null, BF = ai?.bassFrames || null;
   const total = mono.length / sr;
   // 1. Calage de la grille (tempo exact et temps 1)
   const { beat, t0 } = gridOf(B, total, bpm);
@@ -128,29 +134,44 @@ export function transcribe(buffer, key, bpm, bars, instruments) {
   //    les notes ressortent même sous une batterie ou une voix forte.
   const inKey = new Set(SCALES[key.mode].map((d) => (key.root + d) % 12));
   const cands = (lo, hi) => { const a = []; for (let m = lo; m <= hi; m++) if (inKey.has(m % 12)) a.push(m); return a; };
-  const bassC = cands(31, 55), melC = cands(57, 84);
-  const win = new Float32Array(N); for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (N - 1));
-  const re = new Float32Array(N), im = new Float32Array(N), half = 24, kMax = Math.ceil((5000 * N) / sr);
-  const mag = new Float32Array(kMax + half + 2), wm = new Float32Array(kMax + 2);
-  const SB = [], SM = [], CH = [];
-  for (let s = 0; s < nSteps; s++) {
-    const c = Math.round((t0 + (s + 0.5) * step) * sr) - N / 2;
-    for (let i = 0; i < N; i++) { re[i] = (mono[c + i] || 0) * win[i]; im[i] = 0; }
+  const bassC = cands(31, 55), melC = VF ? cands(45, 81) : cands(57, 84), padC = cands(48, 84);
+  // activité d'une note chantée (Basic Pitch) pendant un pas de la grille
+  const vfAt = (t, m, X = VF) => { const F = X.frames, a = Math.max(0, Math.floor(t * X.fps)), b = Math.min(F.length, Math.ceil((t + step) * X.fps)); let v = 0; for (let f = a; f < b; f++) v = Math.max(v, F[f][m - 21] || 0); return v; };
+  const spec = (src, c) => {
+    for (let i = 0; i < N; i++) { re[i] = (src[c + i] || 0) * win[i]; im[i] = 0; }
     fft(re, im);
     for (let k = 0; k < kMax + half + 2; k++) mag[k] = Math.hypot(re[k], im[k]);
     // moyenne glissante autour de chaque case (fenêtre de 2 × 24 cases)
     let acc = 0; for (let k = 0; k <= half; k++) acc += mag[k];
+    const w = new Float32Array(kMax + 2);
     for (let k = 0; k < kMax; k++) {
       if (k + half + 1 < mag.length) acc += mag[k + half + 1];
       if (k - half - 1 >= 0) acc -= mag[k - half - 1];
-      wm[k] = Math.max(0, mag[k] / (acc / (2 * half + 1) + 1e-9) - 1);
+      w[k] = Math.max(0, mag[k] / (acc / (2 * half + 1) + 1e-9) - 1);
     }
-    const sb = bassC.map((m) => salience(wm, sr, m, 4, 700));
-    // mélodie : une harmonique d'une note plus grave ne compte pas comme une note (on retire la part
-    // qu'explique l'octave du dessous)
-    const sm = melC.map((m) => Math.max(0, salience(wm, sr, m, 5, 5000) - 0.55 * salience(wm, sr, m - 12, 5, 5000)));
+    return w;
+  };
+  const win = new Float32Array(N); for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (N - 1));
+  const re = new Float32Array(N), im = new Float32Array(N), half = 24, kMax = Math.ceil((5000 * N) / sr);
+  const mag = new Float32Array(kMax + half + 2);
+  const SB = [], SM = [], CH = [];
+  // mélodie : une harmonique d'une note plus grave ne compte pas comme une note (on retire la part
+  // qu'explique l'octave du dessous)
+  const melOf = (w) => melC.map((m) => Math.max(0, salience(w, sr, m, 5, 5000) - 0.55 * salience(w, sr, m - 12, 5, 5000)));
+  for (let s = 0; s < nSteps; s++) {
+    const c = Math.round((t0 + (s + 0.5) * step) * sr) - N / 2;
+    const wm = spec(S ? S.bass : mono, c);
+    // basse : les notes relevées par Basic Pitch sur la basse seule, sinon le spectre
+    const sb = BF ? bassC.map((m) => vfAt(t0 + s * step, m, BF)) : bassC.map((m) => salience(wm, sr, m, 4, 700));
     const ch = new Float32Array(12);
-    bassC.forEach((m, i) => { ch[m % 12] += sb[i]; }); melC.forEach((m, i) => { ch[m % 12] += sm[i]; });
+    bassC.forEach((m, i) => { ch[m % 12] += sb[i]; });
+    let sm;
+    if (!S) { sm = melOf(wm); melC.forEach((m, i) => { ch[m % 12] += sm[i]; }); }
+    else {
+      const wo = spec(S.other, c);
+      padC.forEach((m) => { ch[m % 12] += Math.max(0, salience(wo, sr, m, 5, 5000) - 0.55 * salience(wo, sr, m - 12, 5, 5000)); });
+      sm = VF ? melC.map((m) => vfAt(t0 + s * step, m)) : ai.voiced ? melOf(spec(S.vocals, c)) : melOf(wo);
+    }
     SB.push(sb); SM.push(sm); CH.push(ch);
   }
 
@@ -197,8 +218,8 @@ export function transcribe(buffer, key, bpm, bars, instruments) {
   const m16 = norm(aM), raw = norm(Array.from({ length: steps }, (_, s2) => SM[ref * 16 + (s2 % span)] || SM[ref * 16]));
   const mix = raw.map((r, s2) => r.map((v, k) => 0.55 * v + 0.45 * m16[tile(s2)][k]));
   const melLine = track(mix, melC, quant(mix.map((r) => Math.max(...r)), 0.4), 0.02);
-  const onsetA = avgFlux(B.fm);
-  const onsetM = Array.from({ length: steps }, (_, s2) => { const f = Math.round((t0 + (ref * 16 + (s2 % span)) * step) * 100); return Math.max(onsetA[tile(s2)], (B.fm[f - 1] || 0), (B.fm[f] || 0), (B.fm[f + 1] || 0)) ; });
+  const onsetA = avgFlux(BL.fm);
+  const onsetM = Array.from({ length: steps }, (_, s2) => { const f = Math.round((t0 + (ref * 16 + (s2 % span)) * step) * 100); return Math.max(onsetA[tile(s2)], (BL.fm[f - 1] || 0), (BL.fm[f] || 0), (BL.fm[f + 1] || 0)); });
   const onTh = quant(onsetM, 0.7);
 
   // 6. Accords (pour la nappe) : à chaque demi-mesure, l'accord de la gamme qui colle le mieux aux notes entendues
@@ -226,7 +247,8 @@ export function transcribe(buffer, key, bpm, bars, instruments) {
       melC.forEach((c2, k) => { if (Math.abs(c2 - m) <= 2 && pcs.includes(c2 % 12) && mix[s2][k] >= bv) { bv = mix[s2][k]; best = c2; } });
       if (best != null) for (let e = s2; e < steps && melLine[e] === m; e++) melLine[e] = best;
     }
-    for (let hb = 0; hb < L; hb += 8) {
+    // (pas pour une basse relevée par l'IA sur sa piste seule : on la croit telle quelle)
+    if (!BF) for (let hb = 0; hb < L; hb += 8) {
       const pcs = chordPcs(hb), m = bassLine[hb];
       if (!pcs || (m != null && pcs.includes(m % 12))) continue;
       const ref2 = m ?? bassLine.find((v) => v != null) ?? bassC[Math.floor(bassC.length / 2)];
@@ -274,7 +296,7 @@ export function transcribe(buffer, key, bpm, bars, instruments) {
   if (has('drums')) {
     // La batterie du jeu reprend déjà le rythme du morceau : le bot règle seulement sa densité, comme un joueur.
     // Charleston aux doubles croches → très fournie ; aux croches → fournie ; batterie discrète → calme.
-    const K = avgFlux(B.fl), Hh = avgFlux(B.fh);
+    const K = avgFlux(BD.fl), Hh = avgFlux(BD.fh);
     const nz = (A) => { const mx = Math.max(...A, 1e-9); return A.map((v) => v / mx); };
     const k = nz(K), hh = nz(Hh), mean = (A) => A.reduce((a, v) => a + v, 0) / A.length;
     const clear = Math.max(...K) / (mean(K) + 1e-9) > 1.8; // des coups qui ressortent : il y a une batterie

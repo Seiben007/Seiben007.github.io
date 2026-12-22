@@ -466,6 +466,7 @@ button.cap-chip:hover { border-color: var(--green); }
 
 /* Analyse des musiques avant le départ */
 .analysis { text-align: center; color: var(--muted); margin: 0; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.ai-line { text-align: center; font-size: .9rem; margin: 6px 0 0; }
 .busy-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); }
 @media (prefers-reduced-motion: no-preference) { .busy-dot { animation: blink 1s ease-in-out infinite; } .pcard .tick.busy { animation: blink 1s ease-in-out infinite; } }
 .pcard .tick.busy { background: var(--violet); color: #fff; }

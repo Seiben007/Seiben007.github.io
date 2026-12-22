@@ -55,21 +55,33 @@ function drums(a, b) {
   return n ? s / n : 0;
 }
 
+// Ce qui fait reconnaître une partie, dans la musique d'origine : la mélodie d'abord, puis la basse
+// (« bad guy » se reconnaît à sa basse), la batterie, les accords.
+const SALIENCE = { lead: 1, bass: 0.9, drums: 0.2, pad: 0.4 };
+// ce qu'une partie dessinée au hasard obtient déjà (mesuré sur de vrais morceaux) : on ne compte que ce qui dépasse
+const CHANCE = { lead: 0.3, bass: 0.35, pad: 0.3, drums: 0.45 };
+const beyond = (k, v) => (v == null ? null : Math.max(0, (v - CHANCE[k]) / (1 - CHANCE[k])));
+
 // 0 à 100. `ref` : le relevé de la musique d'origine ; `ver` : le dessin d'un joueur.
+// Chaque partie dessinée est notée sur sa justesse (hauteurs et rythme). Une partie de l'original qui manque
+// coûte modérément : une basse parfaite seule, sur un morceau qui se reconnaît à sa basse, vaut déjà un bon score.
 export function similarity(ref, ver, key, bars, groove) {
+  return detail(ref, ver, key, bars, groove)?.pct ?? null;
+}
+export function detail(ref, ver, key, bars, groove) {
   if (!ref?.strokes?.length) return null;
   const A = parts(ref, key, bars, groove), B = parts(ver || { strokes: [] }, key, bars, groove);
   const sim = near(SCALES[key.mode].length);
-  const score = [
-    [0.35, pitch(A.lead, B.lead, sim)],
-    [0.2, rhythm(A.on.lead, B.on.lead)],
-    [0.15, pitch(A.bass, B.bass, sim)],
-    [0.1, pitch(A.pad, B.pad, sim, 2)],
-    [0.15, drums(A, B)],
-  ].filter(([, v]) => v != null);
-  const w = score.reduce((s, [k]) => s + k, 0);
-  if (!w) return null;
-  const raw = score.reduce((s, [k, v]) => s + k * v, 0) / w;
-  // ce qu'on obtient en dessinant au hasard dans la gamme (environ 0,15) ne rapporte presque rien
-  return Math.max(0, Math.round(100 * Math.min(1, (raw - 0.1) / 0.9)));
+  const has = (P, k) => (k === 'drums' ? P.drums : P[k].some((v) => v != null));
+  const line = (k) => { const p = pitch(A[k], B[k], sim), r = rhythm(A.on[k], B.on[k]); return p == null ? null : r == null ? p : 0.6 * p + 0.4 * r; };
+  const rawScore = { lead: line('lead'), bass: line('bass'), pad: pitch(A.pad, B.pad, sim, 2), drums: drums(A, B) };
+  const score = Object.fromEntries(Object.entries(rawScore).map(([k, v]) => [k, beyond(k, v)]));
+  const inRef = Object.keys(SALIENCE).filter((k) => has(A, k) && score[k] != null);
+  const drawn = inRef.filter((k) => has(B, k));
+  if (!inRef.length) return null;
+  const W = (ks) => ks.reduce((s, k) => s + SALIENCE[k], 0);
+  const quality = drawn.length ? drawn.reduce((s, k) => s + SALIENCE[k] * score[k], 0) / W(drawn) : 0;
+  const coverage = W(drawn) / W(inRef);
+  const pct = Math.round(100 * Math.min(1, quality * (0.62 + 0.38 * coverage)));
+  return { pct, quality, coverage, parts: Object.fromEntries(inRef.map((k) => [k, drawn.includes(k) ? Math.round(100 * score[k]) : null])) };
 }

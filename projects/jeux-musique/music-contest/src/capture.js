@@ -47,6 +47,7 @@ export function recordTab(sec) {
     if (!captureOn()) return ko(new Error('off'));
     const src = ctx.createMediaStreamSource(new MediaStream(stream.getAudioTracks()));
     const sp = ctx.createScriptProcessor(4096, 2, 1), mute = ctx.createGain();
+    // en stéréo : l'IA qui sépare les pistes (voix, basse…) s'appuie aussi sur la place de chaque instrument
     mute.gain.value = 0;
     const chunks = [], need = Math.round(sec * ctx.sampleRate);
     let n = 0, done = false;
@@ -54,14 +55,13 @@ export function recordTab(sec) {
       if (done) return; done = true;
       src.disconnect(); sp.disconnect(); mute.disconnect(); clearTimeout(guard);
       if (err) return ko(err);
-      const buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
-      let o = 0; for (const c of chunks) { d.set(c.subarray(0, Math.min(c.length, n - o)), o); o += c.length; if (o >= n) break; }
+      const buf = ctx.createBuffer(2, n, ctx.sampleRate);
+      for (let ch = 0; ch < 2; ch++) { const d = buf.getChannelData(ch); let o = 0; for (const c of chunks) { d.set(c[ch].subarray(0, Math.min(c[ch].length, n - o)), o); o += c[ch].length; if (o >= n) break; } }
       ok(buf);
     };
     sp.onaudioprocess = (e) => {
-      const ib = e.inputBuffer, a = ib.getChannelData(0), b = ib.numberOfChannels > 1 ? ib.getChannelData(1) : a, m = new Float32Array(a.length);
-      for (let i = 0; i < a.length; i++) m[i] = (a[i] + b[i]) / 2;
-      chunks.push(m); n += m.length;
+      const ib = e.inputBuffer, a = ib.getChannelData(0), b = ib.numberOfChannels > 1 ? ib.getChannelData(1) : a;
+      chunks.push([a.slice(), b.slice()]); n += a.length;
       if (n >= need) { n = need; finish(); }
     };
     src.connect(sp); sp.connect(mute); mute.connect(ctx.destination);
