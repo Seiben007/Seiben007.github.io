@@ -2,7 +2,7 @@
 :root {
   --bg: #16121f; --panel: #1f1a2b; --panel2: #2a2339; --line: #342b47;
   --fg: #f3f0fa; --muted: #a39ab6; --green: #3ddc84; --green-ink: #04200f; --violet: #8b5cf6; --violet-soft: #b9a3f5;
-  --paper: #fbfaff; --grid: #ece8f5; --grid-strong: #d3cbe6; --head: #16121f; --err: #ff7b93;
+  --paper: #fbfaff; --chrome-blue: #0b57d0; --grid: #ece8f5; --grid-strong: #d3cbe6; --head: #16121f; --err: #ff7b93;
   --r: 18px;
   color-scheme: dark;
 }
@@ -396,6 +396,8 @@ main.lobby .cap-card h2 { font-family: 'Bungee', sans-serif; font-weight: 400; f
 .cap-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
 .cap-chip { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 8px 14px; font: 600 .85rem 'Inter Variable', system-ui, sans-serif; border: 1.5px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; }
 button.cap-chip:hover { border-color: var(--green); }
+.cap-chip.off { border-color: var(--violet); }
+.cap-tip { margin: 8px 0 0; font-size: .8rem; }
 .cap-chip.on { border-color: var(--green); color: var(--green); cursor: default; }
 .cap-chip.on i { width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: pulse 1.4s ease-in-out infinite; }
 @keyframes fade { from { opacity: 0; } }
@@ -493,3 +495,23 @@ button.cap-chip:hover { border-color: var(--green); }
 .rk-bar { height: 10px; border-radius: 6px; background: var(--line); overflow: hidden; }
 .rk-bar i { display: block; height: 100%; width: 100%; background: var(--green); transform-origin: left; transform: scaleX(var(--w)); }
 .rk-pct { font-family: 'Space Grotesk Variable', sans-serif; font-size: 1.3rem; text-align: right; }
+
+/* Dessin de la fenêtre de partage de Chrome (le seul bouton à cliquer, mis en avant) */
+.cap-card { text-align: center; justify-items: center; }
+.cap-msg { color: var(--err); font-weight: 600; }
+.share-hint { margin: 4px 0 8px; }
+.sh-win { width: min(340px, 80vw); background: var(--paper); color: var(--head); border-radius: 14px; padding: 10px 16px 14px; text-align: left; box-shadow: 0 10px 30px rgb(0 0 0 / .35); font-size: .9rem; }
+.sh-bar { display: flex; gap: 5px; margin-bottom: 8px; }
+.sh-bar i { width: 8px; height: 8px; border-radius: 50%; background: var(--grid-strong); }
+.sh-q { margin: 0 0 10px; font-weight: 700; }
+.sh-box { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; }
+.sh-check { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 4px; background: var(--chrome-blue); color: var(--paper); font-size: .75rem; }
+.sh-btns { display: flex; justify-content: flex-end; gap: 10px; }
+.sh-btns span { border-radius: 999px; padding: 7px 16px; font-weight: 600; }
+.sh-cancel { border: 1px solid var(--grid-strong); opacity: .6; }
+.sh-ok { position: relative; background: var(--chrome-blue); color: var(--paper); outline: 3px solid var(--green); outline-offset: 3px; animation: sh-pulse 1.2s ease-in-out infinite; }
+.sh-arrow { position: absolute; right: -6px; bottom: -34px; font-size: 1.6rem; animation: sh-tap 1.2s ease-in-out infinite; }
+@keyframes sh-pulse { 50% { transform: scale(1.06); } }
+@keyframes sh-tap { 50% { transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .sh-ok, .sh-arrow { animation: none; } }
+.cap-card h2 { margin: 0; font: 700 1.6rem 'Space Grotesk Variable', system-ui, sans-serif; }

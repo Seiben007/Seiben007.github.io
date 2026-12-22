@@ -13,6 +13,7 @@ import { ai, prepareAi, listenAi, onAi, stopAi } from './ai.js';
 import { canCapture, captureOn, askCapture, stopCapture, listenVideo, onCaptureChange } from './capture.js';
 import { Engine, INSTRUMENTS, UNIVERSAL, keyName, drawingToEvents, rowsOf, instId, styleOf, STYLE_IDS } from './music.js';
 import { paintBoard } from './board.js';
+import { shareHint } from './share-hint.js';
 import { embedUrl, thumbUrl } from './source.js';
 
 export const DEFAULTS = { listenYT: 120, listenRelay: 45, draw: 180, pick: 120, relays: 0, bars: 4, tempo: 0, keyMode: 'auto', listens: 0, refrains: 1, original: 30, reveal: 'auto', emojis: true, jam: true, names: true, max: 20, lang: getLang(), instruments: INSTRUMENTS.map((i) => i.id) };
@@ -38,7 +39,7 @@ const OPTS = [
 const MIN_PLAYERS = 3;
 const rnd = (a, b) => a + Math.random() * (b - a);
 
-export async function startHost(root, code) {
+export async function startHost(root, code, opts = {}) {
   const saved = (() => { try { return JSON.parse(localStorage.getItem(`mc-host-${code}`) || 'null'); } catch { return null; } })();
   const H = saved || { code, phase: 'lobby', settings: { ...DEFAULTS }, players: [], order: [], chains: [], round: 0, rv: null };
   H.settings = { ...DEFAULTS, ...H.settings };
@@ -508,36 +509,33 @@ export async function startHost(root, code) {
       status === 'ok' ? h('span.tick', '✓') : status === 'busy' ? h('span.tick.busy', { 'aria-label': t('analyzingShort') }, '♪') : status === 'bad' ? h('span.tick.bad', { 'aria-label': t('failedShort') }, '!') : null);
   }
 
-  // Écoute des vidéos : demandée à la création de la partie, réactivable dans le salon.
-  let capAsked = false, capMsg = '';
+  // Écoute des vidéos : demandée au clic sur « Créer une partie ». Tant que le son n'est pas partagé (refus,
+  // partage arrêté), une fenêtre qu'on ne peut pas fermer le redemande, avec un dessin du bouton à cliquer.
+  let capMsg = opts.asked ? t('capRefused') : '';
   const capOk = canCapture();
   onCaptureChange(() => { if (captureOn()) prepareAi(); refresh(); });
   // l'IA d'écoute se prépare dès le salon (le modèle se télécharge pendant que les joueurs arrivent)
   onAi(() => { if (['lobby', 'pick'].includes(H.phase)) refresh(); });
   async function enableCapture() {
-    capAsked = true;
     try { await askCapture(); capMsg = ''; } catch (e) { capMsg = e?.message === 'noaudio' ? t('capNoAudio') : t('capRefused'); }
     root.querySelector('.cap-modal')?.remove();
     refresh();
   }
   function capModal() {
-    if (!capOk || capAsked || captureOn() || H.phase !== 'lobby') return null;
+    if (!capOk || captureOn() || !['lobby', 'pick'].includes(H.phase)) return null;
     return h('div.cap-modal', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'cap-t' },
       h('div.cap-card',
-        h('span.cap-ico', { 'aria-hidden': 'true' }, '🎧'),
         h('h2#cap-t', t('capTitle')),
-        h('p', t('capWhy')),
-        h('p.cap-how', t('capHow')),
-        h('p.small.muted', t('capPrivate')),
-        h('div.cap-actions',
-          h('button.btn.primary.big', { onclick: enableCapture }, t('capAllow')),
-          h('button.btn.ghost', { onclick: () => { capAsked = true; capMsg = t('capRefused'); refresh(); } }, t('capLater'))),
+        capMsg ? h('p.cap-msg', { role: 'alert' }, capMsg) : null,
+        h('p', t('capTip')),
+        shareHint(),
+        h('button.btn.primary.big', { onclick: enableCapture }, t('capAllow')),
       ));
   }
   function capChip() {
     if (!capOk) return null;
     if (captureOn()) return h('span.cap-chip.on', h('i', { 'aria-hidden': 'true' }), t('capOn'));
-    return h('button.cap-chip', { onclick: enableCapture, title: capMsg || t('capWhy') }, h('span', { 'aria-hidden': 'true' }, '🎧'), t('capEnable'));
+    return h('button.cap-chip.off', { onclick: enableCapture, title: capMsg || t('capTip') }, h('span', { 'aria-hidden': 'true' }, '🎧'), t('capAgain'));
   }
 
   function lobby() {
@@ -612,6 +610,7 @@ export async function startHost(root, code) {
     const stat = (p) => { const sg = songOf(p); return !sg ? '' : sg.analyzed ? 'ok' : sg.failed ? 'bad' : 'busy'; };
     const chosen = H.chains.filter((c) => c.song).length, ready = H.chains.filter((c) => c.song?.analyzed).length;
     return h('main.phase',
+      capModal(),
       h('div.phase-head', h('h1', t('pickPhase')), h('p.muted', t('headphones'))),
       h('div.pick-wait', h('span.vinyl-sm', { 'aria-hidden': 'true' }, h('i')), h('p', t(H.pickOver ? 'pickOver' : 'pickWait'))),
       h('p.analysis', { role: 'status' }, probing || aiBusy ? h('span.busy-dot', { 'aria-hidden': 'true' }) : null, t('analysisState', ready, chosen, H.chains.length)),
