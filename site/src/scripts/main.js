@@ -524,8 +524,8 @@ export function initContactForm() {
     setStatus('contact.ok', 'ok');
     history.replaceState(null, '', location.pathname);
   }
-  form.addEventListener('submit', (e) => {
-    if (total() > MAX_FILES_BYTES) { e.preventDefault(); setStatus('contact.tooBig', 'err'); return; }
+  // Envoi classique (la page part chez FormSubmit puis revient) : seulement en secours.
+  const nativeSubmit = () => {
     form.querySelectorAll('.file-out').forEach((el) => el.remove());
     files.forEach((f, i) => {
       const out = document.createElement('input');
@@ -535,8 +535,33 @@ export function initContactForm() {
       form.append(out);
     });
     form.querySelector('#c-next').value = `${location.origin}${location.pathname}?envoye=1`;
+    HTMLFormElement.prototype.submit.call(form);
+  };
+  // Envoi en arrière-plan (AJAX FormSubmit) : on reste sur la page, la réponse arrive en 1 à 3 s.
+  // Si FormSubmit tarde, on le dit ; s'il refuse ou ne répond pas, on bascule sur l'envoi classique.
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (total() > MAX_FILES_BYTES) { setStatus('contact.tooBig', 'err'); return; }
+    if (submit.disabled) return;
     submit.disabled = true;
     setStatus('contact.sending');
+    const data = new FormData(form);
+    data.delete('_next');
+    files.forEach((f, i) => data.append(i === 0 ? 'attachment' : `attachment${i + 1}`, f, f.name));
+    const slow = setTimeout(() => setStatus('contact.slow'), 6000);
+    const ctl = new AbortController(), stop = setTimeout(() => ctl.abort(), 45000);
+    try {
+      const r = await fetch(form.action.replace('formsubmit.co/', 'formsubmit.co/ajax/'), { method: 'POST', body: data, headers: { Accept: 'application/json' }, signal: ctl.signal });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || String(j.success) !== 'true') throw new Error(j.message || `HTTP ${r.status}`);
+      form.reset(); files = []; render();
+      setStatus('contact.ok', 'ok');
+      submit.disabled = false;
+    } catch (err) {
+      console.warn('[contact]', err);
+      setStatus('contact.sending');
+      nativeSubmit();
+    } finally { clearTimeout(slow); clearTimeout(stop); }
   });
   // Bouton « Précédent » du navigateur : réactive le bouton
   addEventListener('pageshow', () => { submit.disabled = false; });
