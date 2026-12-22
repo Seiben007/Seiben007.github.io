@@ -356,7 +356,7 @@ export async function startHost(root, code) {
         H.phase === 'lobby' ? h('span.grow') : logo('sm'),
         H.phase === 'lobby' || H.phase === 'pick' ? capChip() : null,
         h('div.code-pill', t('code'), h('b', code)),
-        h('button.icon-btn', { 'aria-label': 'Plein écran', html: icon.fs, onclick: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()) }),
+        h('button.icon-btn', { 'aria-label': 'Plein écran', html: icon.fs, onclick: toggleFullscreen }),
       ),
       { lobby: lobby, pick: pick, listen: listenPhase, draw: draw, between: between, end: ending }[H.phase](),
     );
@@ -501,6 +501,21 @@ export async function startHost(root, code) {
   /* ---------- Révélation ---------- */
   let playback = null, raf = 0, advanceTimer = null;
   const items = (c) => [...(c.song ? [{ type: 'orig' }] : []), ...c.steps.map((s, k) => ({ type: 'step', k, ...s }))];
+  // Plein écran. Si l'onglet est capturé (partage d'écran d'un onglet dans Meet, Discord web…), Chrome ne passe pas
+  // vraiment en plein écran : il dessine la page à la taille de la capture. On le détecte et on propose F11.
+  function toggleFullscreen() {
+    if (document.fullscreenElement) { document.exitFullscreen(); return; }
+    document.documentElement.requestFullscreen?.().then(() => setTimeout(() => {
+      if (document.fullscreenElement && (Math.abs(innerWidth - screen.width) > 60 || Math.abs(innerHeight - screen.height) > 60)) {
+        document.exitFullscreen(); toast(t('fsHint'));
+      }
+    }, 400)).catch(() => toast(t('fsHint')));
+  }
+  function toast(msg) {
+    document.querySelector('.toast')?.remove();
+    const el = h('div.toast', { role: 'status' }, msg); document.body.append(el);
+    setTimeout(() => el.remove(), 7000);
+  }
   function stopPlayback() {
     playback?.stop(); playback = null; cancelAnimationFrame(raf); clearTimeout(advanceTimer);
     // la vidéo d'origine : coupée net avant d'être retirée

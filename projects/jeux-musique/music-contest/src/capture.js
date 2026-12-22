@@ -23,9 +23,12 @@ export async function askCapture() {
     preferCurrentTab: true, selfBrowserSurface: 'include', surfaceSwitching: 'exclude', systemAudio: 'exclude', monitorTypeSurfaces: 'exclude',
   });
   if (!s.getAudioTracks().length) { s.getTracks().forEach((t) => t.stop()); throw new Error('noaudio'); }
+  // Seul le son sert. Tant qu'une capture vidéo de l'onglet tourne, Chrome affiche son plein écran
+  // à la taille de cette capture (énorme zoom, affichage cassé) : on coupe donc la vidéo tout de suite.
+  s.getVideoTracks().forEach((t) => { t.stop(); s.removeTrack(t); });
   stopCapture();
   stream = s;
-  s.getTracks().forEach((t) => t.addEventListener('ended', () => { if (stream === s) { stream = null; document.querySelectorAll('iframe.yt-probe').forEach((f) => f.remove()); changed(); } }));
+  s.getAudioTracks().forEach((t) => t.addEventListener('ended', () => { if (stream === s) { stream = null; document.querySelectorAll('iframe.yt-probe').forEach((f) => f.remove()); changed(); } }));
   changed();
   return true;
 }

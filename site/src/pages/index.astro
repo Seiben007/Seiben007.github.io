@@ -4,7 +4,7 @@ import { t } from '../i18n/dict.js';
 import { categories, projects } from '../data/projects.js';
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
-import { srcset } from '../data/srcset.js';
+import { srcset, img } from '../data/srcset.js';
 const stats = [
   { n: 60, key: 'home.s1' },
   { n: 2, key: 'home.s2' },
@@ -200,7 +200,7 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
       </div>
       <!-- Du cube au jeu : The Master of the Shapes -->
       <div class="pg-game">
-        <span class="pg-game-shot"><img src={base + 'projets/shapes.webp'} srcset={srcset('projets/shapes.webp', base)} sizes="(max-width: 760px) 92vw, 360px" data-src-fr={base + 'projets/shapes.webp'} data-src-en={base + 'projets/shapes-en.webp'} data-srcset-fr={srcset('projets/shapes.webp', base)} data-srcset-en={srcset('projets/shapes-en.webp', base)} alt="" width="1080" height="675" loading="lazy" decoding="async" /></span>
+        <span class="pg-game-shot"><img src={img('projets/shapes.webp', base)} srcset={srcset('projets/shapes.webp', base)} sizes="(max-width: 760px) 92vw, 360px" data-src-fr={img('projets/shapes.webp', base)} data-src-en={img('projets/shapes-en.webp', base)} data-srcset-fr={srcset('projets/shapes.webp', base)} data-srcset-en={srcset('projets/shapes-en.webp', base)} alt="" width="1080" height="675" loading="lazy" decoding="async" /></span>
         <span class="pg-game-text">
           <span class="kick" data-i18n="home.pg.game.k">{t('home.pg.game.k')}</span>
           <span class="g pg-game-title">The Master of the Shapes</span>
@@ -233,6 +233,16 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
           ))}
         </div>
         <p class="pad-hint"><span data-i18n="home.mu.keys">{t('home.mu.keys')}</span> <kbd>1</kbd>–<kbd>8</kbd> <span data-i18n="home.mu.keys2">{t('home.mu.keys2')}</span> <span class="pad-row" data-pad-row>Q S D F G H J K</span></p>
+      </div>
+      <!-- De la musique au jeu : Music Contest -->
+      <div class="pg-game mu-game">
+        <span class="pg-game-shot"><img src={img('projets/music-contest.webp', base)} srcset={srcset('projets/music-contest.webp', base)} sizes="(max-width: 760px) 92vw, 360px" data-src-fr={img('projets/music-contest.webp', base)} data-src-en={img('projets/music-contest-en.webp', base)} data-srcset-fr={srcset('projets/music-contest.webp', base)} data-srcset-en={srcset('projets/music-contest-en.webp', base)} alt="" width="1080" height="675" loading="lazy" decoding="async" /></span>
+        <span class="pg-game-text">
+          <span class="kick" data-i18n="home.mu.game.k">{t('home.mu.game.k')}</span>
+          <span class="g pg-game-title">Music Contest</span>
+          <span class="pg-game-p" data-i18n="home.mu.game.text">{t('home.mu.game.text')}</span>
+          <a class="btn btn-green pg-game-btn" href={base + 'music-contest/'} data-magnetic data-i18n="home.mu.game.cta">{t('home.mu.game.cta')}</a>
+        </span>
       </div>
     </div>
   </section>
@@ -357,6 +367,8 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
   .pg-game-p { font-size: 16px; line-height: 1.55; color: color-mix(in srgb, var(--ink-fg) 72%, transparent); max-width: 560px; }
   .pg-game-btn { margin-top: 6px; }
   @media (max-width: 760px) { .pg-game { grid-template-columns: 1fr; gap: 18px; padding: 16px; } }
+  /* dans l'encadré musique (déjà sombre) : un cran plus clair, sur toute la largeur */
+  .mu-game { flex: 1 1 100%; margin-top: 0; background: color-mix(in srgb, var(--ink-fg) 7%, transparent); }
   .pg-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px 48px; margin-bottom: 32px; }
   .pg-lead { font-size: 17px; line-height: 1.55; color: var(--muted); margin: 0; max-width: 440px; }
   .pg-grid { display: grid; gap: 16px; }

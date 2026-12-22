@@ -410,3 +410,8 @@ button.cap-chip:hover { border-color: var(--green); }
 @keyframes hint-draw { 0% { stroke-dashoffset: 260; } 55%, 80% { stroke-dashoffset: 0; opacity: .5; } 100% { stroke-dashoffset: 0; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .board-hint path { animation: none; stroke-dashoffset: 0; } }
 .draw-bottom .btn.on { border-color: var(--green); color: var(--green); }
+
+/* Message passager (plein écran impossible pendant un partage d'onglet…) */
+.toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 50; max-width: min(92vw, 560px); background: var(--panel2); color: var(--fg); border: 2px solid var(--violet); border-radius: 14px; padding: 12px 18px; font-size: .95rem; box-shadow: 0 20px 40px -20px #000; animation: toast-in .25s ease-out; }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 10px); } }
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; } }

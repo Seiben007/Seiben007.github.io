@@ -3,198 +3,264 @@
   "w": 1080,
   "h": 675,
   "sm": "projets/budget-en-sm.webp",
-  "smw": 720
+  "smw": 720,
+  "v": "c6a62922",
+  "smv": "4163aa08"
  },
  "projets/budget.webp": {
   "w": 1080,
   "h": 675,
   "sm": "projets/budget-sm.webp",
-  "smw": 720
+  "smw": 720,
+  "v": "27966d7d",
+  "smv": "b37a3c9f"
  },
  "projets/chatbot-en.webp": {
   "w": 1080,
   "h": 675,
   "sm": "projets/chatbot-en-sm.webp",
-  "smw": 720
+  "smw": 720,
+  "v": "5b309038",
+  "smv": "0231149c"
  },
  "projets/chatbot.webp": {
   "w": 1080,
   "h": 675,
   "sm": "projets/chatbot-sm.webp",
-  "smw": 720
+  "smw": 720,
+  "v": "c538e241",
+  "smv": "7a9cd599"
  },
  "projets/chronique-en.webp": {
   "w": 1080,
   "h": 675,
   "sm": "projets/chronique-en-sm.webp",
-  "smw": 720
+  "smw": 720,
+  "v": "c5a3c657",
+  "smv": "96dc87df"
  },
  "projets/chronique.webp": {
   "w": 1080,
   "h": 675,
   "sm": "projets/chronique-sm.webp",
-  "smw": 720
+  "smw": 720,
+  "v": "e647bf57",
+  "smv": "45c31b91"
  },
  "projets/dashboard-en.webp": {
   "w": 1080,
   "h": 675,
   "sm": "projets/dashboard-en-sm.webp",
-  "smw": 720
+  "smw": 720,
+  "v": "2815df8e",
+  "smv": "fcd07750"
  },
  "projets/dashboard.webp": {
   "w": 1080,
   "h": 675,
   "sm": "projets/dashboard-sm.webp",
-  "smw": 720
+  "smw": 720,
+  "v": "0062d6b2",
+  "smv": "38834a6a"
  },
  "projets/etude-en.webp": {
   "w": 1080,
   "h": 675,
   "sm": "projets/etude-en-sm.webp",
-  "smw": 720
+  "smw": 720,
+  "v": "546698c9",
+  "smv": "94552d58"
  },
  "projets/etude.webp": {
   "w": 1080,
   "h": 675,
   "sm": "projets/etude-sm.webp",
-  "smw": 720
+  "smw": 720,
+  "v": "cc48edd7",
+  "smv": "d6ca4fb5"
  },
  "projets/kanban-en.webp": {
   "w": 1080,
   "h": 675,
   "sm": "projets/kanban-en-sm.webp",
-  "smw": 720
+  "smw": 720,
+  "v": "fe3c5b58",
+  "smv": "a98e1f84"
  },
  "projets/kanban.webp": {
   "w": 1080,
   "h": 675,
   "sm": "projets/kanban-sm.webp",
-  "smw": 720
+  "smw": 720,
+  "v": "9728ce9e",
+  "smv": "34bf1bcf"
  },
  "projets/maze-en.webp": {
   "w": 1080,
   "h": 675,
   "sm": "projets/maze-en-sm.webp",
-  "smw": 720
+  "smw": 720,
+  "v": "7148c890",
+  "smv": "1ce28b9a"
  },
  "projets/maze.webp": {
   "w": 1080,
   "h": 675,
   "sm": "projets/maze-sm.webp",
-  "smw": 720
+  "smw": 720,
+  "v": "7db3be86",
+  "smv": "33b9d285"
  },
  "projets/music-contest-en.webp": {
   "w": 1080,
   "h": 675,
   "sm": "projets/music-contest-en-sm.webp",
-  "smw": 720
+  "smw": 720,
+  "v": "b764ee4b",
+  "smv": "0577d8ec"
  },
  "projets/music-contest.webp": {
   "w": 1080,
   "h": 675,
   "sm": "projets/music-contest-sm.webp",
-  "smw": 720
+  "smw": 720,
+  "v": "eb36ae41",
+  "smv": "c67cbbe2"
  },
  "projets/musique-en.webp": {
   "w": 1080,
   "h": 675,
   "sm": "projets/musique-en-sm.webp",
-  "smw": 720
+  "smw": 720,
+  "v": "06ec795b",
+  "smv": "d299b338"
  },
  "projets/musique.webp": {
   "w": 1080,
   "h": 675,
   "sm": "projets/musique-sm.webp",
-  "smw": 720
+  "smw": 720,
+  "v": "5440568f",
+  "smv": "126fd3a1"
  },
  "projets/shapes-en.webp": {
   "w": 1080,
   "h": 675,
   "sm": "projets/shapes-en-sm.webp",
-  "smw": 720
+  "smw": 720,
+  "v": "84ef79e9",
+  "smv": "c1865fef"
  },
  "projets/shapes.webp": {
   "w": 1080,
   "h": 675,
   "sm": "projets/shapes-sm.webp",
-  "smw": 720
+  "smw": 720,
+  "v": "47ef918c",
+  "smv": "13ad503a"
  },
  "veilles/android-studio/cover.webp": {
   "w": 1652,
   "h": 668,
   "sm": "veilles/android-studio/cover-sm.webp",
-  "smw": 720
+  "smw": 720,
+  "v": "068f464c",
+  "smv": "172386d8"
  },
  "veilles/claude-code/cover.webp": {
   "w": 1652,
   "h": 668,
   "sm": "veilles/claude-code/cover-sm.webp",
-  "smw": 720
+  "smw": 720,
+  "v": "f1928017",
+  "smv": "6676df17"
  },
  "veilles/claude-code/peintre.webp": {
   "w": 960,
   "h": 777,
   "sm": "veilles/claude-code/peintre-sm.webp",
-  "smw": 720
+  "smw": 720,
+  "v": "b4de64c5",
+  "smv": "afc3d027"
  },
  "veilles/claude-code/redaction.webp": {
   "w": 960,
   "h": 640,
   "sm": "veilles/claude-code/redaction-sm.webp",
-  "smw": 720
+  "smw": 720,
+  "v": "b068fa27",
+  "smv": "186123e5"
  },
  "veilles/ia-generative-son/synthetiseur-modulaire.webp": {
   "w": 1080,
   "h": 1080,
   "sm": "veilles/ia-generative-son/synthetiseur-modulaire-sm.webp",
-  "smw": 720
+  "smw": 720,
+  "v": "6875281e",
+  "smv": "fbd7fc7d"
  },
  "veilles/musique-sante/ecoute-casque.webp": {
   "w": 960,
   "h": 641,
   "sm": "veilles/musique-sante/ecoute-casque-sm.webp",
-  "smw": 720
+  "smw": 720,
+  "v": "8439b64a",
+  "smv": "d2249276"
  },
  "veilles/musique-sante/premature-couveuse.webp": {
   "w": 996,
   "h": 721,
   "sm": "veilles/musique-sante/premature-couveuse-sm.webp",
-  "smw": 720
+  "smw": 720,
+  "v": "8ac4f42b",
+  "smv": "0436c6fb"
  },
  "veilles/tests-automatises/cover.webp": {
   "w": 1652,
   "h": 668,
   "sm": "veilles/tests-automatises/cover-sm.webp",
-  "smw": 720
+  "smw": 720,
+  "v": "b0501ed9",
+  "smv": "30260ce9"
  },
  "veilles/unreal-engine/architecture.webp": {
   "w": 994,
   "h": 356,
   "sm": "veilles/unreal-engine/architecture-sm.webp",
-  "smw": 720
+  "smw": 720,
+  "v": "68f75b2b",
+  "smv": "bde56ec9"
  },
  "veilles/unreal-engine/cover-matrix.webp": {
   "w": 1654,
   "h": 1050,
   "sm": "veilles/unreal-engine/cover-matrix-sm.webp",
-  "smw": 720
+  "smw": 720,
+  "v": "8999d19c",
+  "smv": "44e38d2c"
  },
  "veilles/unreal-engine/cover-studio.webp": {
   "w": 1652,
   "h": 668,
   "sm": "veilles/unreal-engine/cover-studio-sm.webp",
-  "smw": 720
+  "smw": 720,
+  "v": "5e74ed3e",
+  "smv": "21bc9064"
  },
  "veilles/unreal-engine/mandalorian.webp": {
   "w": 1002,
   "h": 560,
   "sm": "veilles/unreal-engine/mandalorian-sm.webp",
-  "smw": 720
+  "smw": 720,
+  "v": "fd2692eb",
+  "smv": "e31a454c"
  },
  "veilles/unreal-engine/zrt-pipeline.webp": {
   "w": 1004,
   "h": 340,
   "sm": "veilles/unreal-engine/zrt-pipeline-sm.webp",
-  "smw": 720
+  "smw": 720,
+  "v": "1ac4d1ef",
+  "smv": "3193b1ff"
  }
 }
