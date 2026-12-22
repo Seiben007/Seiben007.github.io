@@ -198,7 +198,7 @@ export function startPlayer(root, code) {
         if (playing) { stopAudio(); return upd(); }
         if (v.listens && listensUsed >= v.listens) return;
         listensUsed++;
-        const pb = engine.play(drawingToEvents(v.prev, v.key, v.bars), v.bpm, v.bars, { onEnd: () => { if (playing === pb) { playing = null; upd(); } } });
+        const pb = engine.play(drawingToEvents(v.prev, v.key, v.bars, v.groove), v.bpm, v.bars, { onEnd: () => { if (playing === pb) { playing = null; upd(); } } });
         playing = pb; upd();
       };
       upd();
@@ -241,7 +241,7 @@ export function startPlayer(root, code) {
       h('button.tool.icon', { 'aria-label': t('undo'), html: icon.undo, onclick: () => board.undo() }),
       h('button.tool.icon', { 'aria-label': t('clear'), html: icon.trash, onclick: () => board.clear() }),
     );
-    const listenBtn = v.prev ? h('button.btn.small', { onclick: () => playEvents(drawingToEvents(v.prev, v.key, v.bars), true) }) : null;
+    const listenBtn = v.prev ? h('button.btn.small', { onclick: () => playEvents(drawingToEvents(v.prev, v.key, v.bars, v.groove), true) }) : null;
     const updateListen = () => {
       if (!listenBtn) return;
       const left = v.listens ? v.listens - listensUsed : null;
@@ -255,7 +255,7 @@ export function startPlayer(root, code) {
     let evSig = '', evCache = [];
     const liveEvents = () => {
       const sig = board ? `${board.strokes.length}:${board.strokes.reduce((n, x) => n + x.p.length, 0)}:${board.strokes.at(-1)?.p.at(-1)}` : '';
-      if (sig !== evSig) { evSig = sig; evCache = board ? drawingToEvents({ strokes: board.strokes }, v.key, v.bars) : []; }
+      if (sig !== evSig) { evSig = sig; evCache = board ? drawingToEvents({ strokes: board.strokes }, v.key, v.bars, v.groove) : []; }
       return evCache;
     };
     function playMine() {
@@ -282,14 +282,14 @@ export function startPlayer(root, code) {
       h('p.rotate-hint', t('rotate')),
     ));
     const keep = board?.drawing;
-    board = new Board(canvas, { key: v.key, bars: v.bars, engine, onChange: () => { clearTimeout(draftT); draftT = setTimeout(() => toHost({ t: 'draw', round: v.round, d: board.drawing, final: false }), 1500); } });
+    board = new Board(canvas, { key: v.key, bars: v.bars, groove: v.groove, engine, onChange: () => { clearTimeout(draftT); draftT = setTimeout(() => toHost({ t: 'draw', round: v.round, d: board.drawing, final: false }), 1500); } });
     if (keep) board.drawing = keep;
     const syncHint = () => hint.classList.toggle('gone', !!board.strokes.length || sentFinal);
     syncHint();
     canvas.addEventListener('pointerdown', () => hint.classList.add('gone'));
     const onCh = board.onChange; board.onChange = () => { onCh(); syncHint(); };
     board.editable = !sentFinal;
-    function setTool(id) { board.tool = id; root.querySelectorAll('.tool[data-tool]').forEach((b) => b.classList.toggle('on', b.dataset.tool === id)); }
+    function setTool(id) { board.tool = id; board.paint(); root.querySelectorAll('.tool[data-tool]').forEach((b) => b.classList.toggle('on', b.dataset.tool === id)); }
     setTool(allowed.find((i) => i.id === 'melody') ? 'melody' : allowed[0].id);
     function playEvents(ev, relay) {
       const same = playing && !playing.live && playing.relay === relay;

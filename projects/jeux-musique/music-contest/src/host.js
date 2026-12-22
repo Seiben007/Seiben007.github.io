@@ -5,7 +5,7 @@ import { t, setLang, getLang } from './i18n.js';
 import { h, qrSvg, shuffle, fmtTime, icon, EMOJIS, logo, equalizer } from './ui.js';
 import { avatarEl } from './avatar.js';
 import { newBot, botSong, compose, imitate, withSkill, LEVELS } from './bots.js';
-import { transcribe } from './transcribe.js';
+import { transcribe, grooveOf } from './transcribe.js';
 import { RELAY, cleanTitle, parseYouTube, songTitle } from './source.js';
 import { analyzeBuffer } from './analyze.js';
 import { canCapture, captureOn, askCapture, stopCapture, listenVideo, onCaptureChange } from './capture.js';
@@ -58,6 +58,7 @@ export async function startHost(root, code) {
   // Chaque musique est donc redessinée au plus N - 1 fois (1 version depuis YouTube + les relais).
   const totalRounds = () => Math.max(1, Math.min(N() - 1, 1 + (H.settings.relays || N())));
   const chainKey = (c) => (H.settings.keyMode === 'universal' || !c.song?.key ? UNIVERSAL : c.song.key);
+  const chainGroove = (c) => c.song?.groove || null;
   const chainBpm = (c) => H.settings.tempo || Math.max(70, Math.min(160, c.song?.bpm || 100));
   const taskOf = (pid, r = H.round) => { const i = H.order.indexOf(pid); return i < 0 ? -1 : (i - r - 1 + N() * 8) % N(); }; // chaîne travaillée par ce joueur
 
@@ -205,6 +206,8 @@ export async function startHost(root, code) {
         const a = analyzeBuffer(buf);
         s.key = { root: a.root, mode: a.mode }; s.bpm = a.bpm;
       }
+      // rythme de batterie du morceau, pour que la batterie dessinée lui ressemble
+      if (c.song === s && buf && !s.groove) { try { s.groove = grooveOf(buf, chainBpm(c)); } catch { s.groove = null; } }
       s.analyzed = true;
       probing = null;
       refresh(); save();
@@ -264,7 +267,7 @@ export async function startHost(root, code) {
         if (!c) return { ...base, phase: 'wait' };
         return {
           ...base, task: `${H.startedAt}-${H.round}`, round: H.round, total: totalRounds(),
-          key: chainKey(c), bpm: chainBpm(c), bars: s.bars, instruments: s.instruments, listens: s.listens,
+          key: chainKey(c), bpm: chainBpm(c), groove: chainGroove(c), bars: s.bars, instruments: s.instruments, listens: s.listens,
           song: H.round === 0 && c.song ? { id: c.song.id, start: c.song.start } : null,
           prev: H.round > 0 ? c.steps[H.round - 1]?.d || { strokes: [] } : null,
           submitted: submitted.has(pid), ready: listened.has(pid),
@@ -332,9 +335,17 @@ export async function startHost(root, code) {
   function beginReveal() { stopCapture(); H.toReveal = false; H.phase = 'reveal'; H.rv = { c: 0, i: 0, auto: H.settings.reveal === 'auto', playing: true }; refresh(); save(); }
 
   // Chronos : choix des musiques et tours de dessin
+  // Tic-tac du PC (jamais pendant qu'il écoute une musique pour l'analyser : le son serait enregistré avec)
+  let lastSec = null;
+  const tickSound = (sec) => {
+    if (sec === lastSec || sec <= 0 || probing) return;
+    lastSec = sec;
+    engine.sfx(sec <= 3 ? 'last' : sec <= 10 ? 'hurry' : sec % 2 ? 'tick' : 'tock');
+  };
   setInterval(() => {
-    if (!deadline) return;
+    if (!deadline) { lastSec = null; return; }
     const left = (deadline - Date.now()) / 1000;
+    tickSound(Math.ceil(left));
     root.querySelectorAll('[data-clock]').forEach((el) => { el.textContent = fmtTime(Math.ceil(left)); el.classList.toggle('hurry', left < 11); });
     root.querySelectorAll('[data-ring]').forEach((el) => el.style.setProperty('--p', Math.max(0, (deadline - Date.now()) / deadTotal)));
     if (left <= 0) {
@@ -347,8 +358,12 @@ export async function startHost(root, code) {
 
   /* ---------- Affichage ---------- */
   let lastPhase = null, revealKey = null;
+  let sfxPhase = null;
   function refresh() {
     pushViews();
+    // un son à chaque nouvelle étape de la partie
+    const ph = H.phase === 'between' && H.toReveal ? 'reveal-soon' : H.phase;
+    if (ph !== sfxPhase) { if (sfxPhase && !probing) engine.sfx({ 'reveal-soon': 'between' }[ph] || ph); sfxPhase = ph; }
     if (H.phase !== 'reveal') stopPlayback();
     const scrollY = root.querySelector('.opts')?.scrollTop;
     const keep = document.activeElement?.dataset?.keep, sel = keep ? [document.activeElement.value, document.activeElement.selectionStart] : null;
@@ -456,8 +471,13 @@ export async function startHost(root, code) {
     return rows;
   }
 
+  // Le chrono est redessiné à chaque validation d'un joueur : il doit repartir exactement là où il en était
+  // (même chiffre, même anneau, même rotation du vinyle), sinon il saute.
   function clockBlock() {
-    return h('div.clock', { 'data-ring': '' }, h('i.grooves', { 'aria-hidden': 'true' }), h('span', { 'data-clock': '' }, deadline ? fmtTime((deadline - Date.now()) / 1000) : '∞'));
+    const left = deadline ? (deadline - Date.now()) / 1000 : null;
+    return h('div.clock', { 'data-ring': '', style: { '--p': left == null ? 1 : Math.max(0, (left * 1000) / deadTotal) } },
+      h('i.grooves', { 'aria-hidden': 'true', style: { animationDelay: `-${(Date.now() % 4000) / 1000}s` } }),
+      h(`span${left != null && left < 11 ? '.hurry' : ''}`, { 'data-clock': '' }, left == null ? '∞' : fmtTime(Math.ceil(left))));
   }
 
   function pick() {
@@ -630,7 +650,7 @@ export async function startHost(root, code) {
     const c = H.chains[H.rv.c], it = items(c)[H.rv.i];
     if (it?.type !== 'step') return;
     const key = chainKey(c), bpm = chainBpm(c);
-    const ev = drawingToEvents(it.d, key, H.settings.bars);
+    const ev = drawingToEvents(it.d, key, H.settings.bars, chainGroove(c));
     playback = engine.play(ev, bpm, H.settings.bars, { onEnd: () => { playback = null; cancelAnimationFrame(raf); paintStage(null); if (H.rv.auto) scheduleAdvance(1400); else stopped(); } });
     const pb = playback;
     const loop = () => {

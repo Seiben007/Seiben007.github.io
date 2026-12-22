@@ -63,11 +63,9 @@ export function compose(instruments, bars) {
       for (let x = 0; x <= 1000; x += 40) p.push(clamp(x), clamp(base + a * Math.sin((x / 1000) * Math.PI * 2 * f)));
       strokes.push({ i, p });
     } else if (i === 'drums') {
-      for (let b = 0; b < bars; b++) {
-        [0, 0.5].forEach((t) => strokes.push({ i, p: [clamp(b * W + t * W + 5), 930] }));
-        [0.25, 0.75].forEach((t) => strokes.push({ i, p: [clamp(b * W + t * W + 5), 500] }));
-        line(i, b * W + 5, (b + 1) * W - 10, 90);
-      }
+      // batterie : une densité (le rythme vient de la musique), plus fournie sur la deuxième moitié
+      const y = rnd(250, 600);
+      line(i, 5, 495, y); line(i, 505, 995, y - rnd(0, 220));
     }
   }
   return { strokes };
@@ -100,7 +98,7 @@ export function withSkill(d, level, instruments, bars, rows) {
   const strokes = [];
   for (const s of d.strokes) {
     if (dropped.has(s.i) || Math.random() < k.forget) continue;
-    const dy = s.i !== 'drums' && Math.random() < k.wrong ? (Math.random() < 0.5 ? -1 : 1) * row * Math.ceil(Math.random() * k.rows) : 0;
+    const dy = Math.random() < k.wrong ? (Math.random() < 0.5 ? -1 : 1) * row * Math.ceil(Math.random() * k.rows) : 0;
     const dx = Math.random() < k.shiftP ? (Math.random() < 0.5 ? -1 : 1) * Math.ceil(Math.random() * k.shift) * step : 0;
     const i = Math.random() < k.swap ? pick(allowed) : s.i;
     strokes.push({ i, p: s.p.map((v, j) => clamp(j % 2 ? v + dy : v + dx)) });

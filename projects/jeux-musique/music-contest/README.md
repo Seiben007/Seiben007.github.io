@@ -12,6 +12,8 @@ En ligne : https://seiben007.github.io/music-contest/
 4. **Relais.** Le dessin passe au joueur suivant, qui ne le voit pas : il l'écoute seulement (45 s par défaut), joué par les instruments du jeu, puis le recrée à son tour. Et ainsi de suite, sans jamais retomber sur le propriétaire de la musique. Chacun peut passer au dessin plus tôt avec « Je suis prêt ».
 5. **Révélation.** Écouteurs enlevés, l'écran rejoue chaque musique : l'extrait d'origine, puis chaque version, avec son dessin et son auteur. Défilement automatique ou à la main (flèches du clavier ou boutons du PC). Pendant ce temps, chaque téléphone devient un clavier de 16 touches dans la gamme de la musique affichée (8 en arpège, les 8 mêmes à la basse en dessous), pour improviser, et on peut envoyer des émojis qui s'envolent sur l'écran.
 
+Le PC fait aussi le son de la partie (jamais les téléphones, où l'on écoute la musique) : un tic-tac discret pendant les phases chronométrées, plus marqué les 10 dernières secondes, et un petit carillon à chaque nouvelle étape. Il se tait pendant qu'il écoute une vidéo pour l'analyser, pour ne pas s'enregistrer avec.
+
 Le chrono n'est affiché que sur l'écran commun, pour laisser toute la place au dessin sur les téléphones (paysage conseillé, portrait possible). Le bouton « Paysage » passe en plein écran paysage ; sur iPhone, où le verrouillage n'existe pas, il tourne l'écran de dessin d'un quart de tour.
 
 ## Bots
@@ -24,9 +26,12 @@ Pratique pour tester seul, ou pour compléter une partie à 1 ou 2 joueurs (il e
   1. il cale la grille sur les attaques, en affinant le tempo à ±1,5 % pour que les mesures se superposent sans dériver ;
   2. il trouve la longueur du motif qui revient (1, 2 ou 4 mesures) et superpose toutes ses répétitions : ce qui est joué à chaque fois ressort, le reste s'efface ;
   3. sur un spectre « blanchi » (chaque pic comparé à son voisinage, pour passer sous la batterie et la voix), il suit une ligne de basse et une ligne de mélodie (algorithme de Viterbi : garder une note ne coûte rien, sauter loin coûte plus), parmi les seules notes de la gamme ;
-  4. il en déduit les accords (un par demi-mesure) pour la nappe, et la batterie à partir des attaques graves, médiums et aiguës.
+  4. il en déduit les accords (un par demi-mesure) pour la nappe ;
+  5. il applique des règles de musicien : la mélodie suit la vraie phrase du passage (souvent la voix, ce qu'on reconnaît), mêlée à la moyenne des répétitions qui retire le bruit ; sur un temps fort, elle tombe sur une note de l'accord ; la basse attaque chaque demi-mesure sur une note de l'accord ;
+  6. pour la batterie, il règle seulement la densité, comme un joueur : très fournie si le charleston joue aux doubles croches, plus calme sinon, avec une relance sur le dernier temps.
 
-  Vérifié sur 6 vrais morceaux (Billie Jean, Get Lucky, Shape of You, Blinding Lights, Someone Like You, Alors on danse) : les lignes de basse et les accords retrouvés suivent la grille du morceau (par exemple Get Lucky : Bm, D, F#m, E). Sans extrait, il compose des motifs dans la gamme.
+  Mesuré sur 18 extraits de 6 vrais morceaux, avec un spectre de référence calculé à part : la mélodie du bot tombe sur une des 3 notes les plus fortes du moment dans 82 % des cas (70 % avant les règles de musicien ; Someone Like You passe de 57 % à 92 %).
+  Vérifié aussi sur ces 6 vrais morceaux (Billie Jean, Get Lucky, Shape of You, Blinding Lights, Someone Like You, Alors on danse) : les lignes de basse et les accords retrouvés suivent la grille du morceau (par exemple Get Lucky : Bm, D, F#m, E). Sans extrait, il compose des motifs dans la gamme.
 - **Niveau** : dans le salon, on touche l'étiquette d'un bot pour changer son niveau, de « Très nul » à « Très fort ». Le niveau ne change pas sa façon d'écouter, seulement la précision de sa main : notes oubliées, fausses notes, notes à côté du temps, instrument changé, ajouts. Mesuré sur 300 dessins par niveau (part des notes recopiées à l'identique) : premier tour 11 %, 29 %, 61 %, 85 % et 99 % ; relais 20 %, 26 %, 38 %, 77 % et 99 %.
   Aux relais, il imite le dessin reçu en se trompant un peu (décalages, oublis, ajouts, instrument changé),
   comme au téléphone arabe.
@@ -38,6 +43,7 @@ Inspiré de l'ergonomie de [playmusictheory.net](https://playmusictheory.net/), 
 - **Les notes s'allument** quand la tête de lecture passe dessus.
 - **Encre faite main** : un trait plein bordé de petits points translucides.
 - **Un trait vertical ou un zigzag fait un accord** de 3 notes au plus (le milieu de chaque paquet de lignes touchées), jamais un amas de notes.
+- **La batterie se dessine à la hauteur, pas au coup par coup.** Son rythme vient de la musique choisie (le PC relève où frappent la grosse caisse, la caisse claire et le charleston dans le morceau). Le trait règle la densité : tout en bas, un coup tous les 2 temps ; puis la caisse claire sur 2 et 4 ; puis le charleston en croches et les coups propres au morceau ; tout en haut, charleston en doubles croches et petit roulement toutes les deux mesures. Une jauge « + / − » s'affiche au bord quand la batterie est choisie. Sans musique analysée, un rythme pop de base sert de modèle.
 - **La gomme coupe les traits** au lieu de les effacer en entier, et son cercle montre où elle passe.
 - **Un tableau vide montre le geste** : une ligne se dessine toute seule, avec une phrase (plus haut, plus aigu ; de gauche à droite, le temps), et elle disparaît au premier trait.
 - **Sur iPhone**, une piste muette jouée en boucle fait passer le son par la sortie média, pour que le bouton silencieux ne coupe pas le jeu.

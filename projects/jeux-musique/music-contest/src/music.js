@@ -40,6 +40,51 @@ export const INSTRUMENTS = [
 ];
 export const instById = Object.fromEntries(INSTRUMENTS.map((i, n) => [i.id, { ...i, n }]));
 
+/* ---------- Batterie ---------- */
+// Rythme d'une musique sur une mesure de 16 pas : force (0 à 9) de la grosse caisse (k), de la caisse claire (s)
+// et du charleston (h) à chaque pas. Celui-ci (un rythme pop de base) sert quand la musique n'a pas été écoutée.
+export const DEFAULT_GROOVE = {
+  k: [9, 0, 0, 0, 0, 0, 0, 2, 8, 0, 5, 0, 0, 0, 0, 0],
+  s: [0, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 9, 0, 0, 3],
+  h: [8, 2, 6, 2, 8, 2, 6, 2, 8, 2, 6, 2, 8, 2, 6, 2],
+};
+const okGroove = (g) => g && ['k', 's', 'h'].every((x) => Array.isArray(g[x]) && g[x].length === 16);
+// Les pas d'une pièce, du plus important au moins important : d'abord ceux qu'impose `must`,
+// puis ceux que la musique frappe fort, à égalité les temps avant les contretemps.
+function ranked(force, must) {
+  return Array.from({ length: 16 }, (_, i) => i)
+    .map((i) => [i, (must.includes(i) ? 100 - must.indexOf(i) : 0) + force[i] + (i % 4 === 0 ? 0.6 : i % 2 === 0 ? 0.3 : 0)])
+    .sort((a, b) => b[1] - a[1]).map((x) => x[0]);
+}
+const cache = new WeakMap();
+function plan(groove) {
+  const g = okGroove(groove) ? groove : DEFAULT_GROOVE;
+  if (cache.has(g)) return cache.get(g);
+  const strong = (arr, i) => arr[i] >= 4;
+  const p = { k: ranked(g.k, [0, 8]), s: ranked(g.s, [4, 12]), h: ranked(g.h, [0, 4, 8, 12, 2, 6, 10, 14]), g };
+  // nombre de coups de chaque pièce pour les 5 niveaux de densité (du bas vers le haut du tableau)
+  const songK = p.k.filter((i) => i !== 0 && i !== 8 && strong(g.k, i)).length, songS = p.s.filter((i) => i !== 4 && i !== 12 && strong(g.s, i)).length;
+  p.n = [
+    { k: 2, s: 0, h: 0 },
+    { k: 2, s: 2, h: 0 },
+    { k: 2 + Math.min(1, songK), s: 2, h: 4 },
+    { k: 2 + Math.min(3, songK), s: 2 + Math.min(1, songS), h: 8 },
+    { k: 2 + Math.min(4, songK), s: 2 + Math.min(3, songS), h: 16 },
+  ];
+  cache.set(g, p);
+  return p;
+}
+// Les coups d'un pas `c` (sur toute la boucle) pour une densité `d` de 0 (bas) à 1 (haut).
+export function drumStep(c, d, groove) {
+  const p = plan(groove), lv = Math.max(0, Math.min(4, Math.floor(d * 5))), n = p.n[lv], i = c % 16, out = [];
+  if (p.k.slice(0, n.k).includes(i)) out.push(['kick', 1]);
+  if (p.s.slice(0, n.s).includes(i)) out.push(['snare', i === 4 || i === 12 ? 1 : 0.55]);
+  // tout en haut : petit roulement de caisse claire à la fin de chaque deuxième mesure
+  if (lv === 4 && Math.floor(c / 16) % 2 === 1 && i >= 13 && !out.some((x) => x[0] === 'snare')) out.push(['snare', 0.45 + (i - 13) * 0.15]);
+  if (p.h.slice(0, n.h).includes(i)) out.push(['hat', i % 4 === 0 ? 1 : i % 2 === 0 ? 0.75 : 0.5]);
+  return out;
+}
+
 /* ---------- Dessin → notes ---------- */
 // Un dessin : { strokes: [{ i: id d'instrument, p: [x0, y0, x1, y1, …] }] }, x et y de 0 à 1000
 // (x = temps, y = hauteur, 0 en haut). La grille fait 16 pas par mesure.
@@ -50,8 +95,9 @@ function chordOf(set, max) {
   return out;
 }
 
-export function drawingToEvents(drawing, key, bars) {
+export function drawingToEvents(drawing, key, bars, groove = null) {
   const steps = bars * 16, rows = rowsOf(key), ev = [];
+  const drumAt = new Map(); // pas → densité de batterie (0 à 1)
   const rowOf = (y) => Math.max(0, Math.min(rows - 1, Math.round((1 - y / 1000) * (rows - 1))));
   for (const st of drawing?.strokes || []) {
     const p = st.p || [];
@@ -75,12 +121,11 @@ export function drawingToEvents(drawing, key, bars) {
     }
     const list = [...cols.entries()].sort((a, b) => a[0] - b[0]);
     if (st.i === 'drums') {
-      // Batterie : grosse caisse en bas, caisse claire au milieu, charleston en haut ; un coup par croche.
-      const start = list[0][0];
-      for (const [c, set] of list) {
-        if (list.length > 1 && (c - start) % 2) continue;
-        for (const row of chordOf(set, 3)) { const r = row / (rows - 1); ev.push({ i: 'drums', d: r < 0.34 ? 'kick' : r < 0.67 ? 'snare' : 'hat', t: c, len: 1 }); }
-      }
+      // Batterie : le trait règle seulement la densité (en haut = très fournie, en bas = un coup tous les 2 temps).
+      // Les coups eux-mêmes viennent du rythme de la musique choisie (voir drumStep).
+      for (const [c, set] of list) { const d = Math.max(...set) / (rows - 1); drumAt.set(c, Math.max(drumAt.get(c) ?? 0, d)); }
+      // un simple toucher fait tout le temps où il tombe
+      if (list.length === 1) { const c0 = list[0][0] - (list[0][0] % 4), d = drumAt.get(list[0][0]); for (let c = c0; c < c0 + 4; c++) drumAt.set(c, Math.max(drumAt.get(c) ?? 0, d)); }
       continue;
     }
     // Comme sur un instrument à dessiner : à chaque instant, chaque paquet de rangées voisines touchées
@@ -97,6 +142,7 @@ export function drawingToEvents(drawing, key, bars) {
       }
     }
   }
+  for (const [c, d] of [...drumAt.entries()].sort((a, b) => a[0] - b[0])) if (c < steps) for (const [kind, v] of drumStep(c, d, groove)) ev.push({ i: 'drums', d: kind, t: c, len: 1, v });
   // Une note isolée d'un seul pas sonne comme un clic : on lui donne au moins une croche.
   for (const e of ev) if (e.i !== 'drums' && e.len < 2) e.len = 2;
   // Nappe : un accord de la gamme (tonique, tierce, quinte) plutôt qu'une note seule
@@ -137,6 +183,32 @@ export class Engine {
     return ctx;
   }
   get now() { return this.ensure().currentTime; }
+  // Petits sons de l'écran du PC (minuteur, changement d'étape) : courts et doux, à côté de la musique.
+  sfx(kind) {
+    const ctx = this.ensure(), t = ctx.currentTime + 0.01;
+    const tone = (m, at, dur, vol, type = 'triangle', wet = 0) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type; o.frequency.setValueAtTime(mtof(m), at);
+      g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+      o.connect(g).connect(this.out);
+      if (wet) { const w = ctx.createGain(); w.gain.value = wet; g.connect(w).connect(this.verbIn); }
+      o.start(at); o.stop(at + dur + 0.03);
+    };
+    const arp = (ms, gap, dur, vol) => ms.forEach((m, i) => tone(m, t + i * gap, dur, vol, 'triangle', 0.6));
+    switch (kind) {
+      case 'tick': return tone(98, t, 0.03, 0.045); // tic-tac discret, chaque seconde
+      case 'tock': return tone(93, t, 0.03, 0.045);
+      case 'hurry': return tone(88, t, 0.08, 0.11, 'sine'); // les 10 dernières secondes
+      case 'last': return tone(96, t, 0.12, 0.14, 'sine'); // les 3 dernières
+      case 'listen': return arp([67, 71, 74], 0.09, 0.5, 0.09);
+      case 'draw': return arp([72, 76, 79, 84], 0.08, 0.55, 0.09);
+      case 'between': return arp([79, 74, 67], 0.1, 0.5, 0.08);
+      case 'pick': return arp([64, 67, 71], 0.1, 0.5, 0.08);
+      case 'reveal': arp([60, 64, 67, 72], 0.12, 0.7, 0.1); return [60, 64, 67, 72].forEach((m) => tone(m, t + 0.55, 1.4, 0.05, 'triangle', 0.8));
+      case 'end': return arp([72, 76, 79, 84, 88], 0.09, 0.8, 0.09);
+      default:
+    }
+  }
 
   // Bus d'une lecture : on peut la couper d'un coup.
   bus(gain = 1) {
@@ -232,7 +304,7 @@ export class Engine {
     const schedule = (t0) => {
       for (const e of events) {
         const t = t0 + e.t * step;
-        if (e.i === 'drums') this.drum(bus, e.d, t);
+        if (e.i === 'drums') this.drum(bus, e.d, t, e.v ?? 1);
         else this.voice(bus, e.i, e.chord || e.midi, t, e.len * step * 0.96);
       }
     };
@@ -267,7 +339,7 @@ export class Engine {
         const t = start + next * step, s = next % steps, ev = getEvents();
         for (const e of ev) {
           if (e.t !== s) continue;
-          if (e.i === 'drums') this.drum(bus, e.d, t);
+          if (e.i === 'drums') this.drum(bus, e.d, t, e.v ?? 1);
           else this.voice(bus, e.i, e.chord || e.midi, t, Math.min(e.len, steps - s) * step * 0.96);
         }
         next++;

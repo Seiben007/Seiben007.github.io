@@ -1,11 +1,11 @@
 // Le tableau : une timeline (temps de gauche à droite, hauteur de bas en haut) sur laquelle on dessine.
 // Chaque couleur est un instrument ; chaque hauteur est une note de la gamme de la musique.
-import { rowsOf, rowMidi, SCALES, instById } from './music.js';
+import { rowsOf, rowMidi, SCALES, instById, drumStep } from './music.js';
 
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
 // Dessine une timeline (sert aussi aux miniatures de l'écran de révélation)
-export function paintBoard(ctx, w, h, drawing, key, bars, { playhead = null, grid = true, line = null, eraser = null } = {}) {
+export function paintBoard(ctx, w, h, drawing, key, bars, { playhead = null, grid = true, line = null, eraser = null, drumGuide = false } = {}) {
   ctx.clearRect(0, 0, w, h);
   ctx.fillStyle = css('--paper') || '#fff';
   ctx.fillRect(0, 0, w, h);
@@ -21,6 +21,13 @@ export function paintBoard(ctx, w, h, drawing, key, bars, { playhead = null, gri
       ctx.fillStyle = c % 16 === 0 ? css('--grid-strong') : css('--grid');
       ctx.fillRect(Math.round(x) - (c % 16 === 0 ? 1 : 0.5), 0, c % 16 === 0 ? 2 : 1, h);
     }
+  }
+  if (drumGuide) { // batterie choisie : une jauge sur le bord droit, du plus calme (bas) au plus fourni (haut)
+    const gw = Math.max(10, w * 0.014), col = instById.drums.color, gr = ctx.createLinearGradient(0, 0, 0, h);
+    gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(239, 71, 111, 0.08)');
+    ctx.globalAlpha = 0.5; ctx.fillStyle = gr; ctx.fillRect(w - gw - 4, 6, gw, h - 12); ctx.globalAlpha = 1;
+    ctx.fillStyle = col; ctx.font = `700 ${Math.round(gw * 1.5)}px sans-serif`; ctx.textAlign = 'right'; ctx.textBaseline = 'top';
+    ctx.fillText('+', w - gw - 10, 6); ctx.textBaseline = 'bottom'; ctx.fillText('−', w - gw - 10, h - 6); ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
   }
   const lw = line || Math.max(3, Math.min(w, h * 1.6) * 0.012);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -72,15 +79,15 @@ export function paintBoard(ctx, w, h, drawing, key, bars, { playhead = null, gri
 }
 
 export class Board {
-  constructor(canvas, { key, bars, engine, editable = true, onChange }) {
-    Object.assign(this, { canvas, key, bars, engine, editable, onChange });
+  constructor(canvas, { key, bars, engine, editable = true, onChange, groove = null }) {
+    Object.assign(this, { canvas, key, bars, engine, editable, onChange, groove });
     this.ctx = canvas.getContext('2d');
     this.strokes = []; this.history = []; this.tool = 'melody'; this.playhead = null;
     this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(canvas);
     if (editable) this.bind();
     this.resize();
   }
-  setKey(key, bars) { this.key = key; this.bars = bars; this.paint(); }
+  setKey(key, bars, groove = this.groove) { this.key = key; this.bars = bars; this.groove = groove; this.paint(); }
   get drawing() { return { strokes: this.strokes.map((s) => ({ i: s.i, p: s.p.slice() })) }; }
   set drawing(d) { this.strokes = (d?.strokes || []).map((s) => ({ i: s.i, p: s.p.slice() })); this.history = []; this.paint(); }
   resize() {
@@ -92,7 +99,7 @@ export class Board {
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.paint();
   }
-  paint() { if (this.w) paintBoard(this.ctx, this.w, this.h, { strokes: this.strokes }, this.key, this.bars, { playhead: this.playhead, eraser: this.eraserAt }); }
+  paint() { if (this.w) paintBoard(this.ctx, this.w, this.h, { strokes: this.strokes }, this.key, this.bars, { playhead: this.playhead, eraser: this.eraserAt, drumGuide: this.editable && this.tool === 'drums' }); }
   setPlayhead(p) { this.playhead = p; this.paint(); }
   snapshot() { this.history.push(this.strokes.map((s) => ({ i: s.i, p: s.p.slice() }))); if (this.history.length > 60) this.history.shift(); }
   undo() { if (!this.history.length) return; this.strokes = this.history.pop(); this.paint(); this.onChange?.(); }
@@ -115,8 +122,9 @@ export class Board {
       const now = performance.now();
       if (this.tool === 'drums') {
         if (col === lastCol || now - lastHit < 60) return;
-        const r = row / (rows - 1);
-        this.engine.hit('drums', r < 0.34 ? 'kick' : r < 0.67 ? 'snare' : 'hat', 0.1, 0.6);
+        // on entend les coups que ce pas jouera à cette densité (ou un charleston léger s'il n'y en a pas)
+        const hits = drumStep(col, row / (rows - 1), this.groove);
+        if (hits.length) hits.forEach(([k, v]) => this.engine.hit('drums', k, 0.1, 0.6 * v)); else if (col % 2 === 0) this.engine.hit('drums', 'hat', 0.1, 0.15);
       } else {
         if (row === lastRow || now - lastHit < 70) return;
         this.engine.hit(this.tool, rowMidi(this.key, row), 0.22, 0.55);
