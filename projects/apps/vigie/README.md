@@ -5,11 +5,12 @@
 Le suivi d'un site, en direct : visites, performance vécue par les visiteurs, réseau, disponibilité et en-têtes de sécurité, avec une Terre où chaque visite s'allume en orange. L'appli s'installe depuis le navigateur, comme Budget de poche. Elle montre le portfolio en exemple, et chacun peut y relier son propre site.
 
 ## Ce qu'elle montre
-- **Terre** : un point par ville, plus gros s'il y a plus de visites, avec un halo pour les visites de moins d'une heure. On la fait tourner au doigt, à la souris ou aux flèches.
+- **Terre** : un point par ville, plus gros s'il y a plus de visites, avec un halo pour les visites de moins d'une heure. On la fait tourner au doigt, à la souris ou aux flèches. On zoome jusqu'à x24 (molette, pincement, double-clic, boutons + et −) : les frontières, l'Europe détaillée et le nom des villes apparaissent. Les contours sont découpés à l'horizon, ce qui évite de remplir tout le disque quand un continent passe derrière.
 - **Indicateurs** : pages vues, visites, temps moyen, pages par visite, avec l'écart par rapport à la période précédente (24 h, 7 jours ou 30 jours).
 - **Trafic** : pages vues par heure ou par jour, pages les plus vues, provenance, appareils, langues.
 - **Performance** : LCP, TTFB, CLS et chargement complet, mesurés dans le navigateur de chaque visiteur (75e centile et seuils de Google).
 - **Monitoring** : le relais appelle le site toutes les 10 minutes. L'appli montre la disponibilité heure par heure, le temps de réponse, le statut HTTP et les en-têtes de sécurité présents (HSTS, CSP…).
+- **Le chemin des visites** : un graphe réseau animé, des pays des visiteurs vers le centre Cloudflare le plus proche, puis le site. Les liens s'épaississent avec le trafic, et des points y circulent pour les visites de la dernière heure. Au survol : protocole, TLS, connexion, aller-retour.
 - **Réseau** : protocole HTTP, version de TLS, type de connexion, centre Cloudflare le plus proche, aller-retour et débit médians. Pour un site relié, l'appli montre aussi les opérateurs.
 
 ## Sécurité : chaque site garde ses données
@@ -24,6 +25,9 @@ Le suivi d'un site, en direct : visites, performance vécue par les visiteurs, r
 | Vie privée des visiteurs | Sans cookie ni identifiant durable. Rien n'est envoyé avec « Do Not Track » ou Global Privacy Control, ni par un robot. L'appli a une politique CSP stricte. |
 
 La démo (le portfolio) est la seule exception publique. Elle n'envoie que des données anonymes, sans identifiant et avec la ville arrondie à une dizaine de kilomètres.
+
+## Clés et sécurité
+Un panneau latéral (bouton « Clés et sécurité ») regroupe le code du traceur, l'empreinte de la clé, la sauvegarde, la restauration, le retrait du site et l'explication de la protection. On peut aussi retirer un site d'un geste, par la croix à côté de son nom, avec une confirmation.
 
 ## Relier son site
 1. « Relier mon site », puis l'adresse du site : l'appli crée les clés et le jeton.

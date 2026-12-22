@@ -171,3 +171,50 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
   .brand p { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Terre : zoom */
+.globe-wrap { position: relative; }
+.zoom { position: absolute; right: 10px; bottom: 10px; display: grid; gap: 6px; }
+.zoom button { width: 38px; height: 38px; border-radius: 50%; border: 0; background: color-mix(in srgb, var(--ink-fg) 14%, transparent); color: var(--ink-fg); font-size: 20px; font-weight: 700; display: grid; place-items: center; backdrop-filter: blur(6px); }
+.zoom button:hover { background: color-mix(in srgb, var(--ink-fg) 24%, transparent); }
+.zoom button:disabled { opacity: .35; cursor: default; }
+.zoom button[hidden] { display: none; }
+
+/* sites : croix pour retirer */
+.chipw { display: inline-flex; border-radius: 999px; background: var(--card); }
+.chipw .chip { background: transparent; padding-right: 8px; }
+.chip-x { border: 0; background: transparent; color: var(--muted); width: 32px; border-radius: 999px; font-size: 18px; line-height: 1; padding: 0 10px 0 4px; }
+.chip-x:hover { color: var(--bad); }
+.chipw.on { background: var(--ink); }
+.chipw.on .chip, .chipw.on .chip-x { color: var(--ink-fg); }
+.btn.danger-f { background: var(--bad); color: #fff; }
+
+/* graphe réseau */
+.flow svg { width: 100%; height: auto; display: block; overflow: visible; }
+.fhead { fill: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+.flink { fill: none; stroke: var(--orange); stroke-opacity: .22; transition: stroke-opacity .15s; }
+.flink.live { stroke-opacity: .38; }
+[data-tip]:hover > .flink { stroke-opacity: .6; }
+.fnode { fill: var(--fg); }
+.fnode.site { fill: var(--orange); }
+.flabel { fill: var(--fg); font-size: 13px; font-weight: 600; }
+.flabel.mid { font-size: 12px; paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
+.fn { fill: var(--muted); font-weight: 500; }
+.fdot { fill: var(--orange); stroke: var(--card); stroke-width: 1.5; pointer-events: none; }
+
+/* panneau latéral : clés, code du traceur, sauvegarde, retrait */
+.keyb { display: inline-flex; align-items: center; gap: 7px; margin-left: auto; margin-right: 8px; }
+.bar { align-items: center; }
+.scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, .4); z-index: 20; }
+.panel { position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 100vw); z-index: 21; background: var(--ink); color: var(--ink-fg); padding: 22px 24px 40px; overflow-y: auto; transform: translateX(105%); transition: transform .3s cubic-bezier(.2, .8, .2, 1); box-shadow: -20px 0 60px rgba(0, 0, 0, .25); }
+.panel.open { transform: none; }
+.panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+.panel-head h2 { font-size: 24px; }
+.panel .icon { background: color-mix(in srgb, var(--ink-fg) 12%, transparent); color: var(--ink-fg); font-size: 22px; }
+#how h3 { font-size: 18px; margin: 22px 0 10px; }
+#how .mine + h3, #how > h3:first-child { margin-top: 0; }
+#how .btn.ghost-l { color: var(--ink-fg); }
+#how .how { font-size: 14px; }
+#how .mine { margin-bottom: 26px; }
+#how .mine p { margin-top: 6px; }
+@media (max-width: 640px) { .keyb { margin-left: 0; } }

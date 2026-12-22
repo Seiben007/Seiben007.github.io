@@ -2,6 +2,12 @@
 export const T = {
   fr: {
     tagline: 'Le suivi de votre site, en direct et chiffré',
+    panel: 'Clés et sécurité',
+    zin: 'Zoomer', zout: 'Dézoomer', zreset: 'Revenir à la Terre entière',
+    rmLabel: (h) => `Retirer ${h} de la liste`, rmTitle: (h) => `Retirer ${h} ?`, rmGo: 'Retirer le site', cancel: 'Annuler',
+    rmText: 'Le site disparaît de la liste, ses visites sont effacées du relais et ses clés de cet appareil. Pour le suivre à nouveau, il faudra le relier une nouvelle fois et remplacer la ligne de code sur le site.',
+    flow: 'Le chemin des visites', flow_d: 'Chaque visiteur entre par le centre Cloudflare le plus proche de chez lui. Les liens s’épaississent avec le trafic ; ils s’animent pour les visites de la dernière heure. Survolez pour le détail réseau.',
+    f_vis: 'Visiteurs', f_cf: 'Centre Cloudflare', f_site: 'Site', others: 'Autres',
     demo: 'démo', link: 'Relier mon site', install: 'Installer', theme: 'Changer de thème', lang: 'English',
     p1: '24 h', p7: '7 jours', p30: '30 jours', period: 'Période',
     live: (n) => (n ? `${n} visite${n > 1 ? 's' : ''} dans les 5 dernières minutes` : 'Personne en ce moment'),
@@ -47,6 +53,12 @@ export const T = {
   },
   en: {
     tagline: 'Your website, monitored live and encrypted',
+    panel: 'Keys & security',
+    zin: 'Zoom in', zout: 'Zoom out', zreset: 'Back to the whole Earth',
+    rmLabel: (h) => `Remove ${h} from the list`, rmTitle: (h) => `Remove ${h}?`, rmGo: 'Remove the site', cancel: 'Cancel',
+    rmText: 'The site leaves the list, its visits are erased from the relay and its keys from this device. To follow it again, link it again and replace the line of code on the site.',
+    flow: 'How visits travel', flow_d: 'Each visitor enters through the Cloudflare data centre closest to them. Links get thicker with traffic and come alive for visits in the last hour. Hover for network details.',
+    f_vis: 'Visitors', f_cf: 'Cloudflare centre', f_site: 'Site', others: 'Others',
     demo: 'demo', link: 'Link my site', install: 'Install', theme: 'Switch theme', lang: 'Français',
     p1: '24 h', p7: '7 days', p30: '30 days', period: 'Period',
     live: (n) => (n ? `${n} visit${n > 1 ? 's' : ''} in the last 5 minutes` : 'Nobody right now'),

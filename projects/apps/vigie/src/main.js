@@ -6,7 +6,7 @@ import '@fontsource-variable/space-grotesk';
 import './style.css';
 import { T } from './i18n.js';
 import { makeGlobe } from './globe.js';
-import { bars, line, ranking, strip, showTip, hideTip } from './charts.js';
+import { bars, line, ranking, strip, flow, showTip, hideTip } from './charts.js';
 import { newSite, fingerprint, open, lockBackup, unlockBackup, listSites, saveSite, dropSite } from './keys.js';
 
 const API = (import.meta.env.VITE_VIGIE_API || '').replace(/\/$/, '');
@@ -92,6 +92,7 @@ function aggregate(c, days) {
     proto: count(views, (v) => v.hp), tls: count(views, (v) => v.tl), conn: count(views, (v) => v.ct), colo: count(views, (v) => v.co), isp: count(views, (v) => v.as),
     rtt: median(views.map((v) => v.rtt).filter((x) => x > 0)), dl: median(views.map((v) => v.dl).filter((x) => x > 0)),
     hours, head: c.head, origin: c.origin,
+    flows: views.filter((v) => v.cc || v.co).map((v) => ({ a: v.cc || '?', b: v.co || '?', hp: v.hp, tl: v.tl, ct: v.ct, rtt: v.rtt, live: now - v.t < H })),
   };
 }
 
@@ -123,6 +124,7 @@ function shell() {
   </header>
   <nav class="bar" aria-label="Sites">
     <div class="sites" id="sites"></div>
+    <button class="chip keyb" id="openPanel" aria-controls="panel" aria-expanded="false"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><rect x="4" y="11" width="16" height="10" rx="3" fill="currentColor"/></svg> ${esc(t('panel'))}</button>
     <div class="seg" role="group" aria-label="${esc(t('period'))}">
       ${[1, 7, 30].map((d) => `<button data-days="${d}" aria-pressed="${state.days === d}">${esc(t('p' + d))}</button>`).join('')}
     </div>
@@ -131,7 +133,12 @@ function shell() {
   <section class="hero">
     <div class="card globe-card">
       <div class="globe-head"><h2 class="g">${esc(t('globe'))}</h2><p class="live" id="live"></p></div>
-      <canvas id="globe" tabindex="0" aria-label="${esc(t('globe'))}"></canvas>
+      <div class="globe-wrap">
+        <canvas id="globe" tabindex="0" aria-label="${esc(t('globe'))}"></canvas>
+        <div class="zoom" role="group" aria-label="Zoom">
+          <button data-z="in" aria-label="${esc(t('zin'))}">+</button><button data-z="out" aria-label="${esc(t('zout'))}">−</button><button data-z="reset" aria-label="${esc(t('zreset'))}" hidden><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></svg></button>
+        </div>
+      </div>
       <p class="hint">${esc(t('globe_hint'))}</p>
       <div id="countries" class="countries"></div>
     </div>
@@ -155,9 +162,14 @@ function shell() {
     </div>
   </section>
   <section class="block"><h2 class="g">${esc(t('net'))}</h2><p class="sub">${esc(t('net_d'))}</p>
+    <div class="card wide flowcard"><h3>${esc(t('flow'))}</h3><p class="sub">${esc(t('flow_d'))}</p><div id="flow" class="flow"></div></div>
     <div class="grid3" id="net"></div>
   </section>
-  <section class="block"><div class="card ink" id="how"></div></section>
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="panel" id="panel" aria-labelledby="panelT" inert>
+    <div class="panel-head"><h2 class="g" id="panelT">${esc(t('panel'))}</h2><button class="icon" id="closePanel" aria-label="${esc(t('close'))}">×</button></div>
+    <div id="how"></div>
+  </aside>
   <dialog id="dlg"></dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>`;
   $('#lang').onclick = () => { lang = lang === 'fr' ? 'en' : 'fr'; localStorage.setItem('vigie-lang', lang); boot(); };
@@ -168,16 +180,50 @@ function shell() {
     const r = $('#globe').getBoundingClientRect();
     showTip(`<b>${esc(p.ci || country(p.cc) || '')}</b>${p.ci && p.cc ? ' · ' + esc(country(p.cc)) : ''}<br>${esc(T[lang].views(p.n))} · ${esc(T[lang].ago(Math.max(1, Math.round((Date.now() - p.last) / 60000))))}`, r.left + x, r.top + y);
   });
+  $('.zoom').onclick = (e) => { const b = e.target.closest('[data-z]'); if (!b) return; const k = b.dataset.z; k === 'reset' ? globe.reset() : globe.zoom(k === 'in' ? 2 : 0.5); };
+  globe.onZoom((z) => { $('[data-z=reset]').hidden = z <= 1.01; $('[data-z=out]').disabled = z <= 1.01; });
+  $('[data-z=out]').disabled = true;
+  $('#openPanel').onclick = () => panel(true);
+  $('#closePanel').onclick = () => panel(false);
+  $('#scrim').onclick = () => panel(false);
   installBtn();
 }
+function panel(open) {
+  const p = $('#panel');
+  p.classList.toggle('open', open); p.inert = !open;
+  $('#scrim').hidden = !open; $('#openPanel').setAttribute('aria-expanded', open);
+  if (open) $('#closePanel').focus(); else $('#openPanel').focus();
+}
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#panel')?.classList.contains('open') && !$('#dlg').open) panel(false); });
 let globe;
 
 function sitesBar() {
   const all = [{ id: 'demo', origin: 'https://seiben007.github.io' }, ...state.sites];
-  $('#sites').innerHTML = all.map((s) => `<button class="chip" data-site="${s.id}" aria-pressed="${state.cur === s.id}">${esc(new URL(s.origin).host)}${s.id === 'demo' ? ` <small>${esc(t('demo'))}</small>` : ''}</button>`).join('')
+  $('#sites').innerHTML = all.map((s) => {
+    const host = esc(new URL(s.origin).host), on = state.cur === s.id;
+    if (s.id === 'demo') return `<button class="chip" data-site="demo" aria-pressed="${on}">${host} <small>${esc(t('demo'))}</small></button>`;
+    return `<span class="chipw${on ? ' on' : ''}"><button class="chip" data-site="${s.id}" aria-pressed="${on}">${host}</button><button class="chip-x" data-rm="${s.id}" aria-label="${esc(T[lang].rmLabel(host))}" title="${esc(T[lang].rmLabel(host))}">×</button></span>`;
+  }).join('')
     + `<button class="chip add" id="add"><span aria-hidden="true">+</span> ${esc(t('link'))}</button>`;
   $('#sites').querySelectorAll('[data-site]').forEach((b) => (b.onclick = () => { state.cur = b.dataset.site; localStorage.setItem('vigie-cur', state.cur); sitesBar(); load(); }));
+  $('#sites').querySelectorAll('[data-rm]').forEach((b) => (b.onclick = () => removeDialog(state.sites.find((s) => s.id === b.dataset.rm))));
   $('#add').onclick = linkDialog;
+}
+
+// Retirer un site : confirmation, puis effacement sur le relais (avec le jeton) et sur l'appareil
+function removeDialog(site) {
+  if (!site) return;
+  const host = new URL(site.origin).host;
+  const d = dialog(`<h2 class="g">${esc(T[lang].rmTitle(host))}</h2><p>${esc(t('rmText'))}</p>
+    <div class="row"><button class="btn danger-f" id="rm">${esc(t('rmGo'))}</button><button class="btn ghost-l" value="cancel">${esc(t('cancel'))}</button></div>`);
+  $('#rm', d).onclick = async (e) => { e.preventDefault(); $('#rm', d).disabled = true; await removeSite(site); d.close(); };
+}
+async function removeSite(site) {
+  try { await fetch(API + '/vigie/s/' + site.id, { method: 'DELETE', headers: { Authorization: 'Bearer ' + site.token } }); } catch { /* hors ligne : on efface au moins l'appareil */ }
+  await dropSite(site.id); cache.delete(site.id);
+  state.sites = await listSites();
+  if (state.cur === site.id) { state.cur = 'demo'; localStorage.setItem('vigie-cur', 'demo'); }
+  toast(t('deleted')); sitesBar(); load();
 }
 
 function render() {
@@ -187,7 +233,7 @@ function render() {
   if (!c) return;
   const a = aggregate(c, state.days);
   $('#live').innerHTML = `<span class="dot ${a.live ? 'on' : ''}" aria-hidden="true"></span>${esc(T[lang].live(a.live))}`;
-  globe.set(a.geo);
+  globe.set(a.geo.map((g) => ({ ...g, label: g.ci || (g.cc ? country(g.cc) : '') })));
   ranking($('#countries'), a.countries.slice(0, 5).map(([k, v]) => ({ label: country(k), v })), a.views, t('noVisit'));
   const k = (label, val, extra = '') => `<div class="card kpi"><p>${esc(label)}</p><strong class="g">${val}</strong>${extra}</div>`;
   $('#kpis').innerHTML = k(t('k_views'), fmtN(a.views), delta(a.views, a.pviewsN)) + k(t('k_sessions'), fmtN(a.sessions), delta(a.sessions, a.psessions))
@@ -229,6 +275,7 @@ function render() {
   $('#sec').innerHTML = Object.keys(T[lang].h).map((n) => `<li class="${hd[n] ? 'yes' : 'no'}"><i aria-hidden="true">${hd[n] ? '✓' : '✕'}</i><span>${esc(T[lang].h[n])}</span><small>${esc(hd[n] ? t('present') : t('absent'))}</small></li>`).join('')
     + (a.origin.endsWith('github.io') ? `<li class="info"><i aria-hidden="true">i</i><span>${esc(t('gh'))}</span></li>` : '');
   // réseau
+  flowGraph(a);
   const nets = [[t('proto'), a.proto.slice(0, 4)], [t('tls'), a.tls.slice(0, 4)], [t('conn'), a.conn.slice(0, 4).map(([k, v]) => [k.toUpperCase(), v])],
     [t('colo'), a.colo.slice(0, 5)], [t('rtt'), null, fmtMs(a.rtt)], [t('dl'), null, a.dl == null ? '–' : `${fmtN(a.dl)} Mb/s`], ...(isDemo ? [] : [[t('isp'), a.isp.slice(0, 5)]])];
   $('#net').innerHTML = nets.map(([title, , big]) => `<div class="card"><h3>${esc(title)}</h3>${big != null ? `<strong class="g big">${big}</strong>` : '<div></div>'}</div>`).join('');
@@ -236,14 +283,43 @@ function render() {
   howCard();
 }
 
+// Graphe réseau : pays des visiteurs → centre Cloudflare le plus proche → le site
+function flowGraph(a) {
+  const top = (arr, n) => { const c = count(arr, (x) => x); const keep = new Set(c.slice(0, n).map(([k]) => k)); return (k) => (keep.has(k) ? k : '+'); };
+  const fa = top(a.flows.map((f) => f.a), 6), fb = top(a.flows.map((f) => f.b), 5);
+  const groups = new Map();
+  for (const f of a.flows) {
+    const k = fa(f.a) + '|' + fb(f.b), g = groups.get(k) || { a: fa(f.a), b: fb(f.b), list: [] };
+    g.list.push(f); groups.set(k, g);
+  }
+  const mix = (list, key) => count(list, (x) => x[key]).slice(0, 2).map(([k, v]) => `${esc(k)} ${Math.round((v / list.length) * 100)} %`).join(', ') || '–';
+  const tip = (title, list) => `<b>${title}</b><br>${esc(T[lang].views(list.length))}<br>${esc(t('proto'))} : ${mix(list, 'hp')}<br>TLS : ${mix(list, 'tl')}<br>${esc(t('conn'))} : ${mix(list, 'ct')}<br>${esc(t('rtt'))} : ${fmtMs(median(list.map((x) => x.rtt).filter((v) => v > 0)))}`;
+  const name = (k) => (k === '+' ? t('others') : k === '?' ? '?' : country(k));
+  const host = a.origin ? new URL(a.origin).host : '';
+  const L = [...new Set([...groups.values()].map((g) => g.a))], M = [...new Set([...groups.values()].map((g) => g.b))];
+  flow($('#flow'), {
+    heads: [t('f_vis'), t('f_cf'), t('f_site')],
+    left: L.map((k) => { const list = a.flows.filter((f) => fa(f.a) === k); return { id: k, label: name(k), n: list.length, tip: tip(esc(name(k)), list) }; }),
+    mid: M.map((k) => { const list = a.flows.filter((f) => fb(f.b) === k); return { id: k, label: k === '+' ? t('others') : k, n: list.length, tip: tip(esc(k === '+' ? t('others') : k), list) }; }),
+    right: { label: host, n: a.flows.length, tip: tip(esc(host), a.flows) },
+    links: [...groups.values()].map((g) => ({ a: g.a, b: g.b, n: g.list.length, live: g.list.some((x) => x.live), tip: tip(`${esc(name(g.a))} → ${esc(g.b === '+' ? t('others') : g.b)}`, g.list) })),
+  }, t('noVisit'));
+}
+
 async function howCard() {
   const site = state.sites.find((s) => s.id === state.cur);
-  let h = `<h2 class="g">${esc(t('how'))}</h2><ol class="how">${T[lang].how_l.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>`;
+  const protect = `<h3 class="g">${esc(t('how'))}</h3><ol class="how">${T[lang].how_l.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>`;
+  let h;
   if (site) {
-    h += `<div class="mine"><p><b>${esc(t('l_fp'))}</b> <code>${esc(await fingerprint(site.pub))}</code></p>
+    h = `<div class="mine"><h3 class="g">${esc(new URL(site.origin).host)}</h3>
       <p><b>${esc(t('snippet'))}</b></p><pre><code>${esc(snippet(site))}</code></pre>
-      <div class="row"><button class="btn" data-act="copy">${esc(t('copy'))}</button><button class="btn ghost-l" data-act="backup">${esc(t('backup'))}</button><button class="btn ghost-l" data-act="restore">${esc(t('restore'))}</button><button class="btn danger" data-act="del">${esc(t('del'))}</button></div></div>`;
-  } else h += `<div class="row"><button class="btn" data-act="link">${esc(t('link'))}</button><button class="btn ghost-l" data-act="restore">${esc(t('restore'))}</button></div>`;
+      <div class="row"><button class="btn" data-act="copy">${esc(t('copy'))}</button></div>
+      <p><b>${esc(t('l_fp'))}</b> <code>${esc(await fingerprint(site.pub))}</code></p>
+      <div class="row"><button class="btn ghost-l" data-act="backup">${esc(t('backup'))}</button><button class="btn ghost-l" data-act="restore">${esc(t('restore'))}</button></div>
+      <div class="row"><button class="btn danger" data-act="del">${esc(t('del'))}</button></div></div>` + protect;
+  } else {
+    h = `<p class="sub">${esc(t('demo_note'))}</p><div class="row"><button class="btn" data-act="link">${esc(t('link'))}</button><button class="btn ghost-l" data-act="restore">${esc(t('restore'))}</button></div>` + protect;
+  }
   const el = $('#how'); el.innerHTML = h;
   el.querySelectorAll('[data-act]').forEach((b) => (b.onclick = () => act(b.dataset.act, site, b)));
 }
@@ -254,13 +330,7 @@ function toast(msg) { const el = $('#toast'); el.textContent = msg; el.classList
 async function act(a, site, btn) {
   if (a === 'link') return linkDialog();
   if (a === 'copy') { await navigator.clipboard?.writeText(snippet(site)); return toast(t('copied')); }
-  if (a === 'del') {
-    if (!btn.dataset.sure) { btn.dataset.sure = 1; btn.textContent = t('delSure'); return; }
-    try { await fetch(API + '/vigie/s/' + site.id, { method: 'DELETE', headers: { Authorization: 'Bearer ' + site.token } }); } catch { /* hors ligne : on efface au moins l'appareil */ }
-    await dropSite(site.id); cache.delete(site.id);
-    state.sites = await listSites(); state.cur = 'demo'; localStorage.setItem('vigie-cur', 'demo');
-    toast(t('deleted')); sitesBar(); return load();
-  }
+  if (a === 'del') return removeDialog(site);
   if (a === 'backup' || a === 'restore') return passDialog(a);
 }
 
@@ -288,7 +358,7 @@ function passDialog(kind) {
       try {
         const list = await unlockBackup(await $('#file', d).files[0].text(), pw);
         for (const s of list) if (s?.id && s.priv && s.pub && s.token) await saveSite(s);
-        state.sites = await listSites(); d.close(); toast(T[lang].restored(list.length)); sitesBar(); load();
+        state.sites = await listSites(); d.close(); panel(false); toast(T[lang].restored(list.length)); sitesBar(); load();
       } catch { $('#err', d).textContent = t('passBad'); }
     }
   };

@@ -71,3 +71,75 @@ export function strip(el, hours, labels) {
     + `<p class="legend"><span class="cell ok"></span>${esc(labels.ok)}<span class="cell warn"><i>!</i></span>${esc(labels.warn)}<span class="cell down"><i>✕</i></span>${esc(labels.down)}<span class="cell none"></span>${esc(labels.none)}</p>`;
   hover(el.firstChild);
 }
+
+// Graphe réseau en 3 colonnes (gauche → milieu → site), liens d'épaisseur proportionnelle au trafic.
+// Des points circulent sur les liens actifs dans l'heure (transform seulement, rien si mouvement réduit).
+let flowRaf = 0;
+export function flow(el, g, empty) {
+  cancelAnimationFrame(flowRaf);
+  const total = g.right.n;
+  if (!total) { el.innerHTML = `<p class="empty">${esc(empty)}</p>`; return; }
+  const W = Math.max(320, el.clientWidth || 700), narrow = W < 560;
+  const rows = Math.max(g.left.length, g.mid.length);
+  const H = Math.max(170, rows * 46 + 50), T = 34, B = 10, gap = 12, nodeW = 10;
+  const siteW = Math.min(narrow ? 110 : 220, 7.5 * (g.right.label.length + String(total).length + 1) + 18);
+  const xs = [narrow ? 92 : 150, W / 2 - nodeW / 2, W - siteW];
+  // échelle commune : un lien n'est jamais plus épais que 44 px (sinon, avec un seul pays, tout devient un bloc)
+  const maxN = Math.max(...g.left.map((d) => d.n), ...g.mid.map((d) => d.n));
+  const k = Math.min(...[g.left.length, g.mid.length].map((len) => (H - T - B - gap * (len - 1)) / total), 44 / maxN);
+  const place = (list) => {
+    const span = list.reduce((a, d) => a + Math.max(4, d.n * k), 0) + gap * (list.length - 1);
+    let y = T + (H - T - B - span) / 2;
+    return list.map((d) => { const h = Math.max(4, d.n * k); const o = { ...d, y, h, off: 0, offR: 0 }; y += h + gap; return o; });
+  };
+  const Ln = place([...g.left].sort((a, b) => b.n - a.n)), Mn = place([...g.mid].sort((a, b) => b.n - a.n));
+  const Rh = Math.max(4, total * k), R = { y: T + (H - T - B - Rh) / 2, h: Rh, off: 0 };
+  const byId = (list, id) => list.find((d) => d.id === id);
+  const ribbon = (x1, y1, x2, y2) => `M${x1},${y1}C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2}`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(g.heads.join(' → '))}">`;
+  g.heads.forEach((h, i) => { s += `<text class="fhead" x="${xs[i] + nodeW / 2}" y="14" text-anchor="${i === 2 ? 'start' : 'middle'}">${esc(h)}</text>`; });
+  const paths = [];
+  // gauche → milieu
+  for (const l of [...g.links].sort((a, b) => b.n - a.n)) {
+    const a = byId(Ln, l.a), b = byId(Mn, l.b); if (!a || !b) continue;
+    const ha = a.h * (l.n / a.n), hb = b.h * (l.n / b.n);
+    const y1 = a.y + a.off + ha / 2, y2 = b.y + b.offR + hb / 2; a.off += ha; b.offR += hb;
+    const d = ribbon(xs[0] + nodeW, y1, xs[1], y2);
+    s += `<g data-tip="${esc(l.tip)}"><path class="flink${l.live ? ' live' : ''}" d="${d}" stroke-width="${Math.max(1.5, Math.min(ha, hb)).toFixed(1)}"/></g>`;
+    if (l.live) paths.push([d, l.n]);
+  }
+  // milieu → site
+  for (const m of Mn) {
+    const hr = Rh * (m.n / total), y1 = m.y + m.h / 2, y2 = R.y + R.off + hr / 2; R.off += hr;
+    const live = g.links.some((l) => l.b === m.id && l.live);
+    const d = ribbon(xs[1] + nodeW, y1, xs[2], y2);
+    s += `<g data-tip="${esc(m.tip)}"><path class="flink${live ? ' live' : ''}" d="${d}" stroke-width="${Math.max(1.5, m.h).toFixed(1)}"/></g>`;
+    if (live) paths.push([d, m.n]);
+  }
+  const node = (x, d, anchor, lx) => `<g data-tip="${esc(d.tip)}"><rect class="fnode" x="${x}" y="${d.y}" width="${nodeW}" height="${d.h}" rx="4"/><text class="flabel" x="${lx}" y="${d.y + d.h / 2 + 4}" text-anchor="${anchor}">${esc(d.label)} <tspan class="fn">${d.n}</tspan></text></g>`;
+  for (const d of Ln) s += node(xs[0], d, 'end', xs[0] - 8);
+  for (const d of Mn) s += `<g data-tip="${esc(d.tip)}"><rect class="fnode" x="${xs[1]}" y="${d.y}" width="${nodeW}" height="${d.h}" rx="4"/><text class="flabel mid" x="${xs[1] + nodeW + 6}" y="${d.y + d.h / 2 + 4}" text-anchor="start">${esc(d.label)} <tspan class="fn">${d.n}</tspan></text></g>`;
+  s += node(xs[2], { ...g.right, y: R.y, h: Rh }, 'start', xs[2] + nodeW + 8).replace('class="fnode"', 'class="fnode site"');
+  s += '<g class="fdots"></g></svg>';
+  el.innerHTML = s; hover(el.firstChild);
+  if (!paths.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const svg = el.firstChild, layer = svg.querySelector('.fdots'), NS = 'http://www.w3.org/2000/svg';
+  const dots = [];
+  for (const [d, n] of paths) {
+    const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d);
+    const len = p.getTotalLength(), k = Math.max(1, Math.min(5, Math.round(Math.sqrt(n))));
+    for (let i = 0; i < k; i++) {
+      const c = document.createElementNS(NS, 'circle'); c.setAttribute('r', '3.5'); c.setAttribute('class', 'fdot');
+      layer.append(c); dots.push({ p, len, c, ph: i / k + Math.random() * 0.1 });
+    }
+  }
+  const tick = (now) => {
+    if (!svg.isConnected) return;
+    for (const o of dots) {
+      const pt = o.p.getPointAtLength((((now / 2600) + o.ph) % 1) * o.len);
+      o.c.setAttribute('transform', `translate(${pt.x.toFixed(1)} ${pt.y.toFixed(1)})`);
+    }
+    flowRaf = requestAnimationFrame(tick);
+  };
+  flowRaf = requestAnimationFrame(tick);
+}
