@@ -14,6 +14,8 @@ export default {
     en: 'Coding agents such as Claude Code are changing how software gets built. Market, technology, what changes in practice, the fields affected (dev, art, 3D, architecture, journalism, retail…) and French figures on young people’s access to jobs. A nuanced watch: a lever for some, a barrier for others.',
   },
   cover: { src: IMG + 'cover.webp', w: 1652, h: 668, alt: { fr: 'Illustration : un terminal où un agent d’IA modifie du code, entouré des métiers touchés par l’IA', en: 'Illustration: a terminal where an AI agent edits code, surrounded by the jobs affected by AI' } },
+  // Photo libre de la liste des veilles (l'article garde son illustration en en-tête)
+  card: { src: IMG + 'card-cafe-code.webp', w: 840, h: 630, credit: { by: 'Wall Boat', lic: 'CC0', url: 'https://www.flickr.com/photos/151415985@N06/36819065315/' } },
   tags: [{ fr: 'IA', en: 'AI' }, 'Claude Code', { fr: 'Emploi', en: 'Jobs' }, { fr: 'Jeunes', en: 'Youth' }, { fr: 'Société', en: 'Society' }],
   body: [
     { t: 'h2', fr: 'Introduction', en: 'Introduction' },

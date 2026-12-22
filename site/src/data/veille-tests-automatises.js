@@ -14,6 +14,8 @@ export default {
     en: 'What I learned automating the regression tests of a web application during my work-study: why it matters, how to choose the tool (Puppeteer, Playwright, Selenium, Cypress…), the architecture I built, moving it to the cloud and the traps to avoid.',
   },
   cover: { src: IMG + 'cover.webp', w: 1652, h: 668, alt: { fr: 'Illustration : un script de test, un navigateur sans interface piloté par le script et le journal des résultats', en: 'Illustration: a test script, a headless browser driven by the script and the results log' } },
+  // Photo libre de la liste des veilles (l'article garde son illustration en en-tête)
+  card: { src: IMG + 'card-bug.webp', w: 840, h: 630, credit: { by: 'Guilherme Tavares', lic: 'CC BY 2.0', url: 'https://www.flickr.com/photos/76103695@N00/1703252007/' } },
   tags: ['Puppeteer', 'Node.js', 'Tests', 'Docker', 'GCP'],
   body: [
     { t: 'h2', fr: 'Introduction', en: 'Introduction' },

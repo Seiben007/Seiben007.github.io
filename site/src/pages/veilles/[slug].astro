@@ -87,6 +87,7 @@ const host = (u) => new URL(u).hostname.replace(/^www\./, '');
                   <ul>{g.links.map((u) => <li><a href={u} target="_blank" rel="noopener noreferrer"><span class="host">{host(u)}</span><span class="url">{u.replace(/^https?:\/\/(www\.)?/, '')}</span></a></li>)}</ul>
                 </div>
               ))}
+              {v.card?.credit && <p class="credit"><span data-i18n="veilles.photoList">{t('veilles.photoList')}</span> <a href={v.card.credit.url} target="_blank" rel="noopener noreferrer">{v.card.credit.by}</a>, {v.card.credit.lic}</p>}
             </section>
           );
           return null;

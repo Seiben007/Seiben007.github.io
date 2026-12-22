@@ -33,6 +33,7 @@ const list = [...veilles].sort((a, b) => b.date.localeCompare(a.date));
           <p class="sum"><L t={v.summary} /></p>
           <p class="ctx"><L t={v.context} /></p>
           <div class="tags">{v.tags.map((tg) => <span class="tag">{typeof tg === 'string' ? tg : <L t={tg} />}</span>)}</div>
+          {v.card?.credit && <small class="pcred"><span data-i18n="veilles.photo">{t('veilles.photo')}</span> {v.card.credit.by}, {v.card.credit.lic}</small>}
           <span class="go g"><span data-i18n="veilles.read">{t('veilles.read')}</span></span>
         </div>
       </a>
@@ -56,6 +57,7 @@ const list = [...veilles].sort((a, b) => b.date.localeCompare(a.date));
   .ctx { margin: 0; font-size: 14px; color: var(--muted); font-weight: 500; }
   .tags { display: flex; flex-wrap: wrap; gap: 6px; }
   .tag { font: 600 12px ui-monospace, SFMono-Regular, Menlo, monospace; padding: 6px 10px; border-radius: 999px; background: var(--bg); }
+  .pcred { font-size: 12px; color: var(--muted); }
   .go { margin-top: auto; padding-top: 8px; font-weight: 700; font-size: 17px; }
   .go span { transition: color .3s; }
   .vcard:hover .go span { color: var(--orange); }

@@ -13,6 +13,8 @@ export default {
     en: 'Why Android Studio and IDEs of its generation transformed how mobile apps are built: history, market, tools and languages compared, the arrival of AI agents… and what I take from using it on a real assignment.',
   },
   cover: { src: IMG + 'cover.webp', w: 1652, h: 668, alt: { fr: 'Illustration : un environnement de développement et un téléphone qui affiche l’application en cours de création', en: 'Illustration: a development environment and a phone showing the app being built' } },
+  // Photo libre de la liste des veilles (l'article garde son illustration en en-tête)
+  card: { src: IMG + 'card-telephone.webp', w: 840, h: 630, credit: { by: 'freestocks.org', lic: 'CC0', url: 'https://www.flickr.com/photos/135396164@N05/24309657241/' } },
   tags: ['Android', 'Kotlin', 'IDE', 'Mobile', { fr: 'IA', en: 'AI' }],
   body: [
     { t: 'h2', fr: 'Introduction', en: 'Introduction' },
