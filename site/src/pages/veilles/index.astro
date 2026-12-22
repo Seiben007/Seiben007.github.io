@@ -51,7 +51,6 @@ const list = [...veilles].sort((a, b) => b.date.localeCompare(a.date));
   .vmedia :global(.art) { width: 100%; padding: 24px; }
   .vbody { padding: 40px; display: flex; flex-direction: column; gap: 14px; }
   .meta { margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
-  .meta::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
   h2 { margin: 0; font-size: clamp(32px, 4vw, 48px); letter-spacing: -0.04em; line-height: 1.02; }
   .sum { margin: 0; font-size: 17px; line-height: 1.6; }
   .ctx { margin: 0; font-size: 14px; color: var(--muted); font-weight: 500; }
