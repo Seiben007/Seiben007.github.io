@@ -73,18 +73,56 @@ export function compose(instruments, bars) {
   return { strokes };
 }
 
+// Niveau d'un bot, de 1 (très nul) à 5 (très fort). Il ne change pas sa façon d'écouter ou d'imiter :
+// il règle seulement la précision de sa main. Un bot très fort recopie presque parfaitement ce qu'il a
+// entendu ; un bot très nul oublie la moitié des notes, se trompe de hauteur et joue à côté du temps.
+export const LEVELS = 5;
+const SKILL = {
+  // oubli d'une note · fausse note (proba, écart max en lignes) · note décalée (proba, écart max en pas)
+  // · instrument changé · notes ajoutées · partie entière oubliée · ampleur des erreurs d'imitation
+  1: { forget: 0.5, wrong: 0.55, rows: 4, shiftP: 0.6, shift: 3, swap: 0.25, add: 0.8, dropPart: 0.4, imit: 2.6 },
+  2: { forget: 0.3, wrong: 0.3, rows: 3, shiftP: 0.4, shift: 2, swap: 0.1, add: 0.5, dropPart: 0.15, imit: 1.8 },
+  3: { forget: 0.15, wrong: 0.15, rows: 2, shiftP: 0.2, shift: 1, swap: 0.03, add: 0.25, dropPart: 0, imit: 1 },
+  4: { forget: 0.05, wrong: 0.06, rows: 1, shiftP: 0.06, shift: 1, swap: 0, add: 0.08, dropPart: 0, imit: 0.4 },
+  5: { forget: 0, wrong: 0.01, rows: 1, shiftP: 0, shift: 0, swap: 0, add: 0, dropPart: 0, imit: 0.08 },
+};
+export const skillOf = (level) => SKILL[Math.max(1, Math.min(LEVELS, level | 0 || 3))];
+
+// Précision de la main sur un dessin relevé à l'écoute (premier tour).
+// `rows` : nombre de lignes de la grille (pour qu'une fausse note tombe sur une vraie autre note).
+export function withSkill(d, level, instruments, bars, rows) {
+  const k = skillOf(level);
+  if (!d?.strokes?.length) return d;
+  const allowed = instruments.length ? instruments : ['melody'];
+  const row = 1000 / Math.max(1, rows - 1), step = 1000 / (bars * 16);
+  const parts = [...new Set(d.strokes.map((s) => s.i))];
+  const dropped = new Set(parts.filter(() => parts.length > 1 && Math.random() < k.dropPart));
+  const strokes = [];
+  for (const s of d.strokes) {
+    if (dropped.has(s.i) || Math.random() < k.forget) continue;
+    const dy = s.i !== 'drums' && Math.random() < k.wrong ? (Math.random() < 0.5 ? -1 : 1) * row * Math.ceil(Math.random() * k.rows) : 0;
+    const dx = Math.random() < k.shiftP ? (Math.random() < 0.5 ? -1 : 1) * Math.ceil(Math.random() * k.shift) * step : 0;
+    const i = Math.random() < k.swap ? pick(allowed) : s.i;
+    strokes.push({ i, p: s.p.map((v, j) => clamp(j % 2 ? v + dy : v + dx)) });
+  }
+  if (Math.random() < k.add) strokes.push(...compose(allowed, bars).strokes.slice(0, Math.round(rnd(1, 2 + 4 * k.add))));
+  return { ...d, strokes: strokes.slice(0, 400) };
+}
+
 // Imitation du dessin reçu : on garde l'essentiel, on décale un peu, on oublie ou on invente parfois.
-export function imitate(prev, instruments, bars) {
+// Le niveau règle l'ampleur des erreurs (×0,08 pour un bot très fort, ×2,4 pour un bot très nul).
+export function imitate(prev, instruments, bars, level = 3) {
   const src = prev?.strokes || [];
   if (!src.length) return compose(instruments, bars);
   const allowed = instruments.length ? instruments : ['melody'];
-  const dy = rnd(-50, 50), strokes = [];
+  const f = skillOf(level).imit;
+  const dy = rnd(-50, 50) * f, strokes = [];
   for (const s of src) {
-    if (Math.random() < 0.12) continue; // oublié
-    const i = Math.random() < 0.1 ? pick(allowed) : s.i;
-    const p = s.p.map((v, k) => clamp(k % 2 ? v + dy + rnd(-35, 35) : v + rnd(-12, 12)));
+    if (Math.random() < Math.min(0.7, 0.12 * f)) continue; // oublié
+    const i = Math.random() < Math.min(0.5, 0.1 * f) ? pick(allowed) : s.i;
+    const p = s.p.map((v, k) => clamp(k % 2 ? v + dy + rnd(-35, 35) * f : v + rnd(-12, 12) * f));
     strokes.push({ i, p });
   }
-  if (Math.random() < 0.35) strokes.push(...compose(allowed, bars).strokes.slice(0, Math.round(rnd(1, 4)))); // ajout
+  if (Math.random() < Math.min(0.9, 0.35 * f)) strokes.push(...compose(allowed, bars).strokes.slice(0, Math.round(rnd(1, 4 * Math.max(1, f))))); // ajout
   return { strokes: strokes.slice(0, 400) };
 }

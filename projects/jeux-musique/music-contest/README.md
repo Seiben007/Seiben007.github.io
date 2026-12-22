@@ -27,6 +27,7 @@ Pratique pour tester seul, ou pour compléter une partie à 1 ou 2 joueurs (il e
   4. il en déduit les accords (un par demi-mesure) pour la nappe, et la batterie à partir des attaques graves, médiums et aiguës.
 
   Vérifié sur 6 vrais morceaux (Billie Jean, Get Lucky, Shape of You, Blinding Lights, Someone Like You, Alors on danse) : les lignes de basse et les accords retrouvés suivent la grille du morceau (par exemple Get Lucky : Bm, D, F#m, E). Sans extrait, il compose des motifs dans la gamme.
+- **Niveau** : dans le salon, on touche l'étiquette d'un bot pour changer son niveau, de « Très nul » à « Très fort ». Le niveau ne change pas sa façon d'écouter, seulement la précision de sa main : notes oubliées, fausses notes, notes à côté du temps, instrument changé, ajouts. Mesuré sur 300 dessins par niveau (part des notes recopiées à l'identique) : premier tour 11 %, 29 %, 61 %, 85 % et 99 % ; relais 20 %, 26 %, 38 %, 77 % et 99 %.
   Aux relais, il imite le dessin reçu en se trompant un peu (décalages, oublis, ajouts, instrument changé),
   comme au téléphone arabe.
 

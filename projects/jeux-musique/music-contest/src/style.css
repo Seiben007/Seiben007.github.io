@@ -415,3 +415,10 @@ button.cap-chip:hover { border-color: var(--green); }
 .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 50; max-width: min(92vw, 560px); background: var(--panel2); color: var(--fg); border: 2px solid var(--violet); border-radius: 14px; padding: 12px 18px; font-size: .95rem; box-shadow: 0 20px 40px -20px #000; animation: toast-in .25s ease-out; }
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 10px); } }
 @media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
+
+/* Niveau d'un bot dans le salon : une petite étiquette à toucher pour le changer */
+.pcard .bot-level { display: flex; flex-direction: column; align-items: center; gap: 1px; margin-top: 2px; padding: 3px 8px 4px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--panel2); color: var(--muted); font: 600 .68rem/1.1 'Inter Variable', sans-serif; cursor: pointer; touch-action: manipulation; }
+.pcard .bot-level .stars { color: color-mix(in srgb, var(--muted) 40%, transparent); letter-spacing: 1px; font-size: .72rem; }
+.pcard .bot-level .stars i { font-style: normal; }
+.pcard .bot-level .stars i.on { color: var(--green); }
+.pcard .bot-level:hover, .pcard .bot-level:focus-visible { border-color: var(--green); color: var(--fg); }

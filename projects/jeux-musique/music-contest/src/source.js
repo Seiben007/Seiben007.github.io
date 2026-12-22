@@ -6,7 +6,10 @@ export const RELAY = 'https://aymeric-chatbot.aymeric-petit7.workers.dev';
 
 // Identifiant de vidéo et seconde de départ, quelle que soit la forme du lien
 export function parseYouTube(text) {
-  const s = String(text || '').trim();
+  let s = String(text || '').trim();
+  // Un partage depuis l'appli YouTube peut coller du texte autour du lien (« Regarde ça : https://youtu.be/… »)
+  const inside = s.match(/(?:https?:\/\/)?(?:[\w-]+\.)*(?:youtube\.com|youtu\.be|youtube-nocookie\.com)\/\S+/i);
+  if (inside) s = inside[0];
   if (/^[\w-]{11}$/.test(s)) return { id: s, start: 0 };
   let u;
   try { u = new URL(s.startsWith('http') ? s : `https://${s}`); } catch { return null; }

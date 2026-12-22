@@ -4,12 +4,12 @@ import { connect, isLocal } from './net.js';
 import { t, setLang, getLang } from './i18n.js';
 import { h, qrSvg, shuffle, fmtTime, icon, EMOJIS, logo, equalizer } from './ui.js';
 import { avatarEl } from './avatar.js';
-import { newBot, botSong, compose, imitate } from './bots.js';
+import { newBot, botSong, compose, imitate, withSkill, LEVELS } from './bots.js';
 import { transcribe } from './transcribe.js';
 import { RELAY, cleanTitle, parseYouTube, songTitle } from './source.js';
 import { analyzeBuffer } from './analyze.js';
 import { canCapture, captureOn, askCapture, stopCapture, listenVideo, onCaptureChange } from './capture.js';
-import { Engine, INSTRUMENTS, UNIVERSAL, keyName, drawingToEvents } from './music.js';
+import { Engine, INSTRUMENTS, UNIVERSAL, keyName, drawingToEvents, rowsOf } from './music.js';
 import { paintBoard } from './board.js';
 import { embedUrl, thumbUrl } from './source.js';
 
@@ -121,7 +121,7 @@ export async function startHost(root, code) {
   const bots = () => H.players.filter((p) => p.bot);
   function addBot() {
     if (H.phase !== 'lobby' || H.players.length >= H.settings.max) return;
-    H.players.push(newBot(new Set(H.players.map((p) => p.name))));
+    H.players.push({ ...newBot(new Set(H.players.map((p) => p.name))), level: 3 });
     refresh(); save();
   }
   let botTimers = [];
@@ -221,8 +221,12 @@ export async function startHost(root, code) {
       const c = H.chains[taskOf(b.pid, r)];
       if (!c) return;
       let d = null;
-      if (r === 0) d = await Promise.race([botListen(c), new Promise((ok) => setTimeout(() => ok(null), 15000))]);
-      if (!d) d = r === 0 ? compose(H.settings.instruments, H.settings.bars) : imitate(c.steps[r - 1]?.d, H.settings.instruments, H.settings.bars);
+      const lv = b.level || 3;
+      if (r === 0) {
+        d = await Promise.race([botListen(c), new Promise((ok) => setTimeout(() => ok(null), 15000))]);
+        if (d) d = withSkill(d, lv, H.settings.instruments, H.settings.bars, rowsOf(chainKey(c)));
+      }
+      if (!d) d = r === 0 ? compose(H.settings.instruments, H.settings.bars) : imitate(c.steps[r - 1]?.d, H.settings.instruments, H.settings.bars, lv);
       if (H.phase === 'draw' && H.round === r) setDrawing(b.pid, sanitizeDrawing(d), true);
     }));
   }
@@ -376,6 +380,10 @@ export async function startHost(root, code) {
       h('span.pname', p.pending ? t('creating') : p.name),
       H.phase === 'lobby' ? h('button.kick-btn', { 'aria-label': `Retirer ${p.name}`, onclick: () => { H.players = H.players.filter((x) => x !== p); send(p.pid, { t: 'refused', why: 'kicked' }); refresh(); } }, '×') : null,
       p.bot ? h('span.bot-tag', 'BOT') : null,
+      p.bot && H.phase === 'lobby' ? h('button.bot-level', {
+        'aria-label': `${t('botLevel')} : ${t('lv' + (p.level || 3))}. ${t('botLevelHint')}`, title: t('botLevelHint'),
+        onclick: () => { p.level = ((p.level || 3) % LEVELS) + 1; refresh(); save(); },
+      }, h('span.stars', { 'aria-hidden': 'true' }, Array.from({ length: LEVELS }, (_, k) => h(k < (p.level || 3) ? 'i.on' : 'i', '★'))), h('span', t('lv' + (p.level || 3)))) : null,
       status === 'ok' ? h('span.tick', '✓') : null);
   }
 

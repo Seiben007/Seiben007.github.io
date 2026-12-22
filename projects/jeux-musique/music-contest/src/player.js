@@ -29,7 +29,8 @@ export function startPlayer(root, code) {
   const setTag = (state) => { tag.dataset.state = state; tag.title = t(`net_${state}`); tag.querySelector('i').setAttribute('aria-label', t(`net_${state}`)); };
   setTag('connecting');
 
-  const toHost = (m) => { if (net && hostPeer) net.send(m, hostPeer); };
+  // Un envoi ne doit jamais bloquer un bouton : s'il échoue, le message est renvoyé à la prochaine vue du PC.
+  const toHost = (m) => { try { if (net && hostPeer) net.send(m, hostPeer); } catch (e) { console.warn('[music-contest]', e); } };
   const hello = () => toHost(ready ? { t: 'hello', pid, ready, name: profile.name, av: profile.av } : { t: 'hello', pid, ready });
 
   /* ---------- Profil ---------- */
@@ -56,6 +57,7 @@ export function startPlayer(root, code) {
   }
 
   /* ---------- Connexion ---------- */
+  let lostTimer = null;
   async function join() {
     net = await connect(code);
     // Le PC s'annonce à l'ouverture de la connexion, mais ce premier message peut se perdre
@@ -69,8 +71,8 @@ export function startPlayer(root, code) {
       if (m.t === 'host') {
         if (m.code && m.code !== code) return;
         if (hostPeer === from) return;
-        clearTimeout(slow); hostPeer = from; setTag('ok'); hello();
-        if (ready && !view) screen(t('connecting'));
+        clearTimeout(slow); clearTimeout(lostTimer); hostPeer = from; setTag('ok'); hello();
+        if (ready && !view && !root.querySelector('main.pick')) screen(t('connecting'));
         return;
       }
       if (from !== hostPeer) return;
@@ -81,7 +83,15 @@ export function startPlayer(root, code) {
     // Après une coupure, on se présente à nouveau : le PC renvoie la vue à jour.
     net.onReconnect?.(() => { if (hostPeer) hello(); });
     addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && hostPeer) hello(); });
-    net.onLeave((peer) => { if (peer === hostPeer) { hostPeer = null; view = null; setTag('lost'); if (ready) screen(t('hostLeft')); net.peers().forEach(ask); } });
+    // Le téléphone coupe souvent la connexion quand on va copier un lien dans l'appli YouTube.
+    // On garde donc l'écran en place quelques secondes : le PC est en général retrouvé entre-temps,
+    // et ce qu'on était en train de faire (lien collé, bouton Valider) n'est pas effacé.
+    net.onLeave((peer) => {
+      if (peer !== hostPeer) return;
+      hostPeer = null; setTag('lost'); net.peers().forEach(ask);
+      clearTimeout(lostTimer);
+      lostTimer = setTimeout(() => { if (!hostPeer) { view = null; if (ready) screen(t('hostLeft')); } }, 8000);
+    });
   }
 
   function screen(text, retry) {
@@ -148,12 +158,15 @@ export function startPlayer(root, code) {
   // Le joueur choisit seulement la vidéo. Le PC trouve lui-même la tonalité et le tempo, sans rien afficher.
   async function fillSong(box) {
     const frame = h('iframe.yt-mini', { src: embedUrl(song.id, song.start), allow: 'autoplay; encrypted-media', title: 'YouTube' });
-    const validate = h('button.btn.primary.big', { onclick: () => {
+    const validate = h('button.btn.primary.big', { type: 'button', onclick: () => {
       song.msg = { t: 'song', song: { id: song.id, start: song.start, title: song.title } };
-      toHost(song.msg);
       song.sent = true; pickedScreen();
+      toHost(song.msg);
     } }, t('validate'));
-    box.replaceChildren(frame, validate);
+    // Le bouton passe avant la vidéo : il reste visible au-dessus du clavier du téléphone, qu'on ferme aussitôt.
+    box.replaceChildren(validate, frame);
+    document.activeElement?.blur?.();
+    requestAnimationFrame(() => validate.scrollIntoView({ block: 'center', behavior: 'smooth' }));
     if (!song.title) { const id = song.id, tt = await songTitle(id); if (song.id === id && tt) { song.title = tt; if (song.sent) { song.msg.song.title = tt; toHost(song.msg); } } }
   }
 
