@@ -314,3 +314,26 @@ canvas.board { width: 100%; height: 100%; display: block; touch-action: none; }
 .add-bot { width: 100%; border-style: dashed; color: var(--violet-soft); }
 .add-bot span { font-size: 1.1em; }
 .bot-tag { position: absolute; top: -4px; left: 50%; transform: translateX(-50%); font-family: 'Bungee', sans-serif; font-size: .6rem; letter-spacing: .08em; background: var(--violet); color: #fff; padding: 2px 6px; border-radius: 6px; }
+
+/* Écoute avant de dessiner */
+.listen { min-height: 100dvh; justify-content: center; text-align: center; align-items: center; }
+.listen h1 { font-family: 'Bungee', sans-serif; font-weight: 400; font-size: 1.35rem; }
+.yt-big { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 16px; background: #000; box-shadow: 6px 6px 0 var(--violet); }
+.relay-box { display: grid; gap: 18px; justify-items: center; width: 100%; padding: 22px 0; }
+.mini-eq { display: flex; align-items: flex-end; gap: 5px; height: 70px; }
+.mini-eq i { width: 10px; height: 100%; border-radius: 4px; background: linear-gradient(var(--green), var(--violet)); transform-origin: bottom; transform: scaleY(.15); }
+@media (prefers-reduced-motion: no-preference) { .mini-eq.on i { animation: eq .5s ease-in-out var(--d) infinite alternate; } }
+.play-relay { box-shadow: 5px 5px 0 var(--violet); }
+.ready-btn { width: 100%; margin-top: 6px; }
+.ready-btn:disabled { opacity: 1; background: var(--panel2); color: var(--green); font-size: 1.4rem; }
+.listen .key-tag { align-self: center; }
+
+/* Bouton paysage (visible seulement en portrait) et mode paysage forcé */
+.land-btn { display: none; }
+@media (orientation: portrait) { .land-btn { display: flex; } }
+body.force-land .draw { inset: auto; top: 0; left: 100vw; width: 100vh; width: 100dvh; height: 100vw; transform-origin: top left; transform: rotate(90deg); }
+body.force-land .land-btn { display: flex; border-color: var(--green); }
+body.force-land .rotate-hint { display: none !important; }
+body.force-land .draw-bottom { flex-wrap: nowrap; }
+body.force-land .yt-strip { width: 136px; height: 64px; }
+body.force-land .tool span { display: inline; }

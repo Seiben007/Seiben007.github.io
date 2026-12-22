@@ -9,9 +9,11 @@ import { Engine, INSTRUMENTS, UNIVERSAL, keyName, drawingToEvents } from './musi
 import { paintBoard } from './board.js';
 import { embedUrl, thumbUrl } from './source.js';
 
-export const DEFAULTS = { draw: 120, pick: 120, relays: 0, bars: 4, tempo: 0, keyMode: 'auto', listens: 0, original: 30, reveal: 'auto', remote: 'all', emojis: true, jam: true, names: true, max: 20, lang: getLang(), instruments: INSTRUMENTS.map((i) => i.id) };
+export const DEFAULTS = { listenYT: 120, listenRelay: 45, draw: 180, pick: 120, relays: 0, bars: 4, tempo: 0, keyMode: 'auto', listens: 0, original: 30, reveal: 'auto', remote: 'all', emojis: true, jam: true, names: true, max: 20, lang: getLang(), instruments: INSTRUMENTS.map((i) => i.id) };
 const OPTS = [
-  ['draw', 'o_draw', [60, 90, 120, 180, 240, 300], (v) => (v % 60 ? t('sec', v) : t('min', v / 60))],
+  ['listenYT', 'o_listenYT', [120, 150, 180, 240], (v) => (v % 60 ? t('sec', v) : t('min', v / 60))],
+  ['listenRelay', 'o_listenRelay', [20, 30, 45, 60, 90], (v) => t('sec', v)],
+  ['draw', 'o_draw', [90, 120, 180, 240, 300, 420], (v) => (v % 60 ? t('sec', v) : t('min', v / 60))],
   ['relays', 'o_relays', [0, 1, 2, 3, 4, 5, 6, 8], (v) => (v ? String(v) : t('all'))],
   ['pick', 'o_pick', [60, 120, 180, 0], (v) => (v ? t('min', v / 60) : t('noLimit'))],
   ['bars', 'o_bars', [2, 4, 8], (v) => t('bars', v)],
@@ -38,7 +40,8 @@ export async function startHost(root, code) {
   setLang(H.settings.lang);
   const peerOf = new Map(); // pid → peer
   const pidOf = new Map(); // peer → pid
-  const drafts = new Map(), submitted = new Set();
+  const drafts = new Map(), submitted = new Set(), listened = new Set();
+  let deadTotal = 1;
   let deadline = null, timer = null, collecting = false;
   const engine = new Engine();
   const save = () => { try { localStorage.setItem(`mc-host-${code}`, JSON.stringify({ ...H, players: H.players.map((p) => ({ ...p, online: false })) })); } catch { /* quota */ } };
@@ -48,10 +51,12 @@ export async function startHost(root, code) {
   const online = () => H.players.filter((p) => p.online);
   const send = (pid, msg) => { const peer = peerOf.get(pid); if (peer) net.send(msg, peer); };
   const N = () => H.order.length;
-  const totalRounds = () => 1 + Math.min(N() - 1, H.settings.relays || N() - 1);
+  // Personne ne travaille sur sa propre musique : au tour r, le joueur i travaille la musique du joueur i - r - 1.
+  // Chaque musique est donc redessinée au plus N - 1 fois (1 version depuis YouTube + les relais).
+  const totalRounds = () => Math.max(1, Math.min(N() - 1, 1 + (H.settings.relays || N())));
   const chainKey = (c) => (H.settings.keyMode === 'universal' || !c.song?.key ? UNIVERSAL : c.song.key);
   const chainBpm = (c) => H.settings.tempo || Math.max(70, Math.min(160, c.song?.bpm || 100));
-  const taskOf = (pid, r = H.round) => { const i = H.order.indexOf(pid); return i < 0 ? -1 : (i - r + N() * 8) % N(); }; // chaîne travaillée par ce joueur
+  const taskOf = (pid, r = H.round) => { const i = H.order.indexOf(pid); return i < 0 ? -1 : (i - r - 1 + N() * 8) % N(); }; // chaîne travaillée par ce joueur
 
   /* ---------- Réseau ---------- */
   net.onJoin((peer) => net.send({ t: 'host', code }, peer));
@@ -74,6 +79,11 @@ export async function startHost(root, code) {
       case 'song':
         if (H.phase !== 'pick') return;
         setSong(pid, sanitizeSong(m.song));
+        break;
+      case 'ready':
+        if (H.phase !== 'listen' || m.round !== H.round) return;
+        listened.add(pid); refresh();
+        if (H.order.every((x) => listened.has(x) || !player(x)?.online)) startDraw();
         break;
       case 'draw':
         if (H.phase !== 'draw' || m.round !== H.round) return;
@@ -158,6 +168,7 @@ export async function startHost(root, code) {
     switch (H.phase) {
       case 'lobby': return { ...base, count: H.players.length };
       case 'pick': return { ...base, keyMode: s.keyMode, done: !!H.chains.find((c) => c.owner === pid)?.song };
+      case 'listen':
       case 'draw': {
         const c = H.chains[taskOf(pid)];
         if (!c) return { ...base, phase: 'wait' };
@@ -166,7 +177,7 @@ export async function startHost(root, code) {
           key: chainKey(c), bpm: chainBpm(c), bars: s.bars, instruments: s.instruments, listens: s.listens,
           song: H.round === 0 && c.song ? { id: c.song.id, start: c.song.start } : null,
           prev: H.round > 0 ? c.steps[H.round - 1]?.d || { strokes: [] } : null,
-          submitted: submitted.has(pid),
+          submitted: submitted.has(pid), ready: listened.has(pid),
         };
       }
       case 'between': return { ...base, phase: 'wait' };
@@ -190,15 +201,25 @@ export async function startHost(root, code) {
     H.chains = H.order.map((pid) => ({ owner: pid, song: null, steps: [] }));
     H.startedAt = Date.now().toString(36);
     H.phase = 'pick'; H.rv = null;
-    deadline = H.settings.pick ? Date.now() + H.settings.pick * 1000 : null;
+    if (H.settings.pick) setDeadline(H.settings.pick); else deadline = null;
     refresh(); save();
     botsPick();
   }
+  const setDeadline = (sec) => { deadTotal = sec * 1000; deadline = Date.now() + deadTotal; };
+  // Chaque tour : d'abord l'écoute (la musique YouTube ou le dessin précédent), puis le dessin.
   function startRound(r) {
-    H.phase = 'draw'; H.round = r; drafts.clear(); submitted.clear(); collecting = false;
-    deadline = Date.now() + H.settings.draw * 1000;
+    H.phase = 'listen'; H.round = r; drafts.clear(); submitted.clear(); listened.clear(); collecting = false;
+    bots().forEach((b) => listened.add(b.pid));
+    setDeadline(r === 0 ? H.settings.listenYT : H.settings.listenRelay);
     refresh(); save();
-    botsDraw(r);
+    if (H.order.every((x) => listened.has(x) || !player(x)?.online)) startDraw();
+  }
+  function startDraw() {
+    if (H.phase !== 'listen') return;
+    H.phase = 'draw';
+    setDeadline(H.settings.draw);
+    refresh(); save();
+    botsDraw(H.round);
   }
   function endRound() {
     if (collecting) return;
@@ -207,7 +228,7 @@ export async function startHost(root, code) {
     setTimeout(() => {
       const r = H.round;
       H.chains.forEach((c, ci) => {
-        const by = H.order[(ci + r) % N()];
+        const by = H.order[(ci + r + 1) % N()];
         c.steps[r] = { by, d: drafts.get(by) || { strokes: [] } };
       });
       collecting = false;
@@ -223,10 +244,11 @@ export async function startHost(root, code) {
     if (!deadline) return;
     const left = (deadline - Date.now()) / 1000;
     root.querySelectorAll('[data-clock]').forEach((el) => { el.textContent = fmtTime(Math.ceil(left)); el.classList.toggle('hurry', left < 11); });
-    root.querySelectorAll('[data-ring]').forEach((el) => { const tot = (H.phase === 'pick' ? H.settings.pick : H.settings.draw) * 1000; el.style.setProperty('--p', Math.max(0, (deadline - Date.now()) / tot)); });
+    root.querySelectorAll('[data-ring]').forEach((el) => el.style.setProperty('--p', Math.max(0, (deadline - Date.now()) / deadTotal)));
     if (left <= 0) {
       deadline = null;
       if (H.phase === 'pick') startRound(0);
+      else if (H.phase === 'listen') startDraw();
       else if (H.phase === 'draw') endRound();
     }
   }, 250);
@@ -246,7 +268,7 @@ export async function startHost(root, code) {
         h('div.code-pill', t('code'), h('b', code)),
         h('button.icon-btn', { 'aria-label': 'Plein écran', html: icon.fs, onclick: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()) }),
       ),
-      { lobby: lobby, pick: pick, draw: draw, between: between, end: ending }[H.phase](),
+      { lobby: lobby, pick: pick, listen: listenPhase, draw: draw, between: between, end: ending }[H.phase](),
     );
     if (scrollY) root.querySelector('.opts') && (root.querySelector('.opts').scrollTop = scrollY);
     lastPhase = H.phase;
@@ -317,16 +339,24 @@ export async function startHost(root, code) {
     );
   }
 
+  function listenPhase() {
+    return h('main.phase',
+      h('div.phase-head', h('span.kick', t('roundOf', H.round + 1, totalRounds())), h('h1', t(H.round === 0 ? 'listenPhase0' : 'listenPhaseN')), h('p.muted', t('headphones'))),
+      clockBlock(),
+      h('div.pgrid.center', H.order.map((pid) => playerCard(player(pid), listened.has(pid) ? 'ok' : ''))),
+    );
+  }
+
   function draw() {
     return h('main.phase',
-      h('div.phase-head', h('h1', t('drawPhase', H.round, totalRounds() - 1)), h('p.muted', t('headphones'))),
+      h('div.phase-head', h('span.kick', t('roundOf', H.round + 1, totalRounds())), h('h1', t('drawPhase', H.round)), h('p.muted', t('headphones'))),
       clockBlock(),
       h('div.pgrid.center', H.order.map((pid) => playerCard(player(pid), submitted.has(pid) ? 'ok' : ''))),
     );
   }
 
   function between() {
-    return h('main.phase.center-all', h('h1.huge', H.toReveal ? t('removeHeadphones') : '…'), H.toReveal ? null : h('p.muted', t('drawPhase', H.round + 1, totalRounds() - 1)));
+    return h('main.phase.center-all', h('h1.huge', H.toReveal ? t('removeHeadphones') : '…'), H.toReveal ? null : h('p.muted', t('nextRound', H.round + 2, totalRounds())));
   }
 
   function ending() {
@@ -462,8 +492,8 @@ export async function startHost(root, code) {
   addEventListener('resize', () => { if (H.phase === 'reveal' && !playback) paintStage(null); });
 
   // Reprise après un rechargement de la page : on reprend le tour en cours avec un nouveau chrono
-  if (saved && H.phase === 'draw') startRound(H.round);
-  else if (saved && H.phase === 'pick') { deadline = H.settings.pick ? Date.now() + H.settings.pick * 1000 : null; botsPick(); }
+  if (saved && (H.phase === 'draw' || H.phase === 'listen')) startRound(H.round);
+  else if (saved && H.phase === 'pick') { if (H.settings.pick) setDeadline(H.settings.pick); botsPick(); }
   else if (saved && H.phase === 'between') { H.round + 1 < totalRounds() && !H.toReveal ? startRound(H.round + 1) : beginReveal(); }
   refresh();
 }

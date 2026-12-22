@@ -102,6 +102,7 @@ export function startPlayer(root, code) {
     }
     if (!ready) return; // le profil est encore en cours de création
     if (v.phase === 'draw' && prev?.task === v.task && board) { return; } // même tour : on garde le dessin
+    if (v.phase === 'listen' && prev?.phase === 'listen' && prev.task === v.task && root.querySelector('.listen')) return; // la vidéo continue
     if (v.phase === 'reveal' && prev?.phase === 'reveal' && root.querySelector('.jam')) { updateJam(); return; }
     if (v.phase === 'pick' && prev?.phase === 'pick') return;
     render();
@@ -117,6 +118,7 @@ export function startPlayer(root, code) {
         avatarEl(profile.av, 150, 'av big'), h('h1', profile.name), h('p.lead', t('waitHost')),
         h('button.btn', { onclick: () => editProfile(false) }, t('editProfile'))));
       case 'pick': return v.done && song?.sent ? pickedScreen() : pickScreen();
+      case 'listen': return listenScreen();
       case 'draw': return drawScreen();
       case 'reveal': return revealScreen();
       case 'end': return root.replaceChildren(h('main.phone.center-all', avatarEl(profile.av, 120, 'av big'), h('h1', t('end')), remoteBar()));
@@ -213,6 +215,60 @@ export function startPlayer(root, code) {
   }
 
   /* ---------- Dessin ---------- */
+  /* ---------- Écoute avant de dessiner ---------- */
+  function listenScreen() {
+    const v = view;
+    if (task !== v.task) { task = v.task; listensUsed = 0; sentFinal = false; lastFinal = null; }
+    const first = v.round === 0;
+    let media;
+    if (first) {
+      media = v.song ? h('iframe.yt-big', { src: embedUrl(v.song.id, v.song.start), allow: 'autoplay; encrypted-media', title: 'YouTube' }) : h('p.muted', t('noSong'));
+    } else {
+      const eq = h('div.mini-eq', { 'aria-hidden': 'true' }, Array.from({ length: 12 }, (_, i) => h('i', { style: { '--d': `${-i * 0.13}s` } })));
+      const btn = h('button.btn.primary.big.play-relay');
+      const upd = () => {
+        const left = v.listens ? v.listens - listensUsed : null;
+        btn.disabled = left === 0 && !playing;
+        btn.innerHTML = `${playing ? icon.stop : icon.play}<span>${playing ? t('stop') : t('playRelay')}${left != null ? ` · ${left ? t('listensLeft', left) : t('noListen')}` : ''}</span>`;
+        eq.classList.toggle('on', !!playing);
+      };
+      btn.onclick = () => {
+        if (playing) { stopAudio(); return upd(); }
+        if (v.listens && listensUsed >= v.listens) return;
+        listensUsed++;
+        const pb = engine.play(drawingToEvents(v.prev, v.key, v.bars), v.bpm, v.bars, { onEnd: () => { if (playing === pb) { playing = null; upd(); } } });
+        playing = pb; upd();
+      };
+      upd();
+      media = h('div.relay-box', eq, btn);
+    }
+    const readyBtn = h('button.btn.big.ready-btn', { onclick: () => { toHost({ t: 'ready', round: v.round }); readyBtn.disabled = true; readyBtn.textContent = '✓'; note.hidden = false; } }, t('readyBtn'));
+    const note = h('p.muted.small', { hidden: !v.ready }, t('readyWait'));
+    if (v.ready) { readyBtn.disabled = true; readyBtn.textContent = '✓'; }
+    root.replaceChildren(h('main.phone.listen',
+      h('span.kick', t('roundOf', v.round + 1, v.total)),
+      h('h1', t(first ? 'listenTitle0' : 'listenTitleN')),
+      h('p.muted', t(first ? 'listenHint0' : 'listenHintN')),
+      media,
+      h('span.key-tag', keyName(v.key, getLang())),
+      readyBtn, note,
+    ));
+  }
+
+  // Bouton « Paysage » : plein écran + rotation verrouillée si le téléphone le permet,
+  // sinon l'écran de dessin est tourné d'un quart de tour (iPhone).
+  async function toggleLandscape() {
+    if (document.body.classList.contains('force-land')) { document.body.classList.remove('force-land'); board?.resize(); return; }
+    if (screen.orientation?.type?.startsWith('landscape')) { try { await screen.orientation.unlock?.(); await document.exitFullscreen?.(); } catch { /* rien */ } return; }
+    try {
+      await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' });
+      await screen.orientation.lock('landscape');
+    } catch {
+      document.body.classList.add('force-land');
+    }
+    setTimeout(() => board?.resize(), 300);
+  }
+
   function drawScreen() {
     const v = view;
     if (task !== v.task) { task = v.task; sentFinal = !!v.submitted; listensUsed = 0; board?.destroy(); board = null; }
@@ -237,7 +293,7 @@ export function startPlayer(root, code) {
     const yt = v.song ? h('iframe.yt-strip', { src: embedUrl(v.song.id, v.song.start), allow: 'autoplay; encrypted-media', title: 'YouTube' }) : null;
     const sentLayer = h('div.sent-layer', h('p', t('sent')), h('button.btn', { onclick: () => { sentFinal = false; lastFinal = null; board.editable = true; toHost({ t: 'draw', round: v.round, d: board.drawing, final: false }); root.querySelector('.draw').classList.remove('locked'); } }, t('edit')));
     root.replaceChildren(h(`main.draw${sentFinal ? '.locked' : ''}`,
-      h('div.draw-top', h('p.prompt', v.round === 0 ? (v.song ? t('drawTitle0') : t('noSong')) : t('drawTitleN')), h('span.key-tag', keyName(v.key, getLang()))),
+      h('div.draw-top', h('button.tool.icon.land-btn', { 'aria-label': t('landscape'), title: t('landscape'), html: icon.rotate, onclick: toggleLandscape }), h('p.prompt', v.round === 0 ? (v.song ? t('drawTitle0') : t('noSong')) : t('drawTitleN')), h('span.key-tag', keyName(v.key, getLang()))),
       tools,
       h('div.board-wrap', canvas, sentLayer),
       h('div.draw-bottom', yt, listenBtn, mineBtn, h('span.grow'), doneBtn),

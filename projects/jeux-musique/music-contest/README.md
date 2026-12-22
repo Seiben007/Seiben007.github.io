@@ -8,11 +8,11 @@ En ligne : https://seiben007.github.io/music-contest/
 
 1. **Salon.** L'écran affiche un QR code, l'adresse du jeu et un code à 4 lettres. Chacun rejoint depuis son téléphone et crée son DJ en pixel art (peau, coiffure, lunettes, casque…). L'hôte règle les options.
 2. **Choix des musiques.** Chacun colle, en secret, le lien d'une vidéo YouTube (musique, remix, création de youtubeur…). Le jeu trouve sa tonalité et son tempo (voir plus bas). Le joueur peut les corriger.
-3. **Premier dessin.** Chacun écoute sa musique dans ses écouteurs autant qu'il veut et la recrée en dessinant sur une timeline : le temps va de gauche à droite, la hauteur de bas en haut, et chaque couleur est un instrument (basse, nappe, mélodie, cordes frottées, arpège, batterie). Toutes les hauteurs tombent dans la gamme de la musique : impossible de jouer faux.
-4. **Relais.** Le dessin passe au joueur suivant, qui ne le voit pas : il l'écoute seulement, joué par les instruments du jeu, puis le recrée à son tour. Et ainsi de suite.
+3. **Écoute, puis premier dessin.** Personne ne travaille sur sa propre musique. Chacun écoute d'abord la musique d'un autre joueur sur un écran dédié (2 minutes par défaut, réglable), puis la recrée en dessinant (3 minutes par défaut, réglable) sur une timeline : le temps va de gauche à droite, la hauteur de bas en haut, et chaque couleur est un instrument (basse, nappe, mélodie, cordes frottées, arpège, batterie). Toutes les hauteurs tombent dans la gamme de la musique : impossible de jouer faux.
+4. **Relais.** Le dessin passe au joueur suivant, qui ne le voit pas : il l'écoute seulement (45 s par défaut), joué par les instruments du jeu, puis le recrée à son tour. Et ainsi de suite, sans jamais retomber sur le propriétaire de la musique. Chacun peut passer au dessin plus tôt avec « Je suis prêt ».
 5. **Révélation.** Écouteurs enlevés, l'écran rejoue chaque musique : l'extrait d'origine, puis chaque version, avec son dessin et son auteur. Défilement automatique ou à la main (flèches du clavier, boutons, ou télécommande depuis les téléphones). Pendant ce temps, chaque téléphone devient un clavier de 8 notes dans la gamme de la musique affichée, pour improviser, et on peut envoyer des émojis qui s'envolent sur l'écran.
 
-Le chrono n'est affiché que sur l'écran commun, pour laisser toute la place au dessin sur les téléphones (paysage conseillé, portrait possible).
+Le chrono n'est affiché que sur l'écran commun, pour laisser toute la place au dessin sur les téléphones (paysage conseillé, portrait possible). Le bouton « Paysage » passe en plein écran paysage ; sur iPhone, où le verrouillage n'existe pas, il tourne l'écran de dessin d'un quart de tour.
 
 ## Bots
 

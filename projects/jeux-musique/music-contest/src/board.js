@@ -53,7 +53,8 @@ export class Board {
   get drawing() { return { strokes: this.strokes.map((s) => ({ i: s.i, p: s.p.slice() })) }; }
   set drawing(d) { this.strokes = (d?.strokes || []).map((s) => ({ i: s.i, p: s.p.slice() })); this.history = []; this.paint(); }
   resize() {
-    const r = this.canvas.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+    // Taille de mise en page (sans la rotation éventuelle du mode paysage forcé)
+    const r = { width: this.canvas.clientWidth, height: this.canvas.clientHeight }, dpr = Math.min(devicePixelRatio || 1, 2);
     if (!r.width) return;
     this.w = r.width; this.h = r.height;
     this.canvas.width = Math.round(r.width * dpr); this.canvas.height = Math.round(r.height * dpr);
@@ -69,7 +70,13 @@ export class Board {
   bind() {
     const c = this.canvas;
     let cur = null, pid = null, lastRow = -1, lastCol = -1, lastHit = 0;
-    const pos = (e) => { const r = c.getBoundingClientRect(); return [Math.max(0, Math.min(1000, Math.round(((e.clientX - r.left) / r.width) * 1000))), Math.max(0, Math.min(1000, Math.round(((e.clientY - r.top) / r.height) * 1000)))]; };
+    const clamp = (v) => Math.max(0, Math.min(1000, Math.round(v * 1000)));
+    const pos = (e) => {
+      const r = c.getBoundingClientRect();
+      // Mode paysage forcé : le tableau est tourné d'un quart de tour dans le sens horaire.
+      if (document.body.classList.contains('force-land')) return [clamp((e.clientY - r.top) / r.height), clamp((r.right - e.clientX) / r.width)];
+      return [clamp((e.clientX - r.left) / r.width), clamp((e.clientY - r.top) / r.height)];
+    };
     // Petit aperçu sonore quand on change de note sous le doigt
     const sound = (x, y) => {
       if (!this.engine || this.tool === 'eraser') return;
