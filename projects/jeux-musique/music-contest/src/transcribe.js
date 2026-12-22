@@ -263,6 +263,8 @@ export function transcribe(buffer, key, bpm, bars, instruments) {
   if (has('bass')) lines(bassLine, 'bass', 12, 0, Math.min(top, third + 3), 8, (i) => i % 8 === 0);
   const melInst = ['melody', 'pluck', 'strings'].find(has);
   if (melInst) lines(melLine, melInst, -12, third, top, 6, (i) => onsetM[i] > onTh, (i) => i);
+  // la voix (bonus « Refrain ») : la même phrase, chantée à sa vraie hauteur. Seulement si la mélodie n'est pas demandée.
+  else if (has('voice')) lines(melLine, 'voice', 0, third, top, 6, (i) => onsetM[i] > onTh, (i) => i);
   if (has('pad') && chords.length) {
     for (let s = 0; s < steps; s += 8) {
       const d = chords[Math.floor(tile(s) / 8)], r = toRow(rowMidi(key, n + d), 0, Math.max(0, n - 2), Math.min(top, 2 * n));

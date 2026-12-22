@@ -51,17 +51,14 @@ export function compose(instruments, bars) {
     if (i === 'bass') {
       const motif = [rnd(780, 950), rnd(760, 950)];
       for (let b = 0; b < bars; b++) motif.forEach((y, k) => line(i, b * W + k * W / 2 + 4, b * W + (k + 0.8) * W / 2, y + (b % 2 ? -40 : 0)));
-    } else if (i === 'melody' || i === 'pluck') {
-      const n = i === 'pluck' ? 8 : Math.round(rnd(3, 6)), lo = i === 'pluck' ? 300 : 120, hi = i === 'pluck' ? 600 : 520;
-      const motif = Array.from({ length: n }, () => ({ x: rnd(0, 0.9), y: rnd(lo, hi), w: rnd(0.06, 0.16) })).sort((a, b) => a.x - b.x);
+    } else if (i === 'melody' || i === 'voice') {
+      // la voix chante des notes plus longues, au milieu ; la mélodie sautille plus haut
+      const n = i === 'voice' ? Math.round(rnd(2, 4)) : Math.round(rnd(3, 6)), lo = i === 'voice' ? 250 : 120, hi = i === 'voice' ? 550 : 520;
+      const motif = Array.from({ length: n }, () => ({ x: rnd(0, 0.85), y: rnd(lo, hi), w: i === 'voice' ? rnd(0.12, 0.25) : rnd(0.06, 0.16) })).sort((a, b) => a.x - b.x);
       for (let b = 0; b < bars; b++) motif.forEach((m) => line(i, b * W + m.x * W, b * W + (m.x + m.w) * W, m.y + (b === bars - 1 ? rnd(-60, 60) : 0)));
     } else if (i === 'pad') {
       const ys = [rnd(480, 650), rnd(480, 650)];
       for (let b = 0; b < bars; b++) line(i, b * W + 6, (b + 1) * W - 6, ys[b % 2]);
-    } else if (i === 'strings') {
-      const p = [], a = rnd(60, 140), base = rnd(320, 520), f = rnd(1, 2.5);
-      for (let x = 0; x <= 1000; x += 40) p.push(clamp(x), clamp(base + a * Math.sin((x / 1000) * Math.PI * 2 * f)));
-      strokes.push({ i, p });
     } else if (i === 'drums') {
       // batterie : une densité (le rythme vient de la musique), plus fournie sur la deuxième moitié
       const y = rnd(250, 600);

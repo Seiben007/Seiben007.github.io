@@ -424,3 +424,37 @@ button.cap-chip:hover { border-color: var(--green); }
 .pcard .bot-level .stars i { font-style: normal; }
 .pcard .bot-level .stars i.on { color: var(--green); }
 .pcard .bot-level:hover, .pcard .bot-level:focus-visible { border-color: var(--green); color: var(--fg); }
+
+/* Choix des musiques : pas de chrono, un message */
+.pick-wait { display: flex; align-items: center; gap: 18px; max-width: 640px; margin: 0 auto; padding: 18px 24px; border-radius: 20px; background: var(--panel2); border: 1.5px solid var(--line); }
+.pick-wait p { margin: 0; font-size: 1.25rem; line-height: 1.4; }
+.vinyl-sm { flex: none; width: 54px; height: 54px; border-radius: 50%; background: repeating-radial-gradient(circle, #111 0 2px, #222 2px 4px); display: grid; place-items: center; }
+.vinyl-sm i { width: 18px; height: 18px; border-radius: 50%; background: var(--green); }
+@media (prefers-reduced-motion: no-preference) { .vinyl-sm { animation: spin 3s linear infinite; } }
+/* Décompte 3, 2, 1 */
+.countdown { gap: 18px; }
+.cd-lead { font-family: 'Space Grotesk Variable', sans-serif; font-size: clamp(1.6rem, 3.4vw, 2.8rem); font-weight: 700; margin: 0; text-align: center; }
+.cd-num { font-family: 'Space Grotesk Variable', sans-serif; font-size: clamp(9rem, 26vw, 20rem); font-weight: 800; line-height: 1; color: var(--green); }
+@media (prefers-reduced-motion: no-preference) { .cd-num { animation: cd-pop 1s ease-out both; } }
+@keyframes cd-pop { from { transform: scale(1.6); opacity: 0; } 25% { transform: scale(1); opacity: 1; } 85% { opacity: 1; } to { transform: scale(.9); opacity: .2; } }
+.cd-phone .cd-ico { font-size: 4rem; }
+.cd-phone .cd-small { font-size: 5rem; color: var(--green); font-family: 'Space Grotesk Variable', sans-serif; }
+/* Fin d'étape : « Tout le monde a validé ! » */
+.trans { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(10, 6, 20, .72); }
+.trans-card { text-align: center; padding: 40px 56px; border-radius: 28px; background: var(--panel); border: 2px solid var(--green); }
+.trans-card h2 { font-family: 'Space Grotesk Variable', sans-serif; font-size: clamp(2rem, 4.5vw, 3.6rem); margin: 12px 0 6px; }
+.trans-card p { margin: 0; font-size: 1.3rem; color: var(--muted); }
+.trans-ico { display: inline-grid; place-items: center; width: 96px; height: 96px; border-radius: 50%; font-size: 3rem; background: var(--violet); color: #fff; }
+.trans-ico.ok { background: var(--green); color: var(--green-ink); }
+@media (prefers-reduced-motion: no-preference) { .trans { animation: fade .25s ease-out both; } .trans-card { animation: pop .35s ease-out both; } }
+/* Bonus Refrain */
+.refrain-btn { border-color: var(--violet-soft); }
+.refrain-err { font-size: .8rem; color: var(--muted); }
+.refrain-chip { padding: .3em .8em; border-radius: 999px; background: var(--violet); color: #fff; font-weight: 700; }
+.strip .st, .mini-wrap { position: relative; }
+.mini-wrap { display: block; flex: none; }
+.mic { position: absolute; top: 2px; right: 4px; font-size: 1rem; }
+.refrain-sum { margin-top: 28px; }
+.refrain-sum ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.refrain-sum li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.refrain-sum li span:last-child { color: var(--muted); }

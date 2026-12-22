@@ -30,15 +30,18 @@ export function jamMidis(key) {
   return Array.from({ length: 8 }, (_, i) => rowMidi(key, n + i));
 }
 
+// 5 instruments seulement, pour qu'on ne se perde pas : la mélodie, une voix chantée, les accords,
+// la basse et la batterie. Les anciens « cordes » et « arpège » sont lus comme de la mélodie.
 export const INSTRUMENTS = [
-  { id: 'bass', color: '#7c3aed' },
-  { id: 'pad', color: '#b9a3f5' },
   { id: 'melody', color: '#16a34a' },
-  { id: 'strings', color: '#e0a100' },
-  { id: 'pluck', color: '#0891b2' },
+  { id: 'voice', color: '#e0a100' },
+  { id: 'pad', color: '#b9a3f5' },
+  { id: 'bass', color: '#7c3aed' },
   { id: 'drums', color: '#ef476f' },
 ];
-export const instById = Object.fromEntries(INSTRUMENTS.map((i, n) => [i.id, { ...i, n }]));
+export const LEGACY = { strings: 'melody', pluck: 'melody' };
+export const instId = (i) => LEGACY[i] || i;
+export const instById = Object.fromEntries([...INSTRUMENTS.map((i, n) => [i.id, { ...i, n }]), ...Object.entries(LEGACY).map(([k, v]) => [k, { id: v, color: INSTRUMENTS.find((x) => x.id === v).color }])]);
 
 /* ---------- Batterie ---------- */
 // Rythme d'une musique sur une mesure de 16 pas : force (0 à 9) de la grosse caisse (k), de la caisse claire (s)
@@ -49,6 +52,41 @@ export const DEFAULT_GROOVE = {
   h: [8, 2, 6, 2, 8, 2, 6, 2, 8, 2, 6, 2, 8, 2, 6, 2],
 };
 const okGroove = (g) => g && ['k', 's', 'h'].every((x) => Array.isArray(g[x]) && g[x].length === 16);
+
+// Styles de rythme : mêmes sons de batterie, mais pas la même façon de jouer.
+// k, s, h : forces de référence (0 à 9) ; mk, ms, mh : les pas qui passent en premier pour chaque pièce ;
+// sw : swing (retard des doubles croches de contretemps, en fraction de pas) ; roll : roulements de charleston en haut.
+export const STYLES = {
+  pop: { k: [9, 0, 0, 0, 0, 0, 0, 2, 8, 0, 5, 0, 0, 0, 0, 0], s: [0, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 9, 0, 0, 3], h: [8, 2, 6, 2, 8, 2, 6, 2, 8, 2, 6, 2, 8, 2, 6, 2], mk: [0, 8], ms: [4, 12], mh: [0, 4, 8, 12, 2, 6, 10, 14] },
+  rock: { k: [9, 0, 0, 0, 0, 0, 0, 0, 8, 0, 7, 0, 0, 0, 0, 0], s: [0, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 9, 0, 0, 0], h: [9, 0, 8, 0, 9, 0, 8, 0, 9, 0, 8, 0, 9, 0, 8, 0], mk: [0, 8, 10], ms: [4, 12], mh: [0, 2, 4, 6, 8, 10, 12, 14] },
+  // électro, house, disco : grosse caisse sur chaque temps, charleston ouvert entre les temps
+  electro: { k: [9, 0, 0, 0, 9, 0, 0, 0, 9, 0, 0, 0, 9, 0, 0, 0], s: [0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0], h: [3, 2, 9, 2, 3, 2, 9, 2, 3, 2, 9, 2, 3, 2, 9, 2], mk: [0, 8, 4, 12], ms: [4, 12], mh: [2, 6, 10, 14, 0, 4, 8, 12] },
+  // trap : à moitié de vitesse (caisse claire sur le 3), grosse caisse décalée, charleston qui roule
+  trap: { k: [9, 0, 0, 0, 0, 0, 0, 6, 0, 0, 8, 0, 0, 0, 3, 0], s: [0, 0, 0, 0, 0, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 0], h: [8, 3, 6, 3, 8, 3, 6, 5, 8, 3, 6, 3, 8, 5, 6, 5], mk: [0, 10, 7], ms: [8], mh: [0, 2, 4, 6, 8, 10, 12, 14], roll: true },
+  // hip-hop « boom bap » et funk : swing, grosse caisse syncopée
+  hiphop: { k: [9, 0, 0, 0, 0, 0, 0, 5, 0, 0, 8, 0, 0, 0, 0, 0], s: [0, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 9, 0, 0, 0], h: [8, 0, 6, 0, 8, 0, 6, 0, 8, 0, 6, 0, 8, 0, 6, 0], mk: [0, 10, 7], ms: [4, 12], mh: [0, 4, 8, 12, 2, 6, 10, 14], sw: 0.3 },
+  funk: { k: [9, 0, 0, 5, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0], s: [0, 0, 0, 0, 9, 0, 0, 3, 0, 3, 0, 0, 9, 0, 0, 3], h: [8, 5, 7, 5, 8, 5, 7, 5, 8, 5, 7, 5, 8, 5, 7, 5], mk: [0, 10, 3], ms: [4, 12], mh: [0, 4, 8, 12, 2, 6, 10, 14], sw: 0.18 },
+  // ballade : lente et posée
+  ballad: { k: [9, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0], s: [0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0], h: [6, 0, 4, 0, 6, 0, 4, 0, 6, 0, 4, 0, 6, 0, 4, 0], mk: [0, 8], ms: [4, 12], mh: [0, 4, 8, 12, 2, 6, 10, 14], soft: 0.75 },
+};
+// Le style d'une musique, d'après son tempo et la batterie relevée : grosse caisse sur chaque temps (électro),
+// caisse claire sur le 3 seulement (trap), charleston aux doubles croches (funk), tempo lent (ballade)…
+export function styleOf(g, bpm) {
+  if (!okGroove(g)) return bpm < 78 ? 'ballad' : 'pop';
+  const on = (a, i) => a[i] >= 5;
+  const four = [0, 4, 8, 12].every((i) => on(g.k, i)) && [2, 6, 10].filter((i) => on(g.k, i)).length <= 1;
+  const half = on(g.s, 8) && !on(g.s, 4) && !on(g.s, 12);
+  const back = on(g.s, 4) || on(g.s, 12);
+  const odd = [1, 3, 5, 7, 9, 11, 13, 15].filter((i) => g.h[i] >= 4).length;
+  const sync = [3, 6, 7, 10, 11, 14].filter((i) => on(g.k, i)).length;
+  if (four && bpm >= 110) return 'electro';
+  if (half || (bpm >= 130 && odd >= 4 && !back) || (bpm <= 80 && odd >= 4)) return 'trap';
+  if (bpm < 78) return 'ballad';
+  if (odd >= 5 && back) return 'funk';
+  if (sync >= 2 && bpm < 105) return 'hiphop';
+  if (bpm >= 125 && back && [0, 2, 4, 6, 8, 10, 12, 14].filter((i) => g.h[i] >= 5).length >= 6) return 'rock';
+  return 'pop';
+}
 // Les pas d'une pièce, du plus important au moins important : d'abord ceux qu'impose `must`,
 // puis ceux que la musique frappe fort, à égalité les temps avant les contretemps.
 function ranked(force, must) {
@@ -58,30 +96,42 @@ function ranked(force, must) {
 }
 const cache = new WeakMap();
 function plan(groove) {
-  const g = okGroove(groove) ? groove : DEFAULT_GROOVE;
-  if (cache.has(g)) return cache.get(g);
+  const key = groove && typeof groove === 'object' ? groove : DEFAULT_GROOVE;
+  if (cache.has(key)) return cache.get(key);
+  const st = STYLES[groove?.style] || STYLES.pop;
+  // le rythme du style, nuancé par celui du morceau (ses accents à lui)
+  const song = okGroove(groove) ? groove : st;
+  const g = Object.fromEntries(['k', 's', 'h'].map((x) => [x, st[x].map((v, i) => 0.6 * v + 0.4 * song[x][i])]));
   const strong = (arr, i) => arr[i] >= 4;
-  const p = { k: ranked(g.k, [0, 8]), s: ranked(g.s, [4, 12]), h: ranked(g.h, [0, 4, 8, 12, 2, 6, 10, 14]), g };
+  const p = { k: ranked(g.k, st.mk), s: ranked(g.s, st.ms), h: ranked(g.h, st.mh), g, st };
   // nombre de coups de chaque pièce pour les 5 niveaux de densité (du bas vers le haut du tableau)
-  const songK = p.k.filter((i) => i !== 0 && i !== 8 && strong(g.k, i)).length, songS = p.s.filter((i) => i !== 4 && i !== 12 && strong(g.s, i)).length;
+  const songK = p.k.filter((i) => !st.mk.includes(i) && strong(g.k, i)).length, songS = p.s.filter((i) => !st.ms.includes(i) && strong(g.s, i)).length;
+  const ns = st.ms.length, k0 = st === STYLES.electro ? 4 : 2; // électro : la grosse caisse à chaque temps, dès le bas
   p.n = [
-    { k: 2, s: 0, h: 0 },
-    { k: 2, s: 2, h: 0 },
-    { k: 2 + Math.min(1, songK), s: 2, h: 4 },
-    { k: 2 + Math.min(3, songK), s: 2 + Math.min(1, songS), h: 8 },
-    { k: 2 + Math.min(4, songK), s: 2 + Math.min(3, songS), h: 16 },
+    { k: k0, s: 0, h: 0 },
+    { k: k0, s: ns, h: 0 },
+    { k: Math.max(k0, st.mk.length, 2 + Math.min(1, songK)), s: ns, h: 4 },
+    { k: Math.max(st.mk.length, 2 + Math.min(3, songK)), s: ns + Math.min(1, songS), h: 8 },
+    { k: Math.max(st.mk.length, 2 + Math.min(4, songK)), s: ns + Math.min(3, songS), h: 16 },
   ];
-  cache.set(g, p);
+  cache.set(key, p);
   return p;
 }
 // Les coups d'un pas `c` (sur toute la boucle) pour une densité `d` de 0 (bas) à 1 (haut).
+// Chaque coup : [pièce, force, retard en fraction de pas (swing)].
 export function drumStep(c, d, groove) {
-  const p = plan(groove), lv = Math.max(0, Math.min(4, Math.floor(d * 5))), n = p.n[lv], i = c % 16, out = [];
-  if (p.k.slice(0, n.k).includes(i)) out.push(['kick', 1]);
-  if (p.s.slice(0, n.s).includes(i)) out.push(['snare', i === 4 || i === 12 ? 1 : 0.55]);
+  const p = plan(groove), st = p.st, lv = Math.max(0, Math.min(4, Math.floor(d * 5))), n = p.n[lv], i = c % 16, out = [];
+  const soft = st.soft || 1, sw = st.sw && i % 2 === 1 ? st.sw : 0;
+  const main = (x) => st.ms.includes(x);
+  if (p.k.slice(0, n.k).includes(i)) out.push(['kick', soft]);
+  if (p.s.slice(0, n.s).includes(i)) out.push(['snare', (main(i) ? 1 : 0.55) * soft, sw]);
   // tout en haut : petit roulement de caisse claire à la fin de chaque deuxième mesure
-  if (lv === 4 && Math.floor(c / 16) % 2 === 1 && i >= 13 && !out.some((x) => x[0] === 'snare')) out.push(['snare', 0.45 + (i - 13) * 0.15]);
-  if (p.h.slice(0, n.h).includes(i)) out.push(['hat', i % 4 === 0 ? 1 : i % 2 === 0 ? 0.75 : 0.5]);
+  if (lv === 4 && Math.floor(c / 16) % 2 === 1 && i >= 13 && !out.some((x) => x[0] === 'snare')) out.push(['snare', (0.45 + (i - 13) * 0.15) * soft]);
+  if (p.h.slice(0, n.h).includes(i)) {
+    // trap : le charleston roule (3 coups rapides) sur certains pas quand c'est très fourni
+    const roll = st.roll && lv >= 3 && (i === 7 || i === 15 || (lv === 4 && (i === 11 || i === 13)));
+    out.push([roll ? 'roll' : st === STYLES.electro && i % 4 === 2 ? 'open' : 'hat', (i % 4 === 0 ? 1 : i % 2 === 0 ? 0.75 : 0.5) * soft, sw]);
+  }
   return out;
 }
 
@@ -99,7 +149,9 @@ export function drawingToEvents(drawing, key, bars, groove = null) {
   const steps = bars * 16, rows = rowsOf(key), ev = [];
   const drumAt = new Map(); // pas → densité de batterie (0 à 1)
   const rowOf = (y) => Math.max(0, Math.min(rows - 1, Math.round((1 - y / 1000) * (rows - 1))));
-  for (const st of drawing?.strokes || []) {
+  for (const st0 of drawing?.strokes || []) {
+    const st = { ...st0, i: instId(st0.i) };
+    if (!instById[st.i]) continue;
     const p = st.p || [];
     if (p.length < 2) continue;
     // Pour chaque pas de temps, toutes les hauteurs que le trait touche (un trait vertical touche plusieurs notes)
@@ -142,7 +194,7 @@ export function drawingToEvents(drawing, key, bars, groove = null) {
       }
     }
   }
-  for (const [c, d] of [...drumAt.entries()].sort((a, b) => a[0] - b[0])) if (c < steps) for (const [kind, v] of drumStep(c, d, groove)) ev.push({ i: 'drums', d: kind, t: c, len: 1, v });
+  for (const [c, d] of [...drumAt.entries()].sort((a, b) => a[0] - b[0])) if (c < steps) for (const [kind, v, sw] of drumStep(c, d, groove)) ev.push({ i: 'drums', d: kind, t: c, len: 1, v, ...(sw ? { sw } : {}) });
   // Une note isolée d'un seul pas sonne comme un clic : on lui donne au moins une croche.
   for (const e of ev) if (e.i !== 'drums' && e.len < 2) e.len = 2;
   // Nappe : un accord de la gamme (tonique, tierce, quinte) plutôt qu'une note seule
@@ -195,17 +247,31 @@ export class Engine {
       o.start(at); o.stop(at + dur + 0.03);
     };
     const arp = (ms, gap, dur, vol) => ms.forEach((m, i) => tone(m, t + i * gap, dur, vol, 'triangle', 0.6));
+    // tic-tac de bois : une note très courte et claire, plus un petit clic de bruit
+    const knock = (m, vol, len = 0.05) => {
+      tone(m, t, len, vol, 'square');
+      tone(m - 12, t, len * 1.6, vol * 0.8, 'sine');
+      const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      n.buffer = this.noise; f.type = 'bandpass'; f.frequency.value = mtof(m) * 2; f.Q.value = 6;
+      g.gain.setValueAtTime(vol * 1.4, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
+      n.connect(f).connect(g).connect(this.out); n.start(t, Math.random()); n.stop(t + 0.04);
+    };
+    const chord = (ms, at, dur, vol) => ms.forEach((m) => tone(m, at, dur, vol, 'triangle', 0.8));
     switch (kind) {
-      case 'tick': return tone(98, t, 0.03, 0.045); // tic-tac discret, chaque seconde
-      case 'tock': return tone(93, t, 0.03, 0.045);
-      case 'hurry': return tone(88, t, 0.08, 0.11, 'sine'); // les 10 dernières secondes
-      case 'last': return tone(96, t, 0.12, 0.14, 'sine'); // les 3 dernières
-      case 'listen': return arp([67, 71, 74], 0.09, 0.5, 0.09);
-      case 'draw': return arp([72, 76, 79, 84], 0.08, 0.55, 0.09);
-      case 'between': return arp([79, 74, 67], 0.1, 0.5, 0.08);
-      case 'pick': return arp([64, 67, 71], 0.1, 0.5, 0.08);
-      case 'reveal': arp([60, 64, 67, 72], 0.12, 0.7, 0.1); return [60, 64, 67, 72].forEach((m) => tone(m, t + 0.55, 1.4, 0.05, 'triangle', 0.8));
-      case 'end': return arp([72, 76, 79, 84, 88], 0.09, 0.8, 0.09);
+      case 'tick': return knock(84, 0.3); // chaque seconde, tic…
+      case 'tock': return knock(79, 0.3); // …tac
+      case 'hurry': return knock(88, 0.42, 0.07); // les 10 dernières secondes
+      case 'last': knock(96, 0.5, 0.09); return tone(84, t, 0.25, 0.3, 'sine'); // les 3 dernières
+      case 'count': return chord([81, 69], t, 0.35, 0.4); // décompte 3, 2, 1
+      case 'go': arp([69, 73, 76, 81], 0.06, 0.6, 0.32); return chord([69, 73, 76, 81], t + 0.25, 1.2, 0.2);
+      case 'allset': arp([72, 79, 84], 0.11, 0.7, 0.32); return chord([72, 76, 79], t + 0.33, 1, 0.16); // tout le monde a validé
+      case 'timeup': return arp([84, 79, 72, 67], 0.09, 0.5, 0.32);
+      case 'listen': arp([67, 71, 74, 79], 0.1, 0.7, 0.3); return chord([67, 71, 74], t + 0.4, 1.2, 0.14);
+      case 'draw': arp([72, 76, 79, 84], 0.09, 0.7, 0.3); return chord([72, 76, 79], t + 0.36, 1.2, 0.14);
+      case 'between': return arp([79, 74, 67, 62], 0.11, 0.6, 0.28);
+      case 'pick': arp([64, 67, 71, 76], 0.11, 0.7, 0.28); return chord([64, 67, 71], t + 0.44, 1.2, 0.13);
+      case 'reveal': arp([60, 64, 67, 72, 76], 0.13, 0.9, 0.32); return chord([60, 64, 67, 72], t + 0.65, 2, 0.18);
+      case 'end': arp([72, 76, 79, 84, 88], 0.1, 0.9, 0.3); return chord([72, 76, 79, 84], t + 0.5, 2, 0.16);
       default:
     }
   }
@@ -218,7 +284,8 @@ export class Engine {
     return { dry: g, wet: s };
   }
 
-  voice(bus, type, midi, t, dur, vel = 1) {
+  voice(bus, type0, midi, t, dur, vel = 1) {
+    const type = instId(type0);
     const ctx = this.ensure();
     if (type === 'drums') return this.drum(bus, midi, t, vel);
     const env = ctx.createGain(); env.gain.value = 0;
@@ -248,27 +315,31 @@ export class Engine {
       case 'melody':
         for (const m of notes) { osc('square', m + 12, 0, 0.35); osc('triangle', m + 12, 4, 0.6); }
         lp.frequency.value = 3200; vib(5.5, 18, 0.25); a = 0.012; r = 0.14; peak = 0.26; sus = 0.8; send.gain.value = 0.35; break;
-      case 'strings':
-        for (const m of notes) [-12, -4, 4, 12].forEach((d) => osc('sawtooth', m, d, 0.22));
-        lp.frequency.value = 2300; lp.Q.value = 0.7; vib(5, 14, 0.35); a = 0.2; r = 0.45; peak = 0.22; sus = 0.95; send.gain.value = 0.6; break;
-      case 'pluck':
-        for (const m of notes) { osc('triangle', m + 12, 0, 0.7); osc('sawtooth', m + 12, 6, 0.25); }
-        lp.frequency.setValueAtTime(4200, t); lp.frequency.exponentialRampToValueAtTime(700, t + 0.3);
-        a = 0.003; r = 0.25; peak = 0.32; sus = 0.18; send.gain.value = 0.45; break;
+      case 'voice': {
+        // Voix chantée : une source riche filtrée par 3 formants, comme une bouche qui chante « a », « o » ou « ou ».
+        // La voyelle change d'une note à l'autre, pour qu'on entende des syllabes.
+        const V = [[800, 1150, 2900], [500, 900, 2600], [350, 700, 2500], [650, 1080, 2650]][Math.abs(notes[0]) % 4];
+        const src = ctx.createGain(); src.gain.value = 1;
+        for (const m of notes) { [-6, 6].forEach((d) => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = mtof(m); o.detune.value = d; const og = ctx.createGain(); og.gain.value = 0.5; o.connect(og).connect(src); oscs.push(o); }); }
+        const amp = [1, 0.55, 0.2];
+        V.forEach((f, k) => { const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = [8, 10, 12][k]; const fg = ctx.createGain(); fg.gain.value = amp[k] * 3.2; src.connect(bp).connect(fg).connect(lp); });
+        lp.frequency.value = 5000; vib(5.2, 22, 0.18); a = 0.07; r = 0.22; peak = 0.34; sus = 0.9; send.gain.value = 0.55; break;
+      }
       default: osc('sine', notes[0]);
     }
     const end = t + Math.max(dur, a + 0.02);
     env.gain.setValueAtTime(0, t);
     env.gain.linearRampToValueAtTime(peak * vel, t + a);
-    env.gain.setTargetAtTime(peak * vel * sus, t + a, type === 'pluck' ? 0.12 : 0.2);
+    env.gain.setTargetAtTime(peak * vel * sus, t + a, 0.2);
     env.gain.setValueAtTime(peak * vel * sus, end);
     env.gain.linearRampToValueAtTime(0, end + r);
     oscs.forEach((o) => { o.start(t); o.stop(end + r + 0.05); });
     oscs[0].onended = () => { try { env.disconnect(); send.disconnect(); } catch { /* déjà débranché */ } };
   }
 
-  drum(bus, kind, t, vel = 1) {
+  drum(bus, kind, t, vel = 1, step = 0.12) {
     const ctx = this.ensure();
+    if (kind === 'roll') { for (let k = 0; k < 3; k++) this.drum(bus, 'hat', t + (k * step) / 3, vel * (0.55 + 0.2 * k)); return; }
     const g = ctx.createGain(); g.connect(bus.dry);
     if (kind === 'kick') {
       const o = ctx.createOscillator(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.32);
@@ -278,8 +349,9 @@ export class Engine {
     const n = ctx.createBufferSource(); n.buffer = this.noise;
     const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = kind === 'hat' ? 7000 : 1400;
     n.connect(f).connect(g);
-    const len = kind === 'hat' ? 0.05 : 0.18;
-    g.gain.setValueAtTime((kind === 'hat' ? 0.22 : 0.5) * vel, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+    if (kind === 'open') f.frequency.value = 6000;
+    const len = kind === 'hat' ? 0.05 : kind === 'open' ? 0.22 : 0.18;
+    g.gain.setValueAtTime((kind === 'hat' ? 0.22 : kind === 'open' ? 0.17 : 0.5) * vel, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
     n.start(t, Math.random() * 0.5); n.stop(t + len + 0.02);
     if (kind === 'snare') {
       const o = ctx.createOscillator(), og = ctx.createGain(); o.frequency.value = 190;
@@ -304,7 +376,7 @@ export class Engine {
     const schedule = (t0) => {
       for (const e of events) {
         const t = t0 + e.t * step;
-        if (e.i === 'drums') this.drum(bus, e.d, t, e.v ?? 1);
+        if (e.i === 'drums') this.drum(bus, e.d, t + (e.sw || 0) * step, e.v ?? 1, step);
         else this.voice(bus, e.i, e.chord || e.midi, t, e.len * step * 0.96);
       }
     };
@@ -339,7 +411,7 @@ export class Engine {
         const t = start + next * step, s = next % steps, ev = getEvents();
         for (const e of ev) {
           if (e.t !== s) continue;
-          if (e.i === 'drums') this.drum(bus, e.d, t, e.v ?? 1);
+          if (e.i === 'drums') this.drum(bus, e.d, t + (e.sw || 0) * step, e.v ?? 1, step);
           else this.voice(bus, e.i, e.chord || e.midi, t, Math.min(e.len, steps - s) * step * 0.96);
         }
         next++;
@@ -363,7 +435,7 @@ export class Engine {
   // Gamme jouée en arpège, pour choisir la tonalité à l'oreille
   scale(key) {
     const b = this.bus(1), t = this.now + 0.05, n = SCALES[key.mode].length;
-    for (let i = 0; i <= n; i++) this.voice(b, 'pluck', rowMidi(key, n + i), t + i * 0.16, 0.2);
+    for (let i = 0; i <= n; i++) this.voice(b, 'melody', rowMidi(key, n + i), t + i * 0.16, 0.2);
     this.voice(b, 'pad', [0, 2, 4].map((d) => rowMidi(key, n + d)), t + (n + 1) * 0.16, 0.9);
   }
 }

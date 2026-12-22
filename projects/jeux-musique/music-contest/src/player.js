@@ -21,6 +21,7 @@ export function startPlayer(root, code) {
   let net = null, hostPeer = null, view = null, task = null, board = null, playing = null, raf = 0, draftT = 0, sentFinal = false, listensUsed = 0;
   let song = null; // musique choisie pendant la phase de choix
   let lastFinal = null, lastResend = 0;
+  let onRefrain = null; // réponse du PC au bonus Refrain
   let ready = false; // profil validé : tant qu'il ne l'est pas, le PC affiche un joueur « en création »
 
   // Badge permanent avec le code de la salle et l'état de la connexion.
@@ -78,6 +79,7 @@ export function startPlayer(root, code) {
       if (from !== hostPeer) return;
       if (m.t === 'view') { setLang(m.v.lang || getLang()); onView(m.v); }
       else if (m.t === 'collect' && m.round === view?.round) finish(true);
+      else if (m.t === 'refrain' && m.round === view?.round) onRefrain?.(m);
       else if (m.t === 'refused') { ready = true; screen(t(m.why === 'full' ? 'full' : m.why === 'kicked' ? 'kicked' : 'started'), true); }
     });
     // Après une coupure, on se présente à nouveau : le PC renvoie la vue à jour.
@@ -114,6 +116,7 @@ export function startPlayer(root, code) {
     if (v.phase === 'listen' && prev?.phase === 'listen' && prev.task === v.task && root.querySelector('.listen')) return; // la vidéo continue
     if (v.phase === 'reveal' && prev?.phase === 'reveal' && root.querySelector('.jam')) { updateJam(); return; }
     if (v.phase === 'pick' && prev?.phase === 'pick') return;
+    if (v.phase === 'countdown' && prev?.phase === 'countdown' && root.querySelector('.cd-phone')) { root.querySelector('.cd-phone b').textContent = v.n; return; }
     render();
   }
 
@@ -130,6 +133,8 @@ export function startPlayer(root, code) {
       case 'listen': return listenScreen();
       case 'draw': return drawScreen();
       case 'reveal': return revealScreen();
+      case 'countdown': return root.replaceChildren(h('main.phone.center-all.cd-phone',
+        h('span.cd-ico', { 'aria-hidden': 'true' }, '🎧'), h('h1', t('cdLead')), h('b.cd-small', { 'aria-live': 'assertive' }, String(v.n || 3))));
       case 'end': return root.replaceChildren(h('main.phone.center-all', avatarEl(profile.av, 120, 'av big'), h('h1', t('end'))));
       default: return screen(v.submitted === false ? t('waitHost') : t('sent'));
     }
@@ -270,6 +275,28 @@ export function startPlayer(root, code) {
       updateListen(); updateMine();
     }
     const doneBtn = h('button.btn.primary.small', { onclick: () => finish(false) }, t('done'));
+    // Bonus Refrain : le PC ajoute tout seul la ligne chantée de la musique d'origine, avec l'instrument Voix
+    let refrainState = v.refrainUsed ? 'done' : 'idle';
+    const refrainBtn = v.refrains || v.refrainUsed ? h('button.btn.small.refrain-btn', { onclick: () => {
+      if (refrainState !== 'idle' || sentFinal) return;
+      refrainState = 'wait'; updRefrain(); toHost({ t: 'refrain', round: v.round });
+    } }) : null;
+    const updRefrain = () => {
+      if (!refrainBtn) return;
+      refrainBtn.disabled = refrainState !== 'idle';
+      refrainBtn.innerHTML = `<span aria-hidden="true">🎤</span><span>${refrainState === 'wait' ? t('refrainWait') : refrainState === 'done' ? t('refrainDone') : `${t('refrain')}${v.refrains < 99 ? ` · ${v.refrains}` : ''}`}</span>`;
+      refrainBtn.title = t('refrainHint');
+    };
+    onRefrain = (m) => {
+      if (m.fail) { refrainState = m.fail === 'used' ? 'done' : 'idle'; updRefrain(); if (m.fail === 'none') refrainBtn?.after?.(h('span.refrain-err', { role: 'status' }, t('refrainNone2'))); setTimeout(() => root.querySelector('.refrain-err')?.remove(), 5000); return; }
+      if (!board || !Array.isArray(m.strokes)) return;
+      board.snapshot();
+      board.strokes.push(...m.strokes.map((x) => ({ i: 'voice', p: x.p.slice() })));
+      board.paint(); board.onChange?.();
+      refrainState = 'done'; updRefrain();
+      engine.ensure();
+    };
+    updRefrain();
     const yt = v.song ? h('iframe.yt-strip', { src: embedUrl(v.song.id, v.song.start), allow: 'autoplay; encrypted-media', title: 'YouTube' }) : null;
     const sentLayer = h('div.sent-layer', h('p', t('sent')), h('button.btn', { onclick: () => { sentFinal = false; lastFinal = null; board.editable = true; toHost({ t: 'draw', round: v.round, d: board.drawing, final: false }); root.querySelector('.draw').classList.remove('locked'); } }, t('edit')));
     // Tableau vide : une ligne qui se dessine toute seule montre le geste, puis s'efface au premier trait
@@ -278,7 +305,7 @@ export function startPlayer(root, code) {
       h('div.draw-top', h('button.tool.icon.land-btn', { 'aria-label': t('landscape'), title: t('landscape'), html: icon.rotate, onclick: toggleLandscape }), h('p.prompt', v.round === 0 ? (v.song ? t('drawTitle0') : t('noSong')) : t('drawTitleN'))),
       tools,
       h('div.board-wrap', canvas, hint, sentLayer),
-      h('div.draw-bottom', yt, listenBtn, mineBtn, h('span.grow'), doneBtn),
+      h('div.draw-bottom', yt, listenBtn, mineBtn, refrainBtn, h('span.grow'), doneBtn),
       h('p.rotate-hint', t('rotate')),
     ));
     const keep = board?.drawing;
@@ -337,7 +364,7 @@ export function startPlayer(root, code) {
       return b;
     };
     const ms = jamMidis(view.key);
-    pads.replaceChildren(...ms.map((m, i) => pad('pluck', m, i)), ...ms.map((m, i) => pad('bass', m, i + 8)));
+    pads.replaceChildren(...ms.map((m, i) => pad('melody', m, i)), ...ms.map((m, i) => pad('bass', m, i + 8)));
   }
   editProfile(true);
   join();
