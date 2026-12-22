@@ -19,11 +19,10 @@ Le chrono n'est affiché que sur l'écran commun, pour laisser toute la place au
 Dans le salon, « Ajouter un bot » ajoute un joueur simulé par l'écran (aucun téléphone).
 Pratique pour tester seul, ou pour compléter une partie à 1 ou 2 joueurs (il en faut 3).
 
-- **Choix** : un morceau connu, avec sa tonalité et son tempo déjà renseignés.
-- **Dessin** : au premier tour, 2 à 4 instruments avec des motifs qui se répètent, dans la gamme.
+- **Choix** : un morceau connu, avec sa tonalité et son tempo déjà renseignés. Pour tester, le PC peut imposer la musique de chaque bot (lien YouTube et titre) dans les options du salon.
+- **Dessin** : au premier tour, il écoute l'extrait de 30 s de la musique et en relève la basse (à la croche), la mélodie et la batterie, en ne cherchant que les notes de la gamme (voir `src/transcribe.js`). Sans extrait, il compose des motifs dans la gamme.
   Aux relais, il imite le dessin reçu en se trompant un peu (décalages, oublis, ajouts, instrument changé),
   comme au téléphone arabe.
-- **Révélation** : il envoie de temps en temps un émoji.
 
 ## Options
 

@@ -78,8 +78,8 @@ canvas.av { image-rendering: pixelated; display: block; border-radius: 22%; back
 .pcard.off { opacity: .4; }
 .pcard.ok { border-color: var(--green); }
 .pcard .tick { position: absolute; top: 8px; right: 10px; color: var(--green); font-weight: 800; }
-.pcard .kick-btn { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: transparent; color: var(--muted); cursor: pointer; opacity: 0; }
-.pcard:hover .kick-btn, .pcard .kick-btn:focus-visible { opacity: 1; }
+.pcard .kick-btn { position: absolute; top: -8px; right: -4px; z-index: 2; width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--green); background: var(--violet); color: var(--green); font-size: 1.25rem; font-weight: 800; line-height: 1; display: grid; place-items: center; padding: 0 0 2px; cursor: pointer; box-shadow: 2px 2px 0 var(--green-ink); transition: transform .15s; }
+.pcard .kick-btn:hover, .pcard .kick-btn:focus-visible { transform: scale(1.12); background: var(--green); color: var(--violet); border-color: var(--violet); }
 @keyframes pop { from { transform: scale(.85); opacity: 0; } }
 
 .opts { overflow: auto; display: grid; gap: 14px; padding-right: 4px; }
@@ -274,7 +274,12 @@ canvas.board { width: 100%; height: 100%; display: block; touch-action: none; }
 .reveal-phone { min-height: 100dvh; justify-content: center; }
 .pads { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 .pad { aspect-ratio: 1; border-radius: 18px; border: 0; background: var(--violet); color: #fff; display: grid; place-items: center; align-content: center; gap: 2px; cursor: pointer; touch-action: manipulation; user-select: none; transition: transform .08s; }
-.pad:nth-child(n + 5) { background: #6d48d6; }
+.pad { aspect-ratio: 1.15; }
+.pad.high { background: var(--violet); }
+.pad.low { background: #4c2a9e; border-radius: 14px; }
+.pad.low b { font-size: 1rem; opacity: .85; }
+@media (orientation: portrait) { .pads .pad.low:nth-child(n + 9):nth-child(-n + 12) { margin-top: 10px; } }
+@media (orientation: landscape) { .pads .pad.low { margin-top: 6px; } }
 .pad b { font-size: 1.15rem; }
 .pad small { opacity: .6; font-size: .72rem; }
 .pad.hit { transform: scale(.92); background: var(--green); color: var(--green-ink); }
@@ -337,3 +342,43 @@ body.force-land .rotate-hint { display: none !important; }
 body.force-land .draw-bottom { flex-wrap: nowrap; }
 body.force-land .yt-strip { width: 136px; height: 64px; }
 body.force-land .tool span { display: inline; }
+
+/* « ou va sur … et tape le code » : en gros, l'adresse en vert */
+.join-box .go { font-size: 1.15rem; line-height: 1.45; color: var(--fg); margin: 6px 0 0; }
+.join-box .go b { color: var(--green); font-weight: 700; }
+
+/* Dessin en paysage : outils à gauche, boutons à droite, le tableau prend toute la hauteur */
+@media (orientation: landscape) and (max-height: 600px) {
+  .draw { display: grid; grid-template-columns: auto minmax(0, 1fr) 156px; grid-template-rows: auto minmax(0, 1fr); grid-template-areas: 'tools board top' 'tools board bottom'; gap: 8px; }
+  .draw-top { grid-area: top; flex-direction: column; align-items: stretch; gap: 6px; }
+  .draw-top .prompt { white-space: normal; font-size: .82rem; line-height: 1.25; }
+  .draw-top .key-tag { align-self: flex-start; }
+  .tools { grid-area: tools; flex-direction: column; overflow-y: auto; overflow-x: hidden; gap: 5px; }
+  .tool { padding: 6px 10px; font-size: .76rem; }
+  .tool.icon { justify-content: center; }
+  .board-wrap { grid-area: board; }
+  .draw-bottom { grid-area: bottom; flex-direction: column; align-items: stretch; justify-content: flex-end; gap: 6px; }
+  .draw-bottom .grow { display: none; }
+  .draw-bottom .btn { justify-content: center; }
+  .yt-strip { width: 100%; height: 84px; }
+  .rotate-hint { display: none; }
+}
+/* Même disposition dans le paysage forcé (téléphone tenu en portrait, écran tourné) */
+body.force-land .draw { display: grid; grid-template-columns: auto minmax(0, 1fr) 156px; grid-template-rows: auto minmax(0, 1fr); grid-template-areas: 'tools board top' 'tools board bottom'; gap: 8px; }
+body.force-land .draw-top { grid-area: top; flex-direction: column; align-items: stretch; gap: 6px; }
+body.force-land .draw-top .prompt { white-space: normal; font-size: .82rem; line-height: 1.25; }
+body.force-land .draw-top .key-tag { align-self: flex-start; }
+body.force-land .tools { grid-area: tools; flex-direction: column; overflow-y: auto; overflow-x: hidden; gap: 5px; }
+body.force-land .tool { padding: 6px 10px; font-size: .76rem; }
+body.force-land .board-wrap { grid-area: board; }
+body.force-land .draw-bottom { grid-area: bottom; flex-direction: column; align-items: stretch; justify-content: flex-end; gap: 6px; flex-wrap: nowrap; }
+body.force-land .draw-bottom .grow { display: none; }
+body.force-land .yt-strip { width: 100%; height: 84px; }
+
+/* Musique des bots, choisie depuis le PC */
+.bot-songs { display: grid; gap: 8px; margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1.5px solid var(--line); }
+.bot-song { display: grid; grid-template-columns: 30px 110px minmax(0, 1.3fr) minmax(0, 1fr); gap: 8px; align-items: center; }
+.bot-song b { font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.field.small { padding: .5em .75em; font-size: .85rem; border-radius: 10px; }
+.field.bad { border-color: var(--err); }
+@media (max-width: 1320px) { .bot-song { grid-template-columns: 30px 90px 1fr 1fr; } }

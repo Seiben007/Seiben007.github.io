@@ -5,13 +5,15 @@ import { t, setLang, getLang } from './i18n.js';
 import { h, qrSvg, shuffle, fmtTime, icon, EMOJIS, logo, equalizer } from './ui.js';
 import { avatarEl } from './avatar.js';
 import { newBot, botSong, compose, imitate } from './bots.js';
+import { transcribe } from './transcribe.js';
+import { RELAY, cleanTitle, parseYouTube, videoTitle, analyzeTitle } from './source.js';
 import { Engine, INSTRUMENTS, UNIVERSAL, keyName, drawingToEvents } from './music.js';
 import { paintBoard } from './board.js';
 import { embedUrl, thumbUrl } from './source.js';
 
-export const DEFAULTS = { listenYT: 120, listenRelay: 45, draw: 180, pick: 120, relays: 0, bars: 4, tempo: 0, keyMode: 'auto', listens: 0, original: 30, reveal: 'auto', remote: 'all', emojis: true, jam: true, names: true, max: 20, lang: getLang(), instruments: INSTRUMENTS.map((i) => i.id) };
+export const DEFAULTS = { listenYT: 120, listenRelay: 45, draw: 180, pick: 120, relays: 0, bars: 4, tempo: 0, keyMode: 'auto', listens: 0, original: 30, reveal: 'auto', emojis: true, jam: true, names: true, max: 20, lang: getLang(), instruments: INSTRUMENTS.map((i) => i.id) };
 const OPTS = [
-  ['listenYT', 'o_listenYT', [120, 150, 180, 240], (v) => (v % 60 ? t('sec', v) : t('min', v / 60))],
+  ['listenYT', 'o_listenYT', [120, 150, 180, 240], (v) => (v % 60 ? `${t('min', Math.floor(v / 60))} ${v % 60}` : t('min', v / 60))],
   ['listenRelay', 'o_listenRelay', [20, 30, 45, 60, 90], (v) => t('sec', v)],
   ['draw', 'o_draw', [90, 120, 180, 240, 300, 420], (v) => (v % 60 ? t('sec', v) : t('min', v / 60))],
   ['relays', 'o_relays', [0, 1, 2, 3, 4, 5, 6, 8], (v) => (v ? String(v) : t('all'))],
@@ -22,7 +24,6 @@ const OPTS = [
   ['listens', 'o_listen', [0, 1, 2, 3, 5], (v) => (v ? t('times', v) : t('unlimited'))],
   ['original', 'o_original', [15, 30, 45, 60], (v) => t('sec', v)],
   ['reveal', 'o_reveal', ['auto', 'manual'], (v) => t(v)],
-  ['remote', 'o_remote', ['all', 'none'], (v) => (v === 'all' ? t('everyone') : t('none'))],
   ['emojis', 'o_emojis', [true, false], (v) => t(v ? 'on' : 'off')],
   ['jam', 'o_jam', [true, false], (v) => t(v ? 'on' : 'off')],
   ['names', 'o_names', [true, false], (v) => t(v ? 'on' : 'off')],
@@ -95,10 +96,6 @@ export async function startHost(root, code) {
         floatEmoji(m.e, p);
         break;
       }
-      case 'remote':
-        if (H.phase !== 'reveal' || H.settings.remote !== 'all') return;
-        if (m.a === 'next') next(); else if (m.a === 'prev') prev(); else if (m.a === 'toggle') toggle();
-        break;
     }
   });
 
@@ -124,22 +121,70 @@ export async function startHost(root, code) {
   let botTimers = [];
   const botLater = (ms, f) => { const tok = `${H.startedAt}-${H.phase}-${H.round}`; botTimers.push(setTimeout(() => { if (`${H.startedAt}-${H.phase}-${H.round}` === tok) f(); }, ms)); };
   function botsPick() {
-    const used = new Set();
-    bots().filter((b) => !H.chains.find((c) => c.owner === b.pid)?.song).forEach((b) => { const s = botSong(used); used.add(s.id); botLater(rnd(1500, 5000), () => setSong(b.pid, sanitizeSong(s))); });
+    const used = new Set(bots().map((b) => b.pick?.id).filter(Boolean));
+    bots().filter((b) => !H.chains.find((c) => c.owner === b.pid)?.song).forEach((b) => {
+      if (b.pick?.id) { // musique choisie par le PC : on en cherche la tonalité et le tempo comme pour un joueur
+        botLater(1500, async () => {
+          const q = cleanTitle(b.pick.title);
+          const a = q ? await Promise.race([analyzeTitle(q, new OfflineAudioContext(1, 1, 44100)).catch(() => null), new Promise((ok) => setTimeout(() => ok(null), 12000))]) : null;
+          if (H.phase === 'pick') setSong(b.pid, sanitizeSong({ ...b.pick, key: a ? { root: a.root, mode: a.mode } : null, bpm: a?.bpm || 100 }));
+        });
+        return;
+      }
+      const s = botSong(used); used.add(s.id);
+      botLater(rnd(1500, 5000), () => setSong(b.pid, sanitizeSong(s)));
+    });
+  }
+  // Salon : le PC peut imposer la musique de chaque bot (lien YouTube + titre), pour tester.
+  function botSongs() {
+    const list = bots();
+    if (!list.length) return null;
+    return h('div.bot-songs', h('span.olabel', t('botSongs')), list.map((b) => {
+      const link = h('input.field.small', { placeholder: t('botLink'), value: b.pick?.id ? `https://youtu.be/${b.pick.id}${b.pick.start ? `?t=${b.pick.start}` : ''}` : '', inputmode: 'url', 'data-keep': `l-${b.pid}`, 'aria-label': `${t('botLink')} · ${b.name}` });
+      const title = h('input.field.small', { placeholder: t('botTitle'), value: b.pick?.title || '', 'data-keep': `t-${b.pid}`, 'aria-label': `${t('botTitle')} · ${b.name}` });
+      link.addEventListener('change', async () => {
+        const yt = parseYouTube(link.value);
+        if (!yt) { b.pick = null; link.classList.toggle('bad', !!link.value.trim()); save(); return; }
+        link.classList.remove('bad');
+        b.pick = { id: yt.id, start: yt.start, title: title.value.trim() };
+        save();
+        if (!b.pick.title) { const info = await videoTitle(yt.id).catch(() => null), tt = info?.title || ''; if (tt && b.pick?.id === yt.id && !title.value.trim()) { title.value = tt; b.pick.title = tt; save(); } }
+      });
+      title.addEventListener('change', () => { if (b.pick) { b.pick.title = title.value.trim(); save(); } });
+      return h('div.bot-song', avatarEl(b.av, 30), h('b', b.name), link, title);
+    }), h('p.muted.small', t('botSongsHint')));
+  }
+  // Au premier tour, le bot « écoute » l'extrait de 30 s de la musique (même source que l'analyse de tonalité)
+  // et en relève la basse, la mélodie et la batterie. Sans extrait, il compose quelque chose dans la gamme.
+  const heard = new Map(); // titre → promesse du dessin relevé
+  function botListen(c) {
+    const q = cleanTitle(c.song?.title || '');
+    if (!q) return Promise.resolve(null);
+    const k = `${q}|${chainKey(c).root}${chainKey(c).mode}|${chainBpm(c)}|${H.settings.bars}|${H.settings.instruments}`;
+    if (!heard.has(k)) heard.set(k, (async () => {
+      const r = await fetch(`${RELAY}/extrait?q=${encodeURIComponent(q)}`);
+      if (!r.ok) return null;
+      const buf = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await r.arrayBuffer());
+      const d = transcribe(buf, chainKey(c), chainBpm(c), H.settings.bars, H.settings.instruments);
+      return d?.strokes.length >= 6 ? d : null;
+    })().catch(() => null));
+    return heard.get(k);
+  }
+  function botsListen(r) {
+    if (r !== 0) return;
+    bots().forEach((b) => { const c = H.chains[taskOf(b.pid, 0)]; if (c) botListen(c); });
   }
   function botsDraw(r) {
     const span = Math.min(H.settings.draw * 0.6, 25) * 1000;
-    bots().filter((b) => !submitted.has(b.pid)).forEach((b) => botLater(rnd(3000, 3000 + span), () => {
+    bots().filter((b) => !submitted.has(b.pid)).forEach((b) => botLater(rnd(3000, 3000 + span), async () => {
       const c = H.chains[taskOf(b.pid, r)];
       if (!c) return;
-      const d = r === 0 ? compose(H.settings.instruments, H.settings.bars) : imitate(c.steps[r - 1]?.d, H.settings.instruments, H.settings.bars);
-      setDrawing(b.pid, sanitizeDrawing(d), true);
+      let d = null;
+      if (r === 0) d = await Promise.race([botListen(c), new Promise((ok) => setTimeout(() => ok(null), 15000))]);
+      if (!d) d = r === 0 ? compose(H.settings.instruments, H.settings.bars) : imitate(c.steps[r - 1]?.d, H.settings.instruments, H.settings.bars);
+      if (H.phase === 'draw' && H.round === r) setDrawing(b.pid, sanitizeDrawing(d), true);
     }));
   }
-  setInterval(() => { // pendant la révélation, les bots réagissent de temps en temps
-    if (H.phase !== 'reveal' || !H.settings.emojis || !bots().length || Math.random() > 0.3) return;
-    floatEmoji(EMOJIS[Math.floor(Math.random() * EMOJIS.length)], bots()[Math.floor(Math.random() * bots().length)]);
-  }, 2500);
 
   function hello(m, peer) {
     const pid = String(m.pid || '').slice(0, 24);
@@ -183,9 +228,9 @@ export async function startHost(root, code) {
       case 'between': return { ...base, phase: 'wait' };
       case 'reveal': {
         const c = H.chains[H.rv?.c] || H.chains[0];
-        return { ...base, key: chainKey(c), rv: `${H.rv?.c}`, jam: s.jam, emojis: s.emojis, remote: s.remote === 'all' };
+        return { ...base, key: chainKey(c), rv: `${H.rv?.c}`, jam: s.jam, emojis: s.emojis };
       }
-      default: return { ...base, remote: s.remote === 'all' };
+      default: return base;
     }
   }
   const pushViews = () => H.players.forEach((p) => p.online && send(p.pid, { t: 'view', v: viewFor(p.pid) }));
@@ -210,6 +255,7 @@ export async function startHost(root, code) {
   function startRound(r) {
     H.phase = 'listen'; H.round = r; drafts.clear(); submitted.clear(); listened.clear(); collecting = false;
     bots().forEach((b) => listened.add(b.pid));
+    botsListen(r);
     setDeadline(r === 0 ? H.settings.listenYT : H.settings.listenRelay);
     refresh(); save();
     if (H.order.every((x) => listened.has(x) || !player(x)?.online)) startDraw();
@@ -259,6 +305,7 @@ export async function startHost(root, code) {
     pushViews();
     if (H.phase !== 'reveal') stopPlayback();
     const scrollY = root.querySelector('.opts')?.scrollTop;
+    const keep = document.activeElement?.dataset?.keep, sel = keep ? [document.activeElement.value, document.activeElement.selectionStart] : null;
     if (H.phase === 'reveal') { renderReveal(); lastPhase = H.phase; return; }
     revealKey = null;
     root.replaceChildren(
@@ -271,6 +318,7 @@ export async function startHost(root, code) {
       { lobby: lobby, pick: pick, listen: listenPhase, draw: draw, between: between, end: ending }[H.phase](),
     );
     if (scrollY) root.querySelector('.opts') && (root.querySelector('.opts').scrollTop = scrollY);
+    if (keep) { const el = root.querySelector(`[data-keep="${keep}"]`); if (el) { el.value = sel[0]; el.focus(); try { el.setSelectionRange(sel[1], sel[1]); } catch { /* champ sans curseur */ } } }
     lastPhase = H.phase;
   }
 
@@ -298,7 +346,7 @@ export async function startHost(root, code) {
           h('div.vinyl', { 'aria-hidden': 'true' }, h('i')),
           h('div.qr', { html: qrSvg(joinUrl()) })),
         h('p.scan', t('scan')),
-        h('p.small.muted', t('orGo'), ' ', h('b', shortUrl()), ' ', t('andType')),
+        h('p.go', t('orGo'), ' ', h('b', ...shortUrl().split(/(?<=\/)/).flatMap((x, i) => (i ? [h('wbr'), x] : [x]))), ' ', t('andType')),
         h('div.big-code', code),
       ),
       h('section.players-box',
@@ -308,7 +356,7 @@ export async function startHost(root, code) {
         h('button.btn.primary.big.start', { disabled: (readyN < MIN_PLAYERS && !isLocal) || !readyN, onclick: start }, readyN < MIN_PLAYERS && !isLocal ? t('needPlayers') : t('start')),
       ),
       h('section.how-box', h('h2', t('howTitle')), h('ol.howto', t('howTo').map((x) => h('li', x)))),
-      h('section.opts-box', h('h2', t('options')), h('div.opts', options())),
+      h('section.opts-box', h('h2', t('options')), botSongs(), h('div.opts', options())),
     );
   }
 
@@ -398,11 +446,27 @@ export async function startHost(root, code) {
   function toggle() {
     H.rv.playing = !H.rv.playing;
     const yt = root.querySelector('iframe.yt');
-    if (yt) { yt.contentWindow?.postMessage(JSON.stringify({ event: 'command', func: H.rv.playing ? 'playVideo' : 'pauseVideo', args: [] }), '*'); if (H.rv.playing) scheduleAdvance(H.settings.original * 1000); else clearTimeout(advanceTimer); }
+    if (yt) {
+      if (H.rv.playing && origDone) { ytCmd(yt, 'seekTo', [H.chains[H.rv.c].song?.start || 0, true]); origDone = false; } // fini : on relance depuis le début
+      ytCmd(yt, H.rv.playing ? 'playVideo' : 'pauseVideo');
+      if (H.rv.playing) origTimer(); else clearTimeout(advanceTimer);
+    }
     else if (H.rv.playing) play(); else { playback?.stop(); playback = null; cancelAnimationFrame(raf); clearTimeout(advanceTimer); }
     syncControls();
   }
   const scheduleAdvance = (ms) => { clearTimeout(advanceTimer); if (H.rv.auto) advanceTimer = setTimeout(next, ms); };
+  const ytCmd = (yt, func, args = []) => yt.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
+  // Fin d'un élément sans défilement automatique : le bouton repasse sur « lecture », un clic relance.
+  const stopped = () => { H.rv.playing = false; syncControls(); };
+  let origDone = false;
+  const origTimer = () => {
+    clearTimeout(advanceTimer);
+    advanceTimer = setTimeout(() => {
+      if (H.rv.auto) return next();
+      const yt = root.querySelector('iframe.yt'); if (yt) ytCmd(yt, 'pauseVideo');
+      origDone = true; stopped();
+    }, H.settings.original * 1000);
+  };
 
   function renderReveal() {
     const { c: ci, i } = H.rv, c = H.chains[ci], list = items(c), it = list[i];
@@ -446,7 +510,8 @@ export async function startHost(root, code) {
       ),
     );
     syncControls();
-    if (it.type === 'orig') { if (H.rv.playing) scheduleAdvance(H.settings.original * 1000); }
+    origDone = false;
+    if (it.type === 'orig') { if (H.rv.playing) origTimer(); }
     else requestAnimationFrame(() => { paintStage(null); if (H.rv.playing) play(); });
     // Le clavier des téléphones suit la gamme de la musique affichée
     if (revealKey !== ci) { revealKey = ci; }
@@ -468,7 +533,7 @@ export async function startHost(root, code) {
     if (it?.type !== 'step') return;
     const key = chainKey(c), bpm = chainBpm(c);
     const ev = drawingToEvents(it.d, key, H.settings.bars);
-    playback = engine.play(ev, bpm, H.settings.bars, { onEnd: () => { playback = null; cancelAnimationFrame(raf); paintStage(null); scheduleAdvance(1400); } });
+    playback = engine.play(ev, bpm, H.settings.bars, { onEnd: () => { playback = null; cancelAnimationFrame(raf); paintStage(null); if (H.rv.auto) scheduleAdvance(1400); else stopped(); } });
     const pb = playback;
     const loop = () => {
       if (playback !== pb) return;

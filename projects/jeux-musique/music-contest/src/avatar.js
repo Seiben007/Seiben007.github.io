@@ -97,7 +97,12 @@ export function drawAvatar(canvas, av = {}) {
     H: hairC, h: shade(hairC, 0.78), C: ph, P: ph, Q: shade(ph === '#141414' ? '#444444' : ph, 0.72),
     F: fit, f: shade(fit === '#141414' ? '#444444' : fit, 0.8), s: skin, t: shade(skin, 0.86),
   };
-  const px = new Array(S * S).fill('#ffffff'); // fond blanc
+  // Fond blanc quadrillé, comme les pistes de dessin du jeu : lignes fines tous les 4 pixels, une plus marquée au milieu.
+  const px = Array.from({ length: S * S }, (_, i) => {
+    const x = i % S, y = (i / S) | 0;
+    if (x === 16 || y === 16) return '#dcd3ef';
+    return x % 4 === 0 || y % 4 === 0 ? '#ece7f7' : '#ffffff';
+  });
 
   // Calque : `mask(x, y)` renvoie true (couleur par défaut) ou une lettre de palette.
   const layer = (mask, color, outline = true) => {

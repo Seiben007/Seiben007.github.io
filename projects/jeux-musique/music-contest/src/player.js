@@ -121,7 +121,7 @@ export function startPlayer(root, code) {
       case 'listen': return listenScreen();
       case 'draw': return drawScreen();
       case 'reveal': return revealScreen();
-      case 'end': return root.replaceChildren(h('main.phone.center-all', avatarEl(profile.av, 120, 'av big'), h('h1', t('end')), remoteBar()));
+      case 'end': return root.replaceChildren(h('main.phone.center-all', avatarEl(profile.av, 120, 'av big'), h('h1', t('end'))));
       default: return screen(v.submitted === false ? t('waitHost') : t('sent'));
     }
   }
@@ -333,33 +333,26 @@ export function startPlayer(root, code) {
   function stopAudio() { playing?.stop(); playing = null; cancelAnimationFrame(raf); board?.setPlayhead?.(null); }
 
   /* ---------- Révélation : clavier d'impro et émojis ---------- */
-  let jamInst = 'melody';
   function revealScreen() {
     const v = view;
     root.replaceChildren(h('main.phone.reveal-phone',
-      v.jam ? h('section.jam', h('p.muted', t('jam')), h('div.pads'), h('div.seg.jam-inst', ['melody', 'pluck', 'pad', 'strings', 'bass'].map((id) => h(`button${id === jamInst ? '.on' : ''}`, { onclick: (e) => { jamInst = id; e.currentTarget.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === e.currentTarget)); } }, t(`i_${id}`))))) : null,
+      v.jam ? h('section.jam', h('p.muted', t('jam')), h('div.pads')) : null,
       v.emojis ? h('section.emojis', EMOJIS.map((e) => h('button.emo', { 'aria-label': `${t('react')} ${e}`, onclick: () => toHost({ t: 'emoji', e }) }, e))) : null,
-      remoteBar(),
     ));
     updateJam();
   }
   function updateJam() {
     const pads = root.querySelector('.pads'); if (!pads || !view.key) return;
     const names = NOTE_NAMES[getLang()];
-    pads.replaceChildren(...jamMidis(view.key).map((m, i) => {
-      const b = h('button.pad', { 'aria-label': names[m % 12] }, h('b', names[m % 12]), h('small', i + 1));
-      b.addEventListener('pointerdown', (e) => { e.preventDefault(); engine.hit(jamInst, m, jamInst === 'pad' || jamInst === 'strings' ? 0.8 : 0.4); b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 160); });
+    // 16 touches : 8 notes de la gamme en arpège en haut, les mêmes à la basse en dessous (sans le dire : on l'entend).
+    const pad = (inst, m, i) => {
+      const b = h(`button.pad.${inst === 'bass' ? 'low' : 'high'}`, { 'aria-label': names[m % 12] }, h('b', names[m % 12]), h('small', (i % 8) + 1));
+      b.addEventListener('pointerdown', (e) => { e.preventDefault(); engine.hit(inst, m, 0.45); b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 160); });
       return b;
-    }));
+    };
+    const ms = jamMidis(view.key);
+    pads.replaceChildren(...ms.map((m, i) => pad('pluck', m, i)), ...ms.map((m, i) => pad('bass', m, i + 8)));
   }
-  function remoteBar() {
-    if (!view?.remote) return null;
-    return h('div.remote',
-      h('button.icon-btn', { 'aria-label': t('prev'), html: icon.prev, onclick: () => toHost({ t: 'remote', a: 'prev' }) }),
-      h('button.icon-btn', { 'aria-label': t('pause'), html: icon.pause, onclick: () => toHost({ t: 'remote', a: 'toggle' }) }),
-      h('button.icon-btn', { 'aria-label': t('next'), html: icon.next, onclick: () => toHost({ t: 'remote', a: 'next' }) }));
-  }
-
   editProfile(true);
   join();
 }
