@@ -41,6 +41,15 @@ export async function videoTitle(id) {
   return null;
 }
 
+// Titre utilisable pour retrouver le morceau : « Artiste - Titre ». On ajoute le nom de la chaîne
+// quand le titre de la vidéo ne le contient pas (« TOP 1 » publié par la chaîne « Squeezie »).
+export async function songTitle(id) {
+  const info = await videoTitle(id).catch(() => null);
+  if (!info) return '';
+  const author = info.author.replace(/\s*-\s*topic$/i, '').replace(/vevo$/i, '').replace(/\s*(official|officiel)$/i, '').trim();
+  return author && !info.title.toLowerCase().includes(author.toLowerCase()) ? `${author} - ${info.title}` : info.title;
+}
+
 // Nettoie un titre de vidéo pour la recherche : (Official Video), [Clip], « Lyrics »…
 export function cleanTitle(t) {
   return String(t || '')

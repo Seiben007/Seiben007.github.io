@@ -6,7 +6,9 @@ import { h, qrSvg, shuffle, fmtTime, icon, EMOJIS, logo, equalizer } from './ui.
 import { avatarEl } from './avatar.js';
 import { newBot, botSong, compose, imitate } from './bots.js';
 import { transcribe } from './transcribe.js';
-import { RELAY, cleanTitle, parseYouTube, videoTitle, analyzeTitle } from './source.js';
+import { RELAY, cleanTitle, parseYouTube, songTitle } from './source.js';
+import { analyzeBuffer } from './analyze.js';
+import { canCapture, captureOn, askCapture, stopCapture, listenVideo, onCaptureChange } from './capture.js';
 import { Engine, INSTRUMENTS, UNIVERSAL, keyName, drawingToEvents } from './music.js';
 import { paintBoard } from './board.js';
 import { embedUrl, thumbUrl } from './source.js';
@@ -20,7 +22,7 @@ const OPTS = [
   ['pick', 'o_pick', [60, 120, 180, 0], (v) => (v ? t('min', v / 60) : t('noLimit'))],
   ['bars', 'o_bars', [2, 4, 8], (v) => t('bars', v)],
   ['tempo', 'o_tempo', [0, 80, 100, 120, 140], (v) => (v ? t('bpm', v) : t('auto'))],
-  ['keyMode', 'o_key', ['auto', 'ear', 'universal'], (v) => t(`k_${v}`)],
+  ['keyMode', 'o_key', ['auto', 'universal'], (v) => t(`k_${v}`)],
   ['listens', 'o_listen', [0, 1, 2, 3, 5], (v) => (v ? t('times', v) : t('unlimited'))],
   ['original', 'o_original', [15, 30, 45, 60], (v) => t('sec', v)],
   ['reveal', 'o_reveal', ['auto', 'manual'], (v) => t(v)],
@@ -100,7 +102,11 @@ export async function startHost(root, code) {
   });
 
   function setSong(pid, song) {
-    const c = H.chains.find((x) => x.owner === pid); if (c) c.song = song;
+    const c = H.chains.find((x) => x.owner === pid);
+    if (c && song) {
+      if (c.song?.id === song.id && c.song.start === song.start) { if (song.title && !c.song.title) c.song.title = song.title; } // même vidéo renvoyée
+      else { c.song = song; analyzeSong(c); }
+    } else if (c) c.song = song;
     refresh(); save();
     if (H.chains.every((c) => c.song || !player(c.owner)?.online)) startRound(0);
   }
@@ -123,16 +129,9 @@ export async function startHost(root, code) {
   function botsPick() {
     const used = new Set(bots().map((b) => b.pick?.id).filter(Boolean));
     bots().filter((b) => !H.chains.find((c) => c.owner === b.pid)?.song).forEach((b) => {
-      if (b.pick?.id) { // musique choisie par le PC : on en cherche la tonalité et le tempo comme pour un joueur
-        botLater(1500, async () => {
-          const q = cleanTitle(b.pick.title);
-          const a = q ? await Promise.race([analyzeTitle(q, new OfflineAudioContext(1, 1, 44100)).catch(() => null), new Promise((ok) => setTimeout(() => ok(null), 12000))]) : null;
-          if (H.phase === 'pick') setSong(b.pid, sanitizeSong({ ...b.pick, key: a ? { root: a.root, mode: a.mode } : null, bpm: a?.bpm || 100 }));
-        });
-        return;
-      }
+      if (b.pick?.id) { botLater(1500, () => setSong(b.pid, sanitizeSong({ ...b.pick, key: null }))); return; } // musique choisie par le PC : analysée comme celle d'un joueur
       const s = botSong(used); used.add(s.id);
-      botLater(rnd(1500, 5000), () => setSong(b.pid, sanitizeSong(s)));
+      botLater(rnd(1500, 5000), () => setSong(b.pid, { ...sanitizeSong(s), known: true })); // tonalité déjà connue
     });
   }
   // Salon : le PC peut imposer la musique de chaque bot (lien YouTube + titre), pour tester.
@@ -148,7 +147,7 @@ export async function startHost(root, code) {
         link.classList.remove('bad');
         b.pick = { id: yt.id, start: yt.start, title: title.value.trim() };
         save();
-        if (!b.pick.title) { const info = await videoTitle(yt.id).catch(() => null), tt = info?.title || ''; if (tt && b.pick?.id === yt.id && !title.value.trim()) { title.value = tt; b.pick.title = tt; save(); } }
+        if (!b.pick.title) { const tt = await songTitle(yt.id); if (tt && b.pick?.id === yt.id && !title.value.trim()) { title.value = tt; b.pick.title = tt; save(); } }
       });
       title.addEventListener('change', () => { if (b.pick) { b.pick.title = title.value.trim(); save(); } });
       return h('div.bot-song', avatarEl(b.av, 30), h('b', b.name), link, title);
@@ -156,19 +155,61 @@ export async function startHost(root, code) {
   }
   // Au premier tour, le bot « écoute » l'extrait de 30 s de la musique (même source que l'analyse de tonalité)
   // et en relève la basse, la mélodie et la batterie. Sans extrait, il compose quelque chose dans la gamme.
-  const heard = new Map(); // titre → promesse du dessin relevé
+  const heard = new Map(); // vidéo + réglages → promesse du dessin relevé
   function botListen(c) {
-    const q = cleanTitle(c.song?.title || '');
-    if (!q) return Promise.resolve(null);
-    const k = `${q}|${chainKey(c).root}${chainKey(c).mode}|${chainBpm(c)}|${H.settings.bars}|${H.settings.instruments}`;
+    const s = c.song;
+    if (!s) return Promise.resolve(null);
+    const k = `${s.id}|${chainKey(c).root}${chainKey(c).mode}|${chainBpm(c)}|${H.settings.bars}|${H.settings.instruments}`;
     if (!heard.has(k)) heard.set(k, (async () => {
-      const r = await fetch(`${RELAY}/extrait?q=${encodeURIComponent(q)}`);
-      if (!r.ok) return null;
-      const buf = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await r.arrayBuffer());
-      const d = transcribe(buf, chainKey(c), chainBpm(c), H.settings.bars, H.settings.instruments);
+      const buf = await audioFor(s);
+      const d = buf && transcribe(buf, chainKey(c), chainBpm(c), H.settings.bars, H.settings.instruments);
       return d?.strokes.length >= 6 ? d : null;
     })().catch(() => null));
     return heard.get(k);
+  }
+
+  /* ---------- Analyse des musiques : invisible pour les joueurs ---------- */
+  // Le PC écoute la vidéo elle-même si l'hôte l'a permis (son de l'onglet), sinon l'extrait Deezer du
+  // même morceau, s'il existe vraiment. Sans aucun son, la musique garde une gamme par défaut.
+  const audioOf = new Map(); // id vidéo → promesse du son écouté
+  const queue = [];
+  let probing = null;
+  async function deezerAudio(s) {
+    const q = cleanTitle(s.title || (s.title = await songTitle(s.id)) || '');
+    if (!q) return null;
+    const r = await fetch(`${RELAY}/extrait?q=${encodeURIComponent(q)}`);
+    if (!r.ok) return null;
+    return new OfflineAudioContext(1, 1, 44100).decodeAudioData(await r.arrayBuffer());
+  }
+  // Son d'une vidéo : attend l'écoute en cours ou à venir, sinon passe par Deezer.
+  function audioFor(s) {
+    if (!audioOf.has(s.id)) {
+      if (queue.some((c) => c.song?.id === s.id) || probing?.id === s.id) return new Promise((ok) => { const w = setInterval(() => { if (audioOf.has(s.id)) { clearInterval(w); ok(audioOf.get(s.id)); } }, 300); });
+      audioOf.set(s.id, deezerAudio(s).catch(() => null));
+    }
+    return audioOf.get(s.id);
+  }
+  function analyzeSong(c) { if (c?.song && !queue.includes(c)) { queue.push(c); pump(); } }
+  async function pump() {
+    if (probing) return;
+    while (queue.length) {
+      const c = queue.shift(), s = c.song;
+      if (!s || c.song !== s) continue;
+      probing = s;
+      let buf = null;
+      if (captureOn()) buf = await listenVideo(s.id, s.start, 24).catch(() => null);
+      if (!buf) buf = await deezerAudio(s).catch(() => null);
+      audioOf.set(s.id, Promise.resolve(buf));
+      // la tonalité est figée dès que le premier dessin commence
+      if (c.song === s && !s.known && !s.locked && buf) {
+        const a = analyzeBuffer(buf);
+        s.key = { root: a.root, mode: a.mode }; s.bpm = a.bpm;
+      }
+      s.analyzed = true;
+      probing = null;
+      refresh(); save();
+    }
+    if (!['lobby', 'pick'].includes(H.phase) && !(H.phase === 'listen' && H.round === 0)) stopCapture();
   }
   function botsListen(r) {
     if (r !== 0) return;
@@ -262,6 +303,7 @@ export async function startHost(root, code) {
   }
   function startDraw() {
     if (H.phase !== 'listen') return;
+    if (H.round === 0) H.chains.forEach((c) => { if (c.song) c.song.locked = true; });
     H.phase = 'draw';
     setDeadline(H.settings.draw);
     refresh(); save();
@@ -283,7 +325,7 @@ export async function startHost(root, code) {
       save();
     }, 2200);
   }
-  function beginReveal() { H.toReveal = false; H.phase = 'reveal'; H.rv = { c: 0, i: 0, auto: H.settings.reveal === 'auto', playing: true }; refresh(); save(); }
+  function beginReveal() { stopCapture(); H.toReveal = false; H.phase = 'reveal'; H.rv = { c: 0, i: 0, auto: H.settings.reveal === 'auto', playing: true }; refresh(); save(); }
 
   // Chronos : choix des musiques et tours de dessin
   setInterval(() => {
@@ -312,6 +354,7 @@ export async function startHost(root, code) {
       h('div.deco', { 'aria-hidden': 'true' }, h('i.blob.b1'), h('i.blob.b2'), equalizer()),
       h('header.top',
         H.phase === 'lobby' ? h('span.grow') : logo('sm'),
+        H.phase === 'lobby' || H.phase === 'pick' ? capChip() : null,
         h('div.code-pill', t('code'), h('b', code)),
         h('button.icon-btn', { 'aria-label': 'Plein écran', html: icon.fs, onclick: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()) }),
       ),
@@ -336,9 +379,40 @@ export async function startHost(root, code) {
       status === 'ok' ? h('span.tick', '✓') : null);
   }
 
+  // Écoute des vidéos : demandée à la création de la partie, réactivable dans le salon.
+  let capAsked = false, capMsg = '';
+  const capOk = canCapture();
+  onCaptureChange(() => refresh());
+  async function enableCapture() {
+    capAsked = true;
+    try { await askCapture(); capMsg = ''; } catch (e) { capMsg = e?.message === 'noaudio' ? t('capNoAudio') : t('capRefused'); }
+    root.querySelector('.cap-modal')?.remove();
+    refresh();
+  }
+  function capModal() {
+    if (!capOk || capAsked || captureOn() || H.phase !== 'lobby') return null;
+    return h('div.cap-modal', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'cap-t' },
+      h('div.cap-card',
+        h('span.cap-ico', { 'aria-hidden': 'true' }, '🎧'),
+        h('h2#cap-t', t('capTitle')),
+        h('p', t('capWhy')),
+        h('p.cap-how', t('capHow')),
+        h('p.small.muted', t('capPrivate')),
+        h('div.cap-actions',
+          h('button.btn.primary.big', { onclick: enableCapture }, t('capAllow')),
+          h('button.btn.ghost', { onclick: () => { capAsked = true; capMsg = t('capRefused'); refresh(); } }, t('capLater'))),
+      ));
+  }
+  function capChip() {
+    if (!capOk) return null;
+    if (captureOn()) return h('span.cap-chip.on', h('i', { 'aria-hidden': 'true' }), t('capOn'));
+    return h('button.cap-chip', { onclick: enableCapture, title: capMsg || t('capWhy') }, h('span', { 'aria-hidden': 'true' }, '🎧'), t('capEnable'));
+  }
+
   function lobby() {
     const ps = H.players.filter((p) => p.online), readyN = ps.filter((p) => !p.pending).length;
     return h('main.lobby',
+      capModal(),
       h('section.join-box',
         h('h1.sr-only', 'Music Contest'),
         logo('lg'),
@@ -557,6 +631,7 @@ export async function startHost(root, code) {
   addEventListener('resize', () => { if (H.phase === 'reveal' && !playback) paintStage(null); });
 
   // Reprise après un rechargement de la page : on reprend le tour en cours avec un nouveau chrono
+  if (saved) H.chains.forEach((c) => { if (c.song && !c.song.analyzed && !c.song.known) analyzeSong(c); });
   if (saved && (H.phase === 'draw' || H.phase === 'listen')) startRound(H.round);
   else if (saved && H.phase === 'pick') { if (H.settings.pick) setDeadline(H.settings.pick); botsPick(); }
   else if (saved && H.phase === 'between') { H.round + 1 < totalRounds() && !H.toReveal ? startRound(H.round + 1) : beginReveal(); }

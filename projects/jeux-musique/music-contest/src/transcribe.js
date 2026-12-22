@@ -57,12 +57,33 @@ export function transcribe(buffer, key, bpm, bars, instruments) {
   const beat = 60 / bpm, stepDur = beat / 4, steps = bars * 16, segDur = steps * stepDur;
   const total = mono.length / sr;
   if (total < segDur + 1) return null;
-  // 1. Passage le plus énergique (souvent le refrain)
-  let bestT = 0, bestE = -1;
-  for (let t = 1; t + segDur < total - 0.5; t += 0.5) {
-    let e = 0; for (let f = Math.floor(t * 100); f < (t + segDur) * 100; f++) e += B.low[f] + B.mid[f];
-    if (e > bestE) { bestE = e; bestT = t; }
+  // 1. Passage à relever : celui qui revient le plus dans l'extrait (le motif accrocheur, souvent le refrain),
+  //    départagé par l'énergie. On compare les notes entendues temps par temps (chroma).
+  const W = new Float32Array(N); for (let i = 0; i < N; i++) W[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (N - 1));
+  const R = new Float32Array(N), I = new Float32Array(N);
+  const nb = Math.floor((total - 0.2) / beat), chroma = [];
+  for (let b = 0; b < nb; b++) {
+    const c = Math.round((b + 0.5) * beat * sr) - N / 2, v = new Float32Array(12);
+    for (let i = 0; i < N; i++) { R[i] = (mono[c + i] || 0) * W[i]; I[i] = 0; }
+    fft(R, I);
+    for (let k = Math.ceil((60 * N) / sr); k < (2000 * N) / sr; k++) v[(((Math.round(midiOf((k * sr) / N)) % 12) + 12) % 12)] += Math.hypot(R[k], I[k]);
+    const n = Math.hypot(...v) || 1; chroma.push(v.map((x) => x / n));
   }
+  const L = bars * 4, cos = (a, b) => { let s2 = 0; for (let i = 0; i < 12; i++) s2 += a[i] * b[i]; return s2; };
+  const energy = (t) => { let e = 0; for (let f = Math.floor(t * 100); f < (t + segDur) * 100; f++) e += (B.low[f] || 0) + (B.mid[f] || 0); return e; };
+  const cand = [];
+  for (let i = 0; i + L <= nb; i++) {
+    let rep = 0;
+    for (let j = 0; j + L <= nb; j++) {
+      if (Math.abs(j - i) < L / 2) continue;
+      let m = 0; for (let k = 0; k < L; k++) m += cos(chroma[i + k], chroma[j + k]);
+      rep = Math.max(rep, m / L);
+    }
+    cand.push({ t: i * beat, rep, e: energy(i * beat) });
+  }
+  const eMax = Math.max(...cand.map((c) => c.e), 1e-9);
+  let bestT = 0, bestS = -1;
+  for (const c of cand) { const sc = c.rep + 0.35 * (c.e / eMax); if (sc > bestS) { bestS = sc; bestT = c.t; } }
   // 2. Calage de la grille : décalage (dans un temps) qui met le plus d'attaques de grave sur les temps
   let off = 0, bestO = -1;
   for (let o = 0; o < beat; o += 0.01) {

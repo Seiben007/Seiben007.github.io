@@ -3,10 +3,9 @@ import { connect, isLocal } from './net.js';
 import { t, setLang, getLang } from './i18n.js';
 import { h, icon, EMOJIS, logo } from './ui.js';
 import { avatarEl, drawAvatar, randomAvatar, PARTS, PART_KEYS } from './avatar.js';
-import { Engine, INSTRUMENTS, NOTE_NAMES, UNIVERSAL, keyName, jamMidis, drawingToEvents } from './music.js';
+import { Engine, INSTRUMENTS, NOTE_NAMES, jamMidis, drawingToEvents } from './music.js';
 import { Board } from './board.js';
-import { parseYouTube, embedUrl, videoTitle, cleanTitle, analyzeTitle } from './source.js';
-import { listenWithMic } from './analyze.js';
+import { parseYouTube, embedUrl, songTitle } from './source.js';
 
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* stockage indisponible */ } };
@@ -143,74 +142,24 @@ export function startPlayer(root, code) {
     root.replaceChildren(h('main.phone.pick',
       h('h1', t('pickTitle')), h('p.muted', t('pickHint')),
       h('div.row', input), h('div.row', searchBtn), err, box));
-    if (song.id) fillSong(box, true);
+    if (song.id) fillSong(box);
   }
 
-  async function fillSong(box, keep) {
-    const mode = view.keyMode;
+  // Le joueur choisit seulement la vidéo. Le PC trouve lui-même la tonalité et le tempo, sans rien afficher.
+  async function fillSong(box) {
     const frame = h('iframe.yt-mini', { src: embedUrl(song.id, song.start), allow: 'autoplay; encrypted-media', title: 'YouTube' });
-    const title = h('input.field', { value: song.title, placeholder: t('titleLbl'), 'aria-label': t('titleLbl') });
-    const status = h('div.status');
-    const keyBox = h('div.keybox');
     const validate = h('button.btn.primary.big', { onclick: () => {
-      song.title = title.value.trim();
-      const key = mode === 'universal' ? UNIVERSAL : song.key || UNIVERSAL;
-      song.msg = { t: 'song', song: { id: song.id, start: song.start, title: song.title, key, bpm: song.bpm } };
+      song.msg = { t: 'song', song: { id: song.id, start: song.start, title: song.title } };
       toHost(song.msg);
       song.sent = true; pickedScreen();
     } }, t('validate'));
-    box.replaceChildren(frame, mode === 'universal' ? null : h('label.lbl', t('titleLbl'), title), status, keyBox, validate);
-    const showKey = () => {
-      if (mode === 'universal') return;
-      const roots = h('select.field', { 'aria-label': t('key') }, NOTE_NAMES[getLang()].map((n, i) => h('option', { value: i, selected: song.key?.root === i }, n)));
-      const modes = h('select.field', { 'aria-label': t('key') }, ['major', 'minor'].map((m) => h('option', { value: m, selected: song.key?.mode === m }, keyName({ root: 0, mode: m }, getLang()).split(' ').slice(1).join(' '))));
-      const sync = () => { song.key = { root: +roots.value, mode: modes.value }; };
-      roots.onchange = modes.onchange = () => { sync(); engine.scale(song.key); };
-      if (!song.key) sync();
-      const bpm = h('b', `${song.bpm}`);
-      const step = (d) => { song.bpm = Math.max(60, Math.min(180, song.bpm + d)); bpm.textContent = song.bpm; };
-      keyBox.replaceChildren(
-        h('div.krow', h('span.lbl', t('key')), roots, modes, h('button.btn.small', { onclick: () => { sync(); engine.scale(song.key); } }, t('tryScale'))),
-        h('div.krow', h('span.lbl', t('tempo')), h('button.icon-btn.small', { 'aria-label': '−5 BPM', onclick: () => step(-5) }, '−'), bpm, h('span.muted', 'BPM'), h('button.icon-btn.small', { 'aria-label': '+5 BPM', onclick: () => step(5) }, '+')),
-      );
-    };
-    const micBtn = () => h('button.btn.ghost', { html: `${icon.mic}<span>${t('listenMic')}</span>`, onclick: async (e) => {
-      const b = e.currentTarget; b.disabled = true;
-      try {
-        status.replaceChildren(h('p.muted', t('micOn')), h('div.bar', h('i')));
-        const k = await listenWithMic(12, (p) => status.querySelector('.bar i')?.style.setProperty('width', `${p * 100}%`));
-        song.key = { root: k.root, mode: k.mode }; song.src = 'mic';
-        status.replaceChildren(h('p.ok', `${t('detected')} : ${keyName(song.key, getLang())}`));
-        showKey();
-      } catch { status.replaceChildren(h('p.err', t('noMatch'))); }
-      b.disabled = false;
-    } });
-    const analyse = async () => {
-      if (mode !== 'auto') { showKey(); if (mode === 'ear') status.replaceChildren(h('p.muted', t('chooseEar'))); return; }
-      if (!title.value.trim()) { status.replaceChildren(h('p.err', t('noTitle')), micBtn(), h('p.small.muted', t('chooseEar'))); showKey(); title.focus(); return; }
-      status.replaceChildren(h('p.muted.wait-dots', t('analyzing')));
-      let res = null;
-      try { res = await analyzeTitle(cleanTitle(title.value) || title.value, engine.ensure()); } catch { res = null; }
-      if (res) {
-        song.key = { root: res.root, mode: res.mode }; song.bpm = res.bpm; song.src = 'deezer'; song.match = res.match;
-        status.replaceChildren(h('p.ok', `${t('detected')} : ${keyName(song.key, getLang())} · ${res.bpm} BPM`), res.match ? h('p.small.muted', `${t('from')} ${res.match}`) : null,
-          h('button.btn.small.ghost', { onclick: analyse }, t('reanalyze')));
-      } else {
-        status.replaceChildren(h('p.err', t('noMatch')), micBtn(), h('p.small.muted', t('chooseEar')));
-      }
-      showKey();
-    };
-    title.addEventListener('change', () => { song.title = title.value.trim(); analyse(); });
-    if (keep && song.title) { showKey(); if (song.match) status.replaceChildren(h('p.ok', `${t('detected')} : ${keyName(song.key, getLang())}`)); return; }
-    const info = await videoTitle(song.id);
-    if (info) { song.title = info.title; title.value = info.title; }
-    analyse();
+    box.replaceChildren(frame, validate);
+    if (!song.title) { const id = song.id, tt = await songTitle(id); if (song.id === id && tt) { song.title = tt; if (song.sent) { song.msg.song.title = tt; toHost(song.msg); } } }
   }
 
   function pickedScreen() {
     root.replaceChildren(h('main.phone.center-all',
       avatarEl(profile.av, 120, 'av big'), h('h1', `${t('songOk')} ✓`), h('p.lead', song.title || ''),
-      view.keyMode !== 'universal' && song.key ? h('p.muted', `${keyName(song.key, getLang())} · ${song.bpm} BPM`) : null,
       h('button.btn', { onclick: () => { song.sent = false; pickScreen(); } }, t('edit'))));
   }
 
@@ -250,7 +199,6 @@ export function startPlayer(root, code) {
       h('h1', t(first ? 'listenTitle0' : 'listenTitleN')),
       h('p.muted', t(first ? 'listenHint0' : 'listenHintN')),
       media,
-      h('span.key-tag', keyName(v.key, getLang())),
       readyBtn, note,
     ));
   }
@@ -293,7 +241,7 @@ export function startPlayer(root, code) {
     const yt = v.song ? h('iframe.yt-strip', { src: embedUrl(v.song.id, v.song.start), allow: 'autoplay; encrypted-media', title: 'YouTube' }) : null;
     const sentLayer = h('div.sent-layer', h('p', t('sent')), h('button.btn', { onclick: () => { sentFinal = false; lastFinal = null; board.editable = true; toHost({ t: 'draw', round: v.round, d: board.drawing, final: false }); root.querySelector('.draw').classList.remove('locked'); } }, t('edit')));
     root.replaceChildren(h(`main.draw${sentFinal ? '.locked' : ''}`,
-      h('div.draw-top', h('button.tool.icon.land-btn', { 'aria-label': t('landscape'), title: t('landscape'), html: icon.rotate, onclick: toggleLandscape }), h('p.prompt', v.round === 0 ? (v.song ? t('drawTitle0') : t('noSong')) : t('drawTitleN')), h('span.key-tag', keyName(v.key, getLang()))),
+      h('div.draw-top', h('button.tool.icon.land-btn', { 'aria-label': t('landscape'), title: t('landscape'), html: icon.rotate, onclick: toggleLandscape }), h('p.prompt', v.round === 0 ? (v.song ? t('drawTitle0') : t('noSong')) : t('drawTitleN'))),
       tools,
       h('div.board-wrap', canvas, sentLayer),
       h('div.draw-bottom', yt, listenBtn, mineBtn, h('span.grow'), doneBtn),

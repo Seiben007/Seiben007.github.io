@@ -382,3 +382,20 @@ body.force-land .yt-strip { width: 100%; height: 84px; }
 .field.small { padding: .5em .75em; font-size: .85rem; border-radius: 10px; }
 .field.bad { border-color: var(--err); }
 @media (max-width: 1320px) { .bot-song { grid-template-columns: 30px 90px 1fr 1fr; } }
+
+/* Écoute des vidéos par le PC */
+.yt-probe { position: fixed; right: 0; bottom: 0; width: 320px; height: 180px; border: 0; opacity: 0; pointer-events: none; z-index: -1; }
+.cap-modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 24px; background: color-mix(in srgb, var(--bg) 70%, transparent); backdrop-filter: blur(6px); animation: fade .25s ease both; }
+.cap-card { max-width: 540px; background: var(--panel); border: 2px solid var(--violet); border-radius: 24px; padding: 30px 32px; box-shadow: 8px 8px 0 var(--green); display: grid; gap: 12px; }
+main.lobby .cap-card h2 { font-family: 'Bungee', sans-serif; font-weight: 400; font-size: 1.35rem; line-height: 1.2; color: var(--green); margin: 0; text-transform: none; letter-spacing: .02em; }
+.cap-card p { margin: 0; line-height: 1.5; }
+.cap-ico { font-size: 2.2rem; }
+.cap-how { background: color-mix(in srgb, var(--violet) 18%, transparent); border-radius: 12px; padding: 10px 14px; }
+.cap-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.cap-chip { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 8px 14px; font: 600 .85rem 'Inter Variable', system-ui, sans-serif; border: 1.5px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; }
+button.cap-chip:hover { border-color: var(--green); }
+.cap-chip.on { border-color: var(--green); color: var(--green); cursor: default; }
+.cap-chip.on i { width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: pulse 1.4s ease-in-out infinite; }
+@keyframes fade { from { opacity: 0; } }
+@keyframes pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .cap-modal, .cap-chip.on i { animation: none; } }

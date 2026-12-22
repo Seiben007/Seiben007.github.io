@@ -67,11 +67,28 @@ async function workersAI(env, messages) {
 // Music Contest : extrait de 30 s d'un titre, trouvé sur Deezer (API publique, sans clé).
 // Le jeu en a besoin pour analyser la tonalité : la page ne peut pas lire l'extrait directement
 // (Deezer n'autorise pas les autres sites à le lire). Réservé aux pages du portfolio.
+// Deezer renvoie toujours quelque chose, même quand le morceau n'existe pas chez lui
+// (« Squeezie Top 1 » donnait « Canard »). On ne garde un résultat que si tous les mots de son titre
+// sont dans la recherche, et au moins un mot de l'artiste (ou un titre assez long pour être sûr).
+const words = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/\((feat|ft)[^)]*\)|\b(feat|ft)\.? .*$/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
+function bestHit(q, list) {
+  const qw = new Set(words(q));
+  const ok = list.map((d) => {
+    const tw = words(d.title_short || d.title), artist = words(d.artist?.name).some((w) => w.length > 1 && qw.has(w));
+    if (!d.preview || !tw.length || !tw.every((w) => qw.has(w)) || (!artist && tw.join('').length < 12)) return null;
+    return { d, artist, n: tw.length };
+  }).filter(Boolean);
+  // le bon artiste d'abord (pas une reprise), puis le titre le plus complet (« Get Lucky » plutôt que « Lucky »), puis le plus écouté
+  ok.sort((a, b) => b.artist - a.artist || b.n - a.n || (b.d.rank || 0) - (a.d.rank || 0));
+  return ok[0]?.d || null;
+}
+
 async function extrait(req, cors) {
   const q = (new URL(req.url).searchParams.get('q') || '').trim().slice(0, 160);
   if (!q) return json({ error: 'empty' }, 400, cors);
-  const res = await fetch(`https://api.deezer.com/search?limit=1&q=${encodeURIComponent(q)}`);
-  const hit = res.ok ? (await res.json())?.data?.[0] : null;
+  const res = await fetch(`https://api.deezer.com/search?limit=15&q=${encodeURIComponent(q)}`);
+  const hit = res.ok ? bestHit(q, (await res.json())?.data || []) : null;
   if (!hit?.preview) return json({ error: 'not found' }, 404, cors);
   const url = new URL(hit.preview);
   if (!url.hostname.endsWith('.dzcdn.net')) return json({ error: 'bad source' }, 502, cors);
