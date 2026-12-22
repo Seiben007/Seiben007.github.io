@@ -458,3 +458,8 @@ button.cap-chip:hover { border-color: var(--green); }
 .refrain-sum ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
 .refrain-sum li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .refrain-sum li span:last-child { color: var(--muted); }
+
+/* Style de batterie choisi par le joueur */
+.style-sel { flex: none; appearance: none; border: 1.5px solid var(--line); background: var(--panel2); color: var(--fg); border-radius: 999px; padding: .45em 1em; font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer; }
+.style-sel:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.style-chip { padding: .3em .8em; border-radius: 999px; background: var(--panel2); border: 1.5px solid var(--line); font-weight: 600; }

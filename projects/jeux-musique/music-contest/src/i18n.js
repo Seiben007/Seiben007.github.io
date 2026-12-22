@@ -57,7 +57,7 @@ const T = {
     refrainHint: 'Bonus : la voix chantée de la musique d’origine s’ajoute toute seule à ton dessin.',
     refrainNone2: 'Pas de voix trouvée dans cette musique : ton bonus est gardé.',
     refrainSum: 'Bonus Refrain', refrainNone: 'pas utilisé', refrainWhen: (r, song) => `tour ${r}, sur « ${song} »`,
-    style: 'Style', st_pop: 'Pop', st_rock: 'Rock', st_electro: 'Électro', st_trap: 'Trap', st_hiphop: 'Hip-hop', st_funk: 'Funk', st_ballad: 'Ballade',
+    drumStyle: 'Style de batterie', style: 'Style', st_pop: 'Pop', st_rock: 'Rock', st_electro: 'Électro', st_trap: 'Trap', st_hiphop: 'Hip-hop', st_funk: 'Funk', st_ballad: 'Ballade',
     // choix de la musique
     pickTitle: 'Choisis ta musique',
     pickHint: 'Colle le lien d’une vidéo YouTube (musique, remix, création…). Garde-la secrète !',
@@ -183,7 +183,7 @@ const T = {
     refrainHint: 'Bonus: the sung line of the original song is added to your drawing automatically.',
     refrainNone2: 'No voice found in this song: your bonus is kept.',
     refrainSum: 'Chorus bonus', refrainNone: 'not used', refrainWhen: (r, song) => `round ${r}, on “${song}”`,
-    style: 'Style', st_pop: 'Pop', st_rock: 'Rock', st_electro: 'Electro', st_trap: 'Trap', st_hiphop: 'Hip-hop', st_funk: 'Funk', st_ballad: 'Ballad',
+    drumStyle: 'Drum style', style: 'Style', st_pop: 'Pop', st_rock: 'Rock', st_electro: 'Electro', st_trap: 'Trap', st_hiphop: 'Hip-hop', st_funk: 'Funk', st_ballad: 'Ballad',
     pickTitle: 'Pick your song',
     pickHint: 'Paste a YouTube video link (song, remix, creation…). Keep it secret!',
     paste: 'Paste the YouTube link here',

@@ -1,6 +1,6 @@
 // Le tableau : une timeline (temps de gauche à droite, hauteur de bas en haut) sur laquelle on dessine.
 // Chaque couleur est un instrument ; chaque hauteur est une note de la gamme de la musique.
-import { rowsOf, rowMidi, SCALES, instById, drumStep } from './music.js';
+import { rowsOf, rowMidi, SCALES, instById, drumStep, withStyle } from './music.js';
 
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
@@ -88,8 +88,8 @@ export class Board {
     this.resize();
   }
   setKey(key, bars, groove = this.groove) { this.key = key; this.bars = bars; this.groove = groove; this.paint(); }
-  get drawing() { return { strokes: this.strokes.map((s) => ({ i: s.i, p: s.p.slice() })) }; }
-  set drawing(d) { this.strokes = (d?.strokes || []).map((s) => ({ i: s.i, p: s.p.slice() })); this.history = []; this.paint(); }
+  get drawing() { return { strokes: this.strokes.map((s) => ({ i: s.i, p: s.p.slice() })), ...(this.style ? { style: this.style } : {}) }; }
+  set drawing(d) { this.strokes = (d?.strokes || []).map((s) => ({ i: s.i, p: s.p.slice() })); if (d?.style) this.style = d.style; this.history = []; this.paint(); }
   resize() {
     // Taille de mise en page (sans la rotation éventuelle du mode paysage forcé)
     const r = { width: this.canvas.clientWidth, height: this.canvas.clientHeight }, dpr = Math.min(devicePixelRatio || 1, 2);
@@ -123,7 +123,7 @@ export class Board {
       if (this.tool === 'drums') {
         if (col === lastCol || now - lastHit < 60) return;
         // on entend les coups que ce pas jouera à cette densité (ou un charleston léger s'il n'y en a pas)
-        const hits = drumStep(col, row / (rows - 1), this.groove);
+        const hits = drumStep(col, row / (rows - 1), withStyle(this.groove, this.style));
         if (hits.length) hits.forEach(([k, v]) => this.engine.hit('drums', k, 0.1, 0.6 * v)); else if (col % 2 === 0) this.engine.hit('drums', 'hat', 0.1, 0.15);
       } else {
         if (row === lastRow || now - lastHit < 70) return;

@@ -3,7 +3,7 @@ import { connect, isLocal } from './net.js';
 import { t, setLang, getLang } from './i18n.js';
 import { h, icon, EMOJIS, logo } from './ui.js';
 import { avatarEl, drawAvatar, randomAvatar, PARTS, PART_KEYS } from './avatar.js';
-import { Engine, INSTRUMENTS, NOTE_NAMES, jamMidis, drawingToEvents } from './music.js';
+import { Engine, INSTRUMENTS, NOTE_NAMES, jamMidis, drawingToEvents, STYLE_IDS } from './music.js';
 import { Board } from './board.js';
 import { parseYouTube, embedUrl, songTitle } from './source.js';
 
@@ -259,8 +259,8 @@ export function startPlayer(root, code) {
     const updateMine = () => { const on = playing?.live; mineBtn.innerHTML = `${on ? icon.stop : icon.play}<span>${on ? t('stop') : t('play')}</span>`; mineBtn.classList.toggle('on', !!on); };
     let evSig = '', evCache = [];
     const liveEvents = () => {
-      const sig = board ? `${board.strokes.length}:${board.strokes.reduce((n, x) => n + x.p.length, 0)}:${board.strokes.at(-1)?.p.at(-1)}` : '';
-      if (sig !== evSig) { evSig = sig; evCache = board ? drawingToEvents({ strokes: board.strokes }, v.key, v.bars, v.groove) : []; }
+      const sig = board ? `${board.style}:${board.strokes.length}:${board.strokes.reduce((n, x) => n + x.p.length, 0)}:${board.strokes.at(-1)?.p.at(-1)}` : '';
+      if (sig !== evSig) { evSig = sig; evCache = board ? drawingToEvents({ strokes: board.strokes, style: board.style }, v.key, v.bars, v.groove) : []; }
       return evCache;
     };
     function playMine() {
@@ -301,8 +301,11 @@ export function startPlayer(root, code) {
     const sentLayer = h('div.sent-layer', h('p', t('sent')), h('button.btn', { onclick: () => { sentFinal = false; lastFinal = null; board.editable = true; toHost({ t: 'draw', round: v.round, d: board.drawing, final: false }); root.querySelector('.draw').classList.remove('locked'); } }, t('edit')));
     // Tableau vide : une ligne qui se dessine toute seule montre le geste, puis s'efface au premier trait
     const hint = h('div.board-hint', { 'aria-hidden': 'true', html: '<svg viewBox="0 0 200 60"><path d="M6 44 C 30 44, 34 16, 58 16 S 86 40, 110 34 S 150 8, 194 14" /></svg>' }, h('span', t('boardHint')));
+    // Style de batterie : choisi par le joueur (proposé d'après le morceau)
+    const styleSel = h('select.style-sel', { 'aria-label': t('drumStyle'), title: t('drumStyle'), onchange: () => { board.style = styleSel.value; board.onChange?.(); if (playing?.live) { /* la boucle suit toute seule */ } } },
+      STYLE_IDS.map((id) => h('option', { value: id }, `🥁 ${t('st_' + id)}`)));
     root.replaceChildren(h(`main.draw${sentFinal ? '.locked' : ''}`,
-      h('div.draw-top', h('button.tool.icon.land-btn', { 'aria-label': t('landscape'), title: t('landscape'), html: icon.rotate, onclick: toggleLandscape }), h('p.prompt', v.round === 0 ? (v.song ? t('drawTitle0') : t('noSong')) : t('drawTitleN'))),
+      h('div.draw-top', styleSel, h('button.tool.icon.land-btn', { 'aria-label': t('landscape'), title: t('landscape'), html: icon.rotate, onclick: toggleLandscape }), h('p.prompt', v.round === 0 ? (v.song ? t('drawTitle0') : t('noSong')) : t('drawTitleN'))),
       tools,
       h('div.board-wrap', canvas, hint, sentLayer),
       h('div.draw-bottom', yt, listenBtn, mineBtn, refrainBtn, h('span.grow'), doneBtn),
@@ -311,6 +314,8 @@ export function startPlayer(root, code) {
     const keep = board?.drawing;
     board = new Board(canvas, { key: v.key, bars: v.bars, groove: v.groove, engine, onChange: () => { clearTimeout(draftT); draftT = setTimeout(() => toHost({ t: 'draw', round: v.round, d: board.drawing, final: false }), 1500); } });
     if (keep) board.drawing = keep;
+    if (!board.style) board.style = STYLE_IDS.includes(v.groove?.style) ? v.groove.style : 'pop';
+    styleSel.value = board.style;
     const syncHint = () => hint.classList.toggle('gone', !!board.strokes.length || sentFinal);
     syncHint();
     canvas.addEventListener('pointerdown', () => hint.classList.add('gone'));

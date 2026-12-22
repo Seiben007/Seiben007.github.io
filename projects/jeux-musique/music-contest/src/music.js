@@ -145,7 +145,18 @@ function chordOf(set, max) {
   return out;
 }
 
-export function drawingToEvents(drawing, key, bars, groove = null) {
+// Le style de batterie est choisi par le joueur : le rythme du morceau, joué dans ce style
+const styled = new Map();
+export function withStyle(groove, style) {
+  if (!STYLES[style]) return groove;
+  const k = groove && typeof groove === 'object' ? groove : 'none';
+  if (!styled.has(k)) styled.set(k, {});
+  const m = styled.get(k);
+  return (m[style] ||= { ...(okGroove(groove) ? { k: groove.k, s: groove.s, h: groove.h } : {}), style });
+}
+export const STYLE_IDS = ['pop', 'rock', 'electro', 'trap', 'hiphop', 'funk', 'ballad'];
+export function drawingToEvents(drawing, key, bars, groove0 = null) {
+  const groove = withStyle(groove0, drawing?.style);
   const steps = bars * 16, rows = rowsOf(key), ev = [];
   const drumAt = new Map(); // pas → densité de batterie (0 à 1)
   const rowOf = (y) => Math.max(0, Math.min(rows - 1, Math.round((1 - y / 1000) * (rows - 1))));
@@ -221,6 +232,10 @@ export class Engine {
     this.out.threshold.value = -16; this.out.ratio.value = 4;
     this.master = ctx.createGain(); this.master.gain.value = 0.8;
     this.out.connect(this.master).connect(ctx.destination);
+    // sons du PC (minuteur, étapes) : leur propre sortie, plus forte, avec un limiteur pour ne pas saturer
+    this.fx = ctx.createGain(); this.fx.gain.value = 1.8;
+    const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -4; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.1;
+    this.fx.connect(lim).connect(ctx.destination);
     // Réverbe générée (bruit qui décroît) : pas de fichier à charger
     this.verb = ctx.createConvolver();
     const len = ctx.sampleRate * 2.2, ir = ctx.createBuffer(2, len, ctx.sampleRate);
@@ -242,7 +257,7 @@ export class Engine {
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.type = type; o.frequency.setValueAtTime(mtof(m), at);
       g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-      o.connect(g).connect(this.out);
+      o.connect(g).connect(this.fx);
       if (wet) { const w = ctx.createGain(); w.gain.value = wet; g.connect(w).connect(this.verbIn); }
       o.start(at); o.stop(at + dur + 0.03);
     };
@@ -254,7 +269,7 @@ export class Engine {
       const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
       n.buffer = this.noise; f.type = 'bandpass'; f.frequency.value = mtof(m) * 2; f.Q.value = 6;
       g.gain.setValueAtTime(vol * 1.4, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
-      n.connect(f).connect(g).connect(this.out); n.start(t, Math.random()); n.stop(t + 0.04);
+      n.connect(f).connect(g).connect(this.fx); n.start(t, Math.random()); n.stop(t + 0.04);
     };
     const chord = (ms, at, dur, vol) => ms.forEach((m) => tone(m, at, dur, vol, 'triangle', 0.8));
     switch (kind) {

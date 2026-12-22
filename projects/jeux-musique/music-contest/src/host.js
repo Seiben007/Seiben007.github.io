@@ -9,7 +9,7 @@ import { transcribe, grooveOf } from './transcribe.js';
 import { RELAY, cleanTitle, parseYouTube, songTitle } from './source.js';
 import { analyzeBuffer } from './analyze.js';
 import { canCapture, captureOn, askCapture, stopCapture, listenVideo, onCaptureChange } from './capture.js';
-import { Engine, INSTRUMENTS, UNIVERSAL, keyName, drawingToEvents, rowsOf, instId, styleOf } from './music.js';
+import { Engine, INSTRUMENTS, UNIVERSAL, keyName, drawingToEvents, rowsOf, instId, styleOf, STYLE_IDS } from './music.js';
 import { paintBoard } from './board.js';
 import { embedUrl, thumbUrl } from './source.js';
 
@@ -236,7 +236,8 @@ export async function startHost(root, code) {
       if (!s || c.song !== s) continue;
       probing = s;
       let buf = null;
-      if (captureOn() && H.phase !== 'reveal' && H.phase !== 'end') buf = await listenVideo(s.id, s.start, 24).catch(() => null);
+      // (seulement pendant le salon et le choix : tant que l'onglet est partagé, Chrome coupe tout son son, bips compris)
+      if (captureOn() && (H.phase === 'lobby' || H.phase === 'pick')) buf = await listenVideo(s.id, s.start, 24).catch(() => null);
       if (!buf) buf = await deezerAudio(s).catch(() => null);
       audioOf.set(s.id, Promise.resolve(buf));
       // la tonalité est figée dès que le premier dessin commence
@@ -253,7 +254,7 @@ export async function startHost(root, code) {
       probing = null;
       refresh(); save();
     }
-    if (!['lobby', 'pick'].includes(H.phase) && !(H.phase === 'listen' && H.round === 0)) stopCapture();
+    if (!['lobby', 'pick'].includes(H.phase)) stopCapture();
   }
   function botsListen(r) {
     if (r !== 0) return;
@@ -277,6 +278,8 @@ export async function startHost(root, code) {
         const voice = await Promise.race([refrainFor(c), new Promise((ok) => setTimeout(() => ok(null), 15000))]);
         if (voice && H.phase === 'draw' && H.round === r) { (H.used[b.pid] ||= []).push(r); d = { strokes: [...d.strokes, ...voice] }; } else refrained.delete(b.pid);
       }
+      // style de batterie : celui du morceau au premier tour, puis celui du dessin reçu (un bot faible se trompe parfois)
+      d.style = lv <= 2 && Math.random() < 0.3 ? STYLE_IDS[Math.floor(Math.random() * STYLE_IDS.length)] : r === 0 ? chainGroove(c)?.style : c.steps[r - 1]?.d?.style;
       if (H.phase === 'draw' && H.round === r) setDrawing(b.pid, sanitizeDrawing(d), true);
     }));
   }
@@ -363,6 +366,8 @@ export async function startHost(root, code) {
   function countdown() {
     if (H.phase !== 'pick') return;
     H.phase = 'countdown'; H.cd = 3; deadline = null;
+    // fin de l'écoute des vidéos : le PC retrouve sa voix pour le décompte (les musiques pas encore écoutées passent par Deezer)
+    stopCapture();
     const tok = H.startedAt;
     const tick = () => {
       if (H.startedAt !== tok || H.phase !== 'countdown') return;
@@ -699,12 +704,12 @@ export async function startHost(root, code) {
     const stage = h('div.stage');
     const caption = h('div.caption');
     if (it.type === 'orig') {
-      caption.append(h('span.kick', t('original')), h('b', c.song.title || t('songOf', showName(owner) || '…')), h('span.muted', `${t('keyOf')} : ${keyName(chainKey(c), getLang())} · ${chainBpm(c)} BPM · ${t('style')} : ${t('st_' + (chainGroove(c)?.style || 'pop'))}`));
+      caption.append(h('span.kick', t('original')), h('b', c.song.title || t('songOf', showName(owner) || '…')), h('span.muted', `${t('keyOf')} : ${keyName(chainKey(c), getLang())} · ${chainBpm(c)} BPM`));
       stage.append(h('iframe.yt', { src: embedUrl(c.song.id, c.song.start, '&autoplay=1&enablejsapi=1&controls=0'), allow: 'autoplay; encrypted-media', title: c.song.title || 'YouTube' }));
     } else {
       const by = player(it.by);
       const empty = !it.d?.strokes?.length;
-      caption.append(...[h('span.kick', t('step', it.k + 1, c.steps.length)), h('div.by', avatarEl(by?.av, 44), h('b', showName(by) ? t('versionBy', showName(by)) : '')), it.refrain ? h('span.refrain-chip', h('span', { 'aria-hidden': 'true' }, '🎤 '), t('refrainUsed')) : null, empty ? h('span.muted', `${showName(by) || ''} ${t('skipped')}`) : null].filter(Boolean));
+      caption.append(...[h('span.kick', t('step', it.k + 1, c.steps.length)), h('div.by', avatarEl(by?.av, 44), h('b', showName(by) ? t('versionBy', showName(by)) : '')), it.d?.style && it.d.strokes?.some((x) => x.i === 'drums') ? h('span.style-chip', `🥁 ${t('st_' + it.d.style)}`) : null, it.refrain ? h('span.refrain-chip', h('span', { 'aria-hidden': 'true' }, '🎤 '), t('refrainUsed')) : null, empty ? h('span.muted', `${showName(by) || ''} ${t('skipped')}`) : null].filter(Boolean));
       stage.append(h('canvas.big-board'));
     }
     const strip = h('div.strip', list.map((x, k) => {
@@ -800,5 +805,5 @@ function sanitizeDrawing(d) {
     .filter((s) => s && ok.has(instId(s.i)) && Array.isArray(s.p) && s.p.length >= 2)
     .map((s) => ({ i: instId(s.i), p: s.p.slice(0, 1200).map((v) => Math.max(0, Math.min(1000, v | 0))) }))
     .map((s) => (s.p.length % 2 ? { ...s, p: s.p.slice(0, -1) } : s));
-  return { strokes };
+  return { strokes, ...(STYLE_IDS.includes(d?.style) ? { style: d.style } : {}) };
 }
