@@ -167,6 +167,22 @@
   "v": "068f464c",
   "smv": "172386d8"
  },
+ "veilles/android-studio/google-io.webp": {
+  "w": 960,
+  "h": 643,
+  "sm": "veilles/android-studio/google-io-sm.webp",
+  "smw": 720,
+  "v": "53d895ff",
+  "smv": "39d27fa6"
+ },
+ "veilles/android-studio/premier-android.webp": {
+  "w": 960,
+  "h": 586,
+  "sm": "veilles/android-studio/premier-android-sm.webp",
+  "smw": 720,
+  "v": "9e091ac5",
+  "smv": "53f900bf"
+ },
  "veilles/claude-code/cover.webp": {
   "w": 1652,
   "h": 668,
@@ -174,6 +190,14 @@
   "smw": 720,
   "v": "f1928017",
   "smv": "6676df17"
+ },
+ "veilles/claude-code/developpeurs.webp": {
+  "w": 960,
+  "h": 640,
+  "sm": "veilles/claude-code/developpeurs-sm.webp",
+  "smw": 720,
+  "v": "e2947c4b",
+  "smv": "6c3f5397"
  },
  "veilles/claude-code/peintre.webp": {
   "w": 960,
@@ -222,6 +246,14 @@
   "smw": 720,
   "v": "b0501ed9",
   "smv": "30260ce9"
+ },
+ "veilles/tests-automatises/datacenter.webp": {
+  "w": 960,
+  "h": 640,
+  "sm": "veilles/tests-automatises/datacenter-sm.webp",
+  "smw": 720,
+  "v": "2bbf9c8c",
+  "smv": "b7bc3bc6"
  },
  "veilles/unreal-engine/architecture.webp": {
   "w": 994,
