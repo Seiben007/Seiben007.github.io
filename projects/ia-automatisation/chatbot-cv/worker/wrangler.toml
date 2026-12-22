@@ -16,3 +16,16 @@ class_name = "Salon"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Salon"]
+
+# Vigie : un Durable Object SQLite par site suivi (offre gratuite)
+[[durable_objects.bindings]]
+name = "VIGIE"
+class_name = "Vigie"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Vigie"]
+
+# Sondes de disponibilité de Vigie (déclencheurs planifiés gratuits)
+[triggers]
+crons = ["*/10 * * * *"]

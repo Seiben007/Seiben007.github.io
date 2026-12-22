@@ -3,6 +3,8 @@
 // ajoutées ici, donc ce relais ne peut pas servir d'IA « à tout faire » à d'autres.
 // Ordre d'essai : Groq (si la clé GROQ_API_KEY existe), puis l'IA de Cloudflare.
 import { buildMessages } from '../web/prompt.js';
+import { vigie, vigieCron } from './suivi.js';
+export { Vigie } from './suivi.js';
 
 const ALLOWED = ['https://seiben007.github.io'];
 const GROQ_MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3-32b'];
@@ -149,9 +151,12 @@ export class Salon {
 }
 
 export default {
+  // Sondes de disponibilité de Vigie, toutes les 10 minutes
+  async scheduled(_ev, env, ctx) { ctx.waitUntil(vigieCron(env)); },
   async fetch(req, env) {
     const origin = req.headers.get('Origin') || '';
     const path = new URL(req.url).pathname;
+    if (path.startsWith('/vigie/')) return vigie(req, env, path);
     const salle = path.match(/^\/salon\/([A-Z]{4})$/);
     if (salle && req.method === 'GET') {
       if (req.headers.get('Upgrade') !== 'websocket') return new Response('websocket attendu', { status: 426 });

@@ -427,11 +427,13 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
   /* Aperçu projets */
   .teaser { padding-top: 120px; }
   .teaser-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; margin-bottom: 32px; }
-  .cats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .cats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 1200px) { .cats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .cat { position: relative; overflow: hidden; border-radius: 28px; padding: 30px; min-height: 380px; display: flex; flex-direction: column; gap: 14px; }
   .cat-0 { background: var(--orange); color: #111; }
   .cat-1 { background: var(--green); color: #04200f; }
   .cat-2 { background: var(--ink); color: var(--ink-fg); }
+  .cat-3 { background: var(--card); color: var(--fg); }
   .cat-top { display: flex; justify-content: space-between; align-items: flex-start; }
   .cat-n { font-size: 72px; font-weight: 700; letter-spacing: -0.05em; line-height: 1; }
   .cat-name { font-size: 28px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; margin-top: auto; }

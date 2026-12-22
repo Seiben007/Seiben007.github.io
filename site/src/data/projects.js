@@ -5,12 +5,13 @@
 // tech : technologies (noms propres, non traduits) ; skills : compétences mises en avant, en FR et EN.
 export const categories = [
   { id: 'apps', key: 'cat.apps', color: 'var(--orange)' },
-  { id: 'ia', key: 'cat.ia', color: 'var(--green)' },
-  { id: 'data', key: 'cat.data', color: 'var(--ink)' },
+  { id: 'jeux', key: 'cat.jeux', color: 'var(--green)' },
+  { id: 'ia', key: 'cat.ia', color: 'var(--ink)' },
+  { id: 'data', key: 'cat.data', color: 'var(--muted)' },
 ];
 
 export const projects = [
-  // Applications & jeux
+  // Applications
   { cat: 'apps', folder: 'apps/budget-pwa', img: '/projets/budget.webp',
     tech: ['JavaScript', 'Vite', 'PWA', 'Service Worker', 'localStorage'], skills: { fr: ['UX mobile', 'Hors-ligne', 'Données sur l’appareil'], en: ['Mobile UX', 'Offline-first', 'On-device data'] },
     status: 'live', url: '/budget/', host: 'GitHub Pages (PWA)',
@@ -21,13 +22,18 @@ export const projects = [
     status: 'live', url: '/kanban/', host: 'GitHub Pages + P2P',
     fr: { title: 'Kanban collaboratif', desc: 'Tableaux colorés à plusieurs et en direct : emojis, étiquettes, checklists, glisser-déposer, confettis. Sans compte ni serveur.' },
     en: { title: 'Collaborative Kanban', desc: 'Colourful boards, together and live: emojis, labels, checklists, drag and drop, confetti. No account, no server.' } },
+  { cat: 'apps', folder: 'apps/vigie', img: '/projets/vigie.webp',
+    tech: ['Cloudflare Workers', 'Durable Objects', 'Web Crypto', 'PWA', 'Canvas', 'JavaScript'], skills: { fr: ['Monitoring', 'Chiffrement de bout en bout', 'Isolation des données', 'Data visualisation'], en: ['Monitoring', 'End-to-end encryption', 'Data isolation', 'Data visualisation'] },
+    status: 'live', url: '/vigie/', host: 'GitHub Pages (PWA) + Cloudflare Workers',
+    fr: { title: 'Vigie', desc: 'Le suivi de mon site en direct : visites, performance vécue, réseau, disponibilité et en-têtes de sécurité, avec une Terre où chaque visite s’allume en orange. Chacun peut y relier son site : ses données sont chiffrées avec une clé qui ne quitte jamais son appareil.' },
+    en: { title: 'Vigie', desc: 'Live monitoring of my site: visits, real-user performance, network, uptime and security headers, with an Earth where each visit lights up in orange. Anyone can link their own site: its data is encrypted with a key that never leaves their device.' } },
   // IA, machine learning & automatisation
   { cat: 'ia', folder: 'ia-automatisation/chatbot-cv', img: '/projets/chatbot.webp',
     tech: ['JavaScript', 'LLM', 'Cloudflare Workers', 'SVG'], skills: { fr: ['IA générative', 'Prompt design', 'UX conversationnelle'], en: ['Generative AI', 'Prompt design', 'Conversational UX'] },
     status: 'live', url: '/chatbot/', host: 'GitHub Pages (100 % navigateur)',
     fr: { title: 'Aymeric ?', desc: 'Chatbot sur mon CV, ultra minimaliste : chaque réponse s’écrit à la craie sur le tableau et, question après question, dessine une carte mentale. Les questions sans réponse deviennent des questions d’entretien.' },
     en: { title: 'Aymeric?', desc: 'An ultra-minimal chatbot about my resume: each answer is chalked onto the board and, question after question, draws a mind map. Unanswered questions become interview questions.' } },
-  { cat: 'ia', folder: 'machine-learning/the-way-of-the-maze', img: '/projets/maze.webp',
+  { cat: 'jeux', folder: 'machine-learning/the-way-of-the-maze', img: '/projets/maze.webp',
     tech: ['PyTorch', 'Python', 'RNN', 'GitHub Actions'], skills: { fr: ['Deep learning', 'Entraînement de modèle', 'Inférence navigateur'], en: ['Deep learning', 'Model training', 'In-browser inference'] },
     status: 'live', url: '/maze/', host: 'GitHub Pages + GitHub Actions',
     fr: { title: 'The Way of the Maze', desc: 'Jeu inversé : construis une forêt-labyrinthe pour piéger une IA. Réseau de neurones récurrent entraîné de zéro (PyTorch), exécuté dans le navigateur par un moteur maison.' },
@@ -48,12 +54,12 @@ export const projects = [
     status: 'live', url: '/musique/', host: 'GitHub Pages',
     fr: { title: 'Musique et générations', desc: 'Les styles écoutés par tranche d’âge (sondage de 735 personnes), le son des décennies (28 000 titres Spotify) et le Top Deezer du moment. Corrélations, modèle en étoile et kit Power BI.' },
     en: { title: 'Music and generations', desc: 'Styles listened to by age group (survey of 735 people), the sound of each decade (28,000 Spotify tracks) and today’s Deezer charts. Correlations, star schema and Power BI kit.' } },
-  { cat: 'apps', folder: 'jeux-musique/the-master-of-the-shapes', img: '/projets/shapes.webp',
+  { cat: 'jeux', folder: 'jeux-musique/the-master-of-the-shapes', img: '/projets/shapes.webp',
     tech: ['Three.js', 'WebGL', 'WebRTC', 'Vite'], skills: { fr: ['3D temps réel', 'Multijoueur', 'Game design'], en: ['Real-time 3D', 'Multiplayer', 'Game design'] },
     status: 'live', url: '/shapes/', host: 'GitHub Pages + WebRTC (P2P)',
     fr: { title: 'The Master of the Shapes', desc: 'Jeu multijoueur de devinettes : à son tour, on sculpte le mot secret en 3D (formes collées, couteau qui découpe, peinture) et les autres devinent. Rooms par lien, sans serveur.' },
     en: { title: 'The Master of the Shapes', desc: 'Multiplayer guessing game: on your turn, sculpt the secret word in 3D (stacked shapes, a knife that slices, paint) while the others guess. Link-based rooms, no server.' } },
-  { cat: 'apps', folder: 'jeux-musique/music-contest', img: '/projets/music-contest.webp',
+  { cat: 'jeux', folder: 'jeux-musique/music-contest', img: '/projets/music-contest.webp',
     tech: ['Web Audio', 'WebRTC', 'Canvas', 'Vite'], skills: { fr: ['Traitement du signal', 'Multijoueur', 'Game design'], en: ['Signal processing', 'Multiplayer', 'Game design'] },
     status: 'live', url: '/music-contest/', host: 'GitHub Pages + WebRTC (P2P)',
     fr: { title: 'Music Contest', desc: 'Le téléphone arabe de la musique : chacun recrée un morceau YouTube en le dessinant sur une timeline, le dessin passe au suivant qui ne fait que l’écouter… et l’écran révèle ce que la musique est devenue. Tonalité analysée dans le navigateur.' },

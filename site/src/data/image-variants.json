@@ -159,6 +159,22 @@
   "v": "47ef918c",
   "smv": "13ad503a"
  },
+ "projets/vigie-en.webp": {
+  "w": 1080,
+  "h": 675,
+  "sm": "projets/vigie-en-sm.webp",
+  "smw": 720,
+  "v": "58e01da9",
+  "smv": "3a22da7f"
+ },
+ "projets/vigie.webp": {
+  "w": 1080,
+  "h": 675,
+  "sm": "projets/vigie-sm.webp",
+  "smw": 720,
+  "v": "25777a98",
+  "smv": "81641d15"
+ },
  "veilles/android-studio/cover.webp": {
   "w": 1652,
   "h": 668,
