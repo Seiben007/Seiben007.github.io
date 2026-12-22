@@ -20,9 +20,26 @@ Dans le salon, « Ajouter un bot » ajoute un joueur simulé par l'écran (aucun
 Pratique pour tester seul, ou pour compléter une partie à 1 ou 2 joueurs (il en faut 3).
 
 - **Choix** : un morceau connu, avec sa tonalité et son tempo déjà renseignés. Pour tester, le PC peut imposer la musique de chaque bot (lien YouTube et titre) dans les options du salon.
-- **Dessin** : au premier tour, il écoute le son de la musique (la vidéo écoutée par le PC, sinon l'extrait Deezer), choisit le passage qui revient le plus (le motif accrocheur) et en relève la basse (à la croche), la mélodie et la batterie, en ne cherchant que les notes de la gamme (voir `src/transcribe.js`). Sans extrait, il compose des motifs dans la gamme.
+- **Dessin** : au premier tour, il écoute 24 s de la musique (la vidéo lue par le PC, sinon l'extrait Deezer) et s'y prend comme une oreille humaine (voir `src/transcribe.js`) :
+  1. il cale la grille sur les attaques, en affinant le tempo à ±1,5 % pour que les mesures se superposent sans dériver ;
+  2. il trouve la longueur du motif qui revient (1, 2 ou 4 mesures) et superpose toutes ses répétitions : ce qui est joué à chaque fois ressort, le reste s'efface ;
+  3. sur un spectre « blanchi » (chaque pic comparé à son voisinage, pour passer sous la batterie et la voix), il suit une ligne de basse et une ligne de mélodie (algorithme de Viterbi : garder une note ne coûte rien, sauter loin coûte plus), parmi les seules notes de la gamme ;
+  4. il en déduit les accords (un par demi-mesure) pour la nappe, et la batterie à partir des attaques graves, médiums et aiguës.
+
+  Vérifié sur 6 vrais morceaux (Billie Jean, Get Lucky, Shape of You, Blinding Lights, Someone Like You, Alors on danse) : les lignes de basse et les accords retrouvés suivent la grille du morceau (par exemple Get Lucky : Bm, D, F#m, E). Sans extrait, il compose des motifs dans la gamme.
   Aux relais, il imite le dessin reçu en se trompant un peu (décalages, oublis, ajouts, instrument changé),
   comme au téléphone arabe.
+
+## Dessiner
+
+Inspiré de l'ergonomie de [playmusictheory.net](https://playmusictheory.net/), sans changer le but (recréer une musique) :
+- **« Écouter mon dessin » tourne en boucle** : on continue à dessiner pendant la lecture, et chaque trait ajouté ou gommé s'entend au tour suivant de la tête de lecture.
+- **Les notes s'allument** quand la tête de lecture passe dessus.
+- **Encre faite main** : un trait plein bordé de petits points translucides.
+- **Un trait vertical ou un zigzag fait un accord** de 3 notes au plus (le milieu de chaque paquet de lignes touchées), jamais un amas de notes.
+- **La gomme coupe les traits** au lieu de les effacer en entier, et son cercle montre où elle passe.
+- **Un tableau vide montre le geste** : une ligne se dessine toute seule, avec une phrase (plus haut, plus aigu ; de gauche à droite, le temps), et elle disparaît au premier trait.
+- **Sur iPhone**, une piste muette jouée en boucle fait passer le son par la sortie média, pour que le bouton silencieux ne coupe pas le jeu.
 
 ## Options
 

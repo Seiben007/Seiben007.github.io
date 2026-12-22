@@ -25,11 +25,13 @@ export async function askCapture() {
   if (!s.getAudioTracks().length) { s.getTracks().forEach((t) => t.stop()); throw new Error('noaudio'); }
   stopCapture();
   stream = s;
-  s.getTracks().forEach((t) => t.addEventListener('ended', () => { if (stream === s) { stream = null; changed(); } }));
+  s.getTracks().forEach((t) => t.addEventListener('ended', () => { if (stream === s) { stream = null; document.querySelectorAll('iframe.yt-probe').forEach((f) => f.remove()); changed(); } }));
   changed();
   return true;
 }
 export function stopCapture() {
+  // aucun lecteur caché ne doit continuer sans le partage : il deviendrait audible
+  document.querySelectorAll('iframe.yt-probe').forEach((f) => { try { f.contentWindow?.postMessage(JSON.stringify({ event: 'command', func: 'stopVideo', args: [], id: 1, channel: 'widget' }), '*'); } catch { /* déjà parti */ } f.remove(); });
   if (!stream) return;
   const s = stream; stream = null;
   s.getTracks().forEach((t) => t.stop());
@@ -95,6 +97,7 @@ export async function listenVideo(id, start = 0, sec = 24) {
       let t0 = null;
       for (let i = 0; i < 60; i++) {
         await wait(250);
+        if (!captureOn() || !fr.isConnected) throw new Error('off');
         if (info.playerState === 1 && info.currentTime != null) { if (t0 == null) t0 = info.currentTime; else if (info.currentTime > t0 + 0.3) break; }
       }
       if (info.playerState !== 1) throw new Error('noplay');

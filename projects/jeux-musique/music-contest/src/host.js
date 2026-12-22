@@ -197,7 +197,7 @@ export async function startHost(root, code) {
       if (!s || c.song !== s) continue;
       probing = s;
       let buf = null;
-      if (captureOn()) buf = await listenVideo(s.id, s.start, 24).catch(() => null);
+      if (captureOn() && H.phase !== 'reveal' && H.phase !== 'end') buf = await listenVideo(s.id, s.start, 24).catch(() => null);
       if (!buf) buf = await deezerAudio(s).catch(() => null);
       audioOf.set(s.id, Promise.resolve(buf));
       // la tonalité est figée dès que le premier dessin commence
@@ -503,7 +503,8 @@ export async function startHost(root, code) {
   const items = (c) => [...(c.song ? [{ type: 'orig' }] : []), ...c.steps.map((s, k) => ({ type: 'step', k, ...s }))];
   function stopPlayback() {
     playback?.stop(); playback = null; cancelAnimationFrame(raf); clearTimeout(advanceTimer);
-    const yt = root.querySelector('iframe.yt'); yt?.remove();
+    // la vidéo d'origine : coupée net avant d'être retirée
+    document.querySelectorAll(H.phase === 'reveal' || H.phase === 'end' ? 'iframe.yt, iframe.yt-probe' : 'iframe.yt').forEach((yt) => { try { ytCmd(yt, 'stopVideo'); } catch { /* déjà partie */ } yt.remove(); });
   }
   function next() {
     const c = H.chains[H.rv.c], n = items(c).length;

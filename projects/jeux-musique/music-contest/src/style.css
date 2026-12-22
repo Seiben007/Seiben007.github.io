@@ -399,3 +399,14 @@ button.cap-chip:hover { border-color: var(--green); }
 @keyframes fade { from { opacity: 0; } }
 @keyframes pulse { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .cap-modal, .cap-chip.on i { animation: none; } }
+
+/* Tableau vide : le geste montré par une ligne qui se dessine */
+.board-wrap { position: relative; }
+.board-hint { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 6px; pointer-events: none; transition: opacity .35s; padding: 12px; text-align: center; }
+.board-hint svg { width: min(58%, 260px); overflow: visible; }
+.board-hint path { fill: none; stroke: var(--violet); stroke-width: 5; stroke-linecap: round; opacity: .5; stroke-dasharray: 260; stroke-dashoffset: 260; animation: hint-draw 2.6s ease-in-out infinite; }
+.board-hint span { font-size: .85rem; color: #6b6380; background: rgba(255, 255, 255, .85); border-radius: 999px; padding: 4px 12px; }
+.board-hint.gone { opacity: 0; }
+@keyframes hint-draw { 0% { stroke-dashoffset: 260; } 55%, 80% { stroke-dashoffset: 0; opacity: .5; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .board-hint path { animation: none; stroke-dashoffset: 0; } }
+.draw-bottom .btn.on { border-color: var(--green); color: var(--green); }

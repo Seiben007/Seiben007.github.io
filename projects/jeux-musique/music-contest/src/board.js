@@ -5,7 +5,7 @@ import { rowsOf, rowMidi, SCALES, instById } from './music.js';
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
 // Dessine une timeline (sert aussi aux miniatures de l'écran de révélation)
-export function paintBoard(ctx, w, h, drawing, key, bars, { playhead = null, grid = true, line = null } = {}) {
+export function paintBoard(ctx, w, h, drawing, key, bars, { playhead = null, grid = true, line = null, eraser = null } = {}) {
   ctx.clearRect(0, 0, w, h);
   ctx.fillStyle = css('--paper') || '#fff';
   ctx.fillRect(0, 0, w, h);
@@ -25,18 +25,49 @@ export function paintBoard(ctx, w, h, drawing, key, bars, { playhead = null, gri
   const lw = line || Math.max(3, Math.min(w, h * 1.6) * 0.012);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   for (const s of drawing?.strokes || []) {
-    const p = s.p;
-    ctx.strokeStyle = ctx.fillStyle = instById[s.i]?.color || '#888';
-    ctx.lineWidth = lw;
+    const p = s.p, color = instById[s.i]?.color || '#888';
+    ctx.strokeStyle = ctx.fillStyle = color;
     if (p.length === 2) { ctx.beginPath(); ctx.arc((p[0] / 1000) * w, (p[1] / 1000) * h, lw * 0.75, 0, 7); ctx.fill(); continue; }
-    ctx.beginPath();
-    for (let k = 0; k < p.length; k += 2) { const x = (p[k] / 1000) * w, y = (p[k + 1] / 1000) * h; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
-    ctx.stroke();
+    const path = new Path2D();
+    for (let k = 0; k < p.length; k += 2) { const x = (p[k] / 1000) * w, y = (p[k + 1] / 1000) * h; k ? path.lineTo(x, y) : path.moveTo(x, y); }
+    // Encre « faite main » : un trait plein, puis deux bordures de petits points translucides,
+    // tirées au hasard mais toujours pareilles pour un même trait (graine = son premier point).
+    let seed = ((p[0] * 7919 + p[1] * 104729 + p.length) >>> 0) || 1;
+    const rand = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+    ctx.globalAlpha = 1; ctx.setLineDash([]); ctx.lineWidth = lw; ctx.stroke(path);
+    ctx.globalAlpha = 0.35 + rand() * 0.2; ctx.lineWidth = lw * (1.5 + rand() * 0.25);
+    ctx.setLineDash([lw * (0.25 + rand() * 0.2), lw * (1 + rand() * 0.6)]); ctx.lineDashOffset = rand() * 10; ctx.stroke(path);
+    ctx.globalAlpha = 0.16 + rand() * 0.12; ctx.lineWidth = lw * (1.9 + rand() * 0.35);
+    ctx.setLineDash([lw * (0.2 + rand() * 0.15), lw * (2.2 + rand() * 1.4)]); ctx.lineDashOffset = rand() * 10; ctx.stroke(path);
+    ctx.globalAlpha = 1; ctx.setLineDash([]);
   }
   if (playhead != null) {
     const x = Math.round(playhead * w);
     ctx.fillStyle = css('--head') || '#111';
     ctx.fillRect(x - 1.5, 0, 3, h);
+    // Les notes qui sonnent s'allument là où la tête de lecture croise un trait
+    for (const s of drawing?.strokes || []) {
+      const p = s.p, color = instById[s.i]?.color || '#888';
+      let lastY = null;
+      const lit = (y) => {
+        if (lastY != null && Math.abs(y - lastY) < lw * 2) return; lastY = y;
+        ctx.globalAlpha = 0.3; ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, lw * 2.4, 0, 7); ctx.fill();
+        ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(x, y, lw * 1.25, 0, 7); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, lw * 0.55, 0, 7); ctx.fill();
+      };
+      if (p.length === 2) { const px = (p[0] / 1000) * w; if (Math.abs(px - x) < w / (bars * 16)) lit((p[1] / 1000) * h); continue; }
+      for (let k = 2; k < p.length; k += 2) {
+        const ax = (p[k - 2] / 1000) * w, bx = (p[k] / 1000) * w;
+        if ((ax - x) * (bx - x) > 0 || ax === bx) continue;
+        const ay = (p[k - 1] / 1000) * h, by = (p[k + 1] / 1000) * h;
+        lit(ay + ((by - ay) * (x - ax)) / (bx - ax));
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+  if (eraser) { // le rond de la gomme, à la taille de ce qu'elle efface
+    ctx.strokeStyle = 'rgba(22, 18, 31, .55)'; ctx.fillStyle = 'rgba(255, 255, 255, .35)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(eraser[0], eraser[1], eraser[2], 0, 7); ctx.fill(); ctx.stroke();
   }
 }
 
@@ -61,7 +92,7 @@ export class Board {
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.paint();
   }
-  paint() { if (this.w) paintBoard(this.ctx, this.w, this.h, { strokes: this.strokes }, this.key, this.bars, { playhead: this.playhead }); }
+  paint() { if (this.w) paintBoard(this.ctx, this.w, this.h, { strokes: this.strokes }, this.key, this.bars, { playhead: this.playhead, eraser: this.eraserAt }); }
   setPlayhead(p) { this.playhead = p; this.paint(); }
   snapshot() { this.history.push(this.strokes.map((s) => ({ i: s.i, p: s.p.slice() }))); if (this.history.length > 60) this.history.shift(); }
   undo() { if (!this.history.length) return; this.strokes = this.history.pop(); this.paint(); this.onChange?.(); }
@@ -92,19 +123,39 @@ export class Board {
       }
       lastRow = row; lastCol = col; lastHit = now;
     };
+    // Gomme : un rond qui coupe les traits qu'il touche (on garde les morceaux de chaque côté)
+    const R = 18;
+    let erased = false;
     const erase = ([x, y]) => {
-      const ax = this.w / 1000, ay = this.h / 1000, R = 14;
-      const before = this.strokes.length;
-      this.strokes = this.strokes.filter((s) => { for (let k = 0; k < s.p.length; k += 2) if (Math.hypot((s.p[k] - x) * ax, (s.p[k + 1] - y) * ay) < R) return false; return true; });
-      if (this.strokes.length !== before) { this.paint(); this.onChange?.(); }
+      const ax = this.w / 1000, ay = this.h / 1000, out = [];
+      let changed = false;
+      for (const s of this.strokes) {
+        let piece = [], hit = false;
+        const flush = () => { if (piece.length) out.push({ i: s.i, p: piece }); piece = []; };
+        for (let k = 0; k < s.p.length; k += 2) {
+          if (Math.hypot((s.p[k] - x) * ax, (s.p[k + 1] - y) * ay) < R) { hit = true; flush(); }
+          else piece.push(s.p[k], s.p[k + 1]);
+        }
+        flush();
+        if (hit) changed = true;
+      }
+      if (changed) { this.strokes = out; erased = true; this.paint(); }
     };
+    // Une gomme passée vite : on efface aussi entre deux positions du doigt
+    let lastE = null;
+    const eraseAlong = (p) => {
+      const l = lastE || p, d = Math.hypot((p[0] - l[0]) * this.w, (p[1] - l[1]) * this.h) / 1000, n = Math.max(1, Math.ceil(d / (R * 0.6)));
+      for (let i = 1; i <= n; i++) erase([l[0] + ((p[0] - l[0]) * i) / n, l[1] + ((p[1] - l[1]) * i) / n]);
+      lastE = p;
+    };
+    const ring = (p, on) => { this.eraserAt = on ? [(p[0] / 1000) * this.w, (p[1] / 1000) * this.h, R] : null; };
     c.addEventListener('pointerdown', (e) => {
       if (pid !== null || !this.editable) return;
       e.preventDefault(); pid = e.pointerId; c.setPointerCapture(pid);
       this.engine?.ensure();
       this.snapshot();
       const p = pos(e); lastRow = lastCol = -1;
-      if (this.tool === 'eraser') { erase(p); return; }
+      if (this.tool === 'eraser') { lastE = null; erased = false; ring(p, true); eraseAlong(p); this.paint(); return; }
       cur = { i: this.tool, p: [...p] }; this.strokes.push(cur); sound(...p); this.paint();
     });
     c.addEventListener('pointermove', (e) => {
@@ -112,7 +163,7 @@ export class Board {
       const evs = e.getCoalescedEvents?.() || [e];
       for (const ev of evs) {
         const p = pos(ev);
-        if (this.tool === 'eraser') { erase(p); continue; }
+        if (this.tool === 'eraser') { ring(p, true); eraseAlong(p); continue; }
         const n = cur.p.length, dx = (p[0] - cur.p[n - 2]) * this.w, dy = (p[1] - cur.p[n - 1]) * this.h;
         if (Math.hypot(dx, dy) < 4000) continue; // moins de 4 px : on ignore
         cur.p.push(...p); sound(...p);
@@ -122,6 +173,7 @@ export class Board {
     const end = (e) => {
       if (e.pointerId !== pid) return;
       pid = null;
+      if (this.tool === 'eraser') { ring(null, false); lastE = null; if (erased) this.onChange?.(); }
       if (cur) { if (cur.p.length > 600) cur.p = simplify(cur.p); cur = null; this.onChange?.(); }
       this.paint();
     };

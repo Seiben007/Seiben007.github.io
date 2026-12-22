@@ -43,41 +43,58 @@ export const instById = Object.fromEntries(INSTRUMENTS.map((i, n) => [i.id, { ..
 /* ---------- Dessin → notes ---------- */
 // Un dessin : { strokes: [{ i: id d'instrument, p: [x0, y0, x1, y1, …] }] }, x et y de 0 à 1000
 // (x = temps, y = hauteur, 0 en haut). La grille fait 16 pas par mesure.
+// Paquets de rangées voisines → leur milieu (au plus `max` notes, du bas vers le haut)
+function chordOf(set, max) {
+  const rs = [...set].sort((a, b) => a - b), out = [];
+  for (let i = 0; i < rs.length && out.length < max;) { let j = i; while (j + 1 < rs.length && rs[j + 1] === rs[j] + 1) j++; out.push(Math.round((rs[i] + rs[j]) / 2)); i = j + 1; }
+  return out;
+}
+
 export function drawingToEvents(drawing, key, bars) {
   const steps = bars * 16, rows = rowsOf(key), ev = [];
   const rowOf = (y) => Math.max(0, Math.min(rows - 1, Math.round((1 - y / 1000) * (rows - 1))));
   for (const st of drawing?.strokes || []) {
     const p = st.p || [];
     if (p.length < 2) continue;
-    const cols = new Map();
+    // Pour chaque pas de temps, toutes les hauteurs que le trait touche (un trait vertical touche plusieurs notes)
+    const cols = new Map(); // pas → Set de rangées
     const colOf = (x) => Math.max(0, Math.min(steps - 1, Math.floor((x / 1000) * steps)));
-    if (p.length === 2) cols.set(colOf(p[0]), p[1]);
+    const touch = (c, y) => { if (!cols.has(c)) cols.set(c, new Set()); cols.get(c).add(rowOf(y)); };
+    if (p.length === 2) touch(colOf(p[0]), p[1]);
     for (let k = 2; k < p.length; k += 2) {
       const x0 = p[k - 2], y0 = p[k - 1], x1 = p[k], y1 = p[k + 1];
       const c0 = colOf(Math.min(x0, x1)), c1 = colOf(Math.max(x0, x1));
       for (let c = c0; c <= c1; c++) {
         const cx = ((c + 0.5) / steps) * 1000;
         const f = x1 === x0 ? 1 : Math.max(0, Math.min(1, (cx - x0) / (x1 - x0)));
-        cols.set(c, y0 + (y1 - y0) * f);
+        if (c0 === c1) { // segment vertical dans un même pas : il couvre toutes les rangées entre ses deux bouts
+          const r0 = rowOf(y0), r1 = rowOf(y1);
+          for (let r = Math.min(r0, r1); r <= Math.max(r0, r1); r++) { if (!cols.has(c)) cols.set(c, new Set()); cols.get(c).add(r); }
+        } else touch(c, y0 + (y1 - y0) * f);
       }
     }
     const list = [...cols.entries()].sort((a, b) => a[0] - b[0]);
     if (st.i === 'drums') {
       // Batterie : grosse caisse en bas, caisse claire au milieu, charleston en haut ; un coup par croche.
       const start = list[0][0];
-      for (const [c, y] of list) {
+      for (const [c, set] of list) {
         if (list.length > 1 && (c - start) % 2) continue;
-        const r = rowOf(y) / (rows - 1);
-        ev.push({ i: 'drums', d: r < 0.34 ? 'kick' : r < 0.67 ? 'snare' : 'hat', t: c, len: 1 });
+        for (const row of chordOf(set, 3)) { const r = row / (rows - 1); ev.push({ i: 'drums', d: r < 0.34 ? 'kick' : r < 0.67 ? 'snare' : 'hat', t: c, len: 1 }); }
       }
       continue;
     }
-    let cur = null;
-    for (const [c, y] of list) {
-      const row = rowOf(y);
-      if (cur && cur.row === row && c === cur.t + cur.len) { cur.len++; continue; }
-      cur = { i: st.i, row, midi: rowMidi(key, row), t: c, len: 1 };
-      ev.push(cur);
+    // Comme sur un instrument à dessiner : à chaque instant, chaque paquet de rangées voisines touchées
+    // donne une seule note (son milieu). Un gribouillis ne fait donc jamais un amas de notes collées,
+    // et un trait qui repasse plus haut ou plus bas au même instant (zigzag, boucle) fait un accord de 3 notes au plus.
+    const open = new Map(); // rangée → note en cours
+    for (const [c, set] of list) {
+      const now = chordOf(set, st.i === 'pad' ? 1 : 3);
+      for (const row of now) {
+        const cur = open.get(row);
+        if (cur && c === cur.t + cur.len) { cur.len++; continue; }
+        const e = { i: st.i, row, midi: rowMidi(key, row), t: c, len: 1 };
+        ev.push(e); open.set(row, e);
+      }
     }
   }
   // Une note isolée d'un seul pas sonne comme un clic : on lui donne au moins une croche.
@@ -88,11 +105,18 @@ export function drawingToEvents(drawing, key, bars) {
 }
 
 /* ---------- Instruments ---------- */
+const SILENT = 'data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
+let silentTrack = null;
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden) silentTrack?.pause(); });
 const mtof = (m) => 440 * 2 ** ((m - 69) / 12);
 
 export class Engine {
   constructor() { this.ctx = null; }
   ensure() {
+    // iPhone : le bouton silencieux coupe le son Web Audio. Un son muet joué en boucle par un <audio>
+    // fait passer la page sur la sortie « lecture », comme une vidéo, et le jeu s'entend quand même.
+    if (!silentTrack && typeof Audio !== 'undefined') { silentTrack = new Audio(SILENT); silentTrack.loop = true; silentTrack.setAttribute('playsinline', ''); }
+    if (silentTrack?.paused && !document.hidden) silentTrack.play().catch(() => {});
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return this.ctx; }
     const ctx = (this.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }));
     this.out = ctx.createDynamicsCompressor();
@@ -225,6 +249,42 @@ export class Engine {
       const t = ctx.currentTime;
       [bus.dry, bus.wet].forEach((g) => { g.gain.setTargetAtTime(0, t, 0.04); setTimeout(() => g.disconnect(), 400); });
     }
+    return h;
+  }
+
+  // Boucle « vivante » : les notes sont relues à chaque pas, juste avant d'être jouées.
+  // Ce qu'on dessine pendant la lecture s'entend dès que la tête de lecture passe dessus.
+  // getEvents() renvoie la liste à jour (elle n'est recalculée que quand le dessin change).
+  playLive(getEvents, bpm, bars) {
+    const ctx = this.ensure(), step = 60 / bpm / 4, steps = bars * 16, total = steps * step;
+    const bus = this.bus(1);
+    const start = ctx.currentTime + 0.06;
+    let next = 0, stopped = false; // prochain pas à programmer (compté depuis le départ)
+    const pump = () => {
+      if (stopped) return;
+      const until = ctx.currentTime + 0.15;
+      while (start + next * step < until) {
+        const t = start + next * step, s = next % steps, ev = getEvents();
+        for (const e of ev) {
+          if (e.t !== s) continue;
+          if (e.i === 'drums') this.drum(bus, e.d, t);
+          else this.voice(bus, e.i, e.chord || e.midi, t, Math.min(e.len, steps - s) * step * 0.96);
+        }
+        next++;
+      }
+    };
+    pump();
+    const timer = setInterval(pump, 30);
+    const h = {
+      start, duration: total, bpm, live: true,
+      // position de ce qu'on ENTEND (le son sort un peu après l'horloge audio)
+      pos: () => { const t = ctx.currentTime - (ctx.outputLatency || ctx.baseLatency || 0) - start; return t < 0 ? null : (t % total) / total; },
+      stop() {
+        if (stopped) return; stopped = true; clearInterval(timer);
+        const t = ctx.currentTime;
+        [bus.dry, bus.wet].forEach((g) => { g.gain.setTargetAtTime(0, t, 0.04); setTimeout(() => g.disconnect(), 400); });
+      },
+    };
     return h;
   }
 

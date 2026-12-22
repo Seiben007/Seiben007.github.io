@@ -235,26 +235,51 @@ export function startPlayer(root, code) {
       listenBtn.disabled = left === 0 && !playing;
       listenBtn.innerHTML = `${playing?.relay ? icon.stop : icon.ear}<span>${playing?.relay ? t('stop') : t('listenPrev')}${left != null ? ` · ${left ? t('listensLeft', left) : t('noListen')}` : ''}</span>`;
     };
-    const mineBtn = h('button.btn.small.ghost', { onclick: () => playEvents(drawingToEvents(board.drawing, v.key, v.bars), false) });
-    const updateMine = () => { mineBtn.innerHTML = `${playing && !playing.relay ? icon.stop : icon.play}<span>${playing && !playing.relay ? t('stop') : t('play')}</span>`; };
+    // Mon dessin tourne en boucle tant qu'on ne l'arrête pas : on continue à dessiner pendant la lecture,
+    // et un trait ajouté s'entend dès que la tête de lecture passe dessus.
+    const mineBtn = h('button.btn.small.ghost', { onclick: () => playMine() });
+    const updateMine = () => { const on = playing?.live; mineBtn.innerHTML = `${on ? icon.stop : icon.play}<span>${on ? t('stop') : t('play')}</span>`; mineBtn.classList.toggle('on', !!on); };
+    let evSig = '', evCache = [];
+    const liveEvents = () => {
+      const sig = board ? `${board.strokes.length}:${board.strokes.reduce((n, x) => n + x.p.length, 0)}:${board.strokes.at(-1)?.p.at(-1)}` : '';
+      if (sig !== evSig) { evSig = sig; evCache = board ? drawingToEvents({ strokes: board.strokes }, v.key, v.bars) : []; }
+      return evCache;
+    };
+    function playMine() {
+      const was = playing?.live;
+      stopAudio();
+      if (!was) {
+        const pb = engine.playLive(liveEvents, v.bpm, v.bars);
+        playing = pb;
+        const loop = () => { if (playing !== pb) return; board?.setPlayhead(pb.pos()); raf = requestAnimationFrame(loop); };
+        raf = requestAnimationFrame(loop);
+      }
+      updateListen(); updateMine();
+    }
     const doneBtn = h('button.btn.primary.small', { onclick: () => finish(false) }, t('done'));
     const yt = v.song ? h('iframe.yt-strip', { src: embedUrl(v.song.id, v.song.start), allow: 'autoplay; encrypted-media', title: 'YouTube' }) : null;
     const sentLayer = h('div.sent-layer', h('p', t('sent')), h('button.btn', { onclick: () => { sentFinal = false; lastFinal = null; board.editable = true; toHost({ t: 'draw', round: v.round, d: board.drawing, final: false }); root.querySelector('.draw').classList.remove('locked'); } }, t('edit')));
+    // Tableau vide : une ligne qui se dessine toute seule montre le geste, puis s'efface au premier trait
+    const hint = h('div.board-hint', { 'aria-hidden': 'true', html: '<svg viewBox="0 0 200 60"><path d="M6 44 C 30 44, 34 16, 58 16 S 86 40, 110 34 S 150 8, 194 14" /></svg>' }, h('span', t('boardHint')));
     root.replaceChildren(h(`main.draw${sentFinal ? '.locked' : ''}`,
       h('div.draw-top', h('button.tool.icon.land-btn', { 'aria-label': t('landscape'), title: t('landscape'), html: icon.rotate, onclick: toggleLandscape }), h('p.prompt', v.round === 0 ? (v.song ? t('drawTitle0') : t('noSong')) : t('drawTitleN'))),
       tools,
-      h('div.board-wrap', canvas, sentLayer),
+      h('div.board-wrap', canvas, hint, sentLayer),
       h('div.draw-bottom', yt, listenBtn, mineBtn, h('span.grow'), doneBtn),
       h('p.rotate-hint', t('rotate')),
     ));
     const keep = board?.drawing;
     board = new Board(canvas, { key: v.key, bars: v.bars, engine, onChange: () => { clearTimeout(draftT); draftT = setTimeout(() => toHost({ t: 'draw', round: v.round, d: board.drawing, final: false }), 1500); } });
     if (keep) board.drawing = keep;
+    const syncHint = () => hint.classList.toggle('gone', !!board.strokes.length || sentFinal);
+    syncHint();
+    canvas.addEventListener('pointerdown', () => hint.classList.add('gone'));
+    const onCh = board.onChange; board.onChange = () => { onCh(); syncHint(); };
     board.editable = !sentFinal;
     function setTool(id) { board.tool = id; root.querySelectorAll('.tool[data-tool]').forEach((b) => b.classList.toggle('on', b.dataset.tool === id)); }
     setTool(allowed.find((i) => i.id === 'melody') ? 'melody' : allowed[0].id);
     function playEvents(ev, relay) {
-      const same = playing && playing.relay === relay;
+      const same = playing && !playing.live && playing.relay === relay;
       stopAudio();
       if (same) { updateListen(); updateMine(); return; }
       if (relay) { if (v.listens && listensUsed >= v.listens) return; listensUsed++; }
