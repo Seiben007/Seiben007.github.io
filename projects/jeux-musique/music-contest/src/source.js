@@ -1,7 +1,7 @@
-// Musique de départ : lien YouTube collé par le joueur, titre de la vidéo, puis analyse de la
-// tonalité et du tempo sur l'extrait de 30 s du même titre (trouvé sur Deezer par le relais gratuit).
-import { analyzeBuffer } from './analyze.js';
+// Musique de départ : lien YouTube collé par le joueur et titre de la vidéo.
+// (Le son est écouté par le PC, sur la vidéo elle-même : voir capture.js.)
 
+// relais gratuit du portfolio (worker Cloudflare) : il ne sert plus qu'au salon des téléphones
 export const RELAY = 'https://aymeric-chatbot.aymeric-petit7.workers.dev';
 
 // Identifiant de vidéo et seconde de départ, quelle que soit la forme du lien
@@ -63,11 +63,3 @@ export function cleanTitle(t) {
     .trim();
 }
 
-// Cherche l'extrait du titre et l'analyse. Renvoie { root, mode, bpm, confidence, match } ou null.
-export async function analyzeTitle(query, ctx) {
-  const r = await fetch(`${RELAY}/extrait?q=${encodeURIComponent(query)}`);
-  if (!r.ok) return null;
-  const match = [r.headers.get('X-Artist'), r.headers.get('X-Title')].map((v) => decodeURIComponent(v || '')).filter(Boolean).join(' · ');
-  const buf = await ctx.decodeAudioData(await r.arrayBuffer());
-  return { ...analyzeBuffer(buf), match };
-}

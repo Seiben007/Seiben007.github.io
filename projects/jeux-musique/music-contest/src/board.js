@@ -1,11 +1,37 @@
 // Le tableau : une timeline (temps de gauche à droite, hauteur de bas en haut) sur laquelle on dessine.
 // Chaque couleur est un instrument ; chaque hauteur est une note de la gamme de la musique.
-import { rowsOf, rowMidi, SCALES, instById, drumStep, withStyle } from './music.js';
+import { rowsOf, rowMidi, SCALES, instById, drumStep, withStyle, drawingToEvents } from './music.js';
 
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
+const rrect = (ctx, x, y, w, h, r) => { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); };
+function paintBlocks(ctx, w, h, ev, rows, steps, playhead) {
+  const cw = w / steps, rh = h / (rows - 1), yOf = (r) => h - (r / (rows - 1)) * h;
+  const now = playhead == null ? -1 : playhead * steps;
+  const block = (color, x, y, bw, bh, on, alpha = 0.5) => {
+    ctx.globalAlpha = on ? 0.95 : alpha; ctx.fillStyle = color;
+    rrect(ctx, x, y, bw, bh, Math.min(4, bh / 3)); ctx.fill();
+    ctx.globalAlpha = on ? 1 : 0.85; ctx.lineWidth = 1; ctx.strokeStyle = color; ctx.stroke();
+  };
+  for (const e of ev) {
+    const color = instById[e.i]?.color || '#888', on = now >= e.t && now < e.t + e.len;
+    if (e.i === 'drums') {
+      // un coup de batterie : grosse caisse en bloc plein, caisse claire au-dessus, charleston en petit carré
+      const sz = { kick: 0.9, snare: 0.7, open: 0.55, roll: 0.5, hat: 0.42 }[e.d] || 0.5, off = { kick: 0, snare: -0.75, hat: -1.4, open: -1.4, roll: -1.4 }[e.d] || 0;
+      const s = Math.min(cw, rh) * sz, x = (e.t + (e.sw || 0)) * cw + (cw - s) / 2, y = yOf(e.row) + off * rh * 0.6 - s / 2;
+      block(color, x, Math.max(0, Math.min(h - s, y)), s, s, on, e.d === 'kick' ? 0.6 : 0.45);
+      continue;
+    }
+    const x = e.t * cw + 1, bw = Math.max(2, e.len * cw - 2), bh = Math.max(3, rh - 2);
+    block(color, x, yOf(e.row) - bh / 2, bw, bh, on);
+    // accords : les deux autres notes de l'accord, plus claires
+    if (e.i === 'pad') for (const d of [2, 4]) if (e.row + d < rows) block(color, x, yOf(e.row + d) - bh / 2, bw, bh, on, 0.22);
+  }
+  ctx.globalAlpha = 1;
+}
+
 // Dessine une timeline (sert aussi aux miniatures de l'écran de révélation)
-export function paintBoard(ctx, w, h, drawing, key, bars, { playhead = null, grid = true, line = null, eraser = null, drumGuide = false } = {}) {
+export function paintBoard(ctx, w, h, drawing, key, bars, { playhead = null, grid = true, line = null, eraser = null, drumGuide = false, blocks = true, events = null, groove = null } = {}) {
   ctx.clearRect(0, 0, w, h);
   ctx.fillStyle = css('--paper') || '#fff';
   ctx.fillRect(0, 0, w, h);
@@ -29,7 +55,10 @@ export function paintBoard(ctx, w, h, drawing, key, bars, { playhead = null, gri
     ctx.fillStyle = col; ctx.font = `700 ${Math.round(gw * 1.5)}px sans-serif`; ctx.textAlign = 'right'; ctx.textBaseline = 'top';
     ctx.fillText('+', w - gw - 10, 6); ctx.textBaseline = 'bottom'; ctx.fillText('−', w - gw - 10, h - 6); ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
   }
-  const lw = line || Math.max(3, Math.min(w, h * 1.6) * 0.012);
+  // Les notes que le jeu entend, en blocs dans la grille (comme un fichier MIDI) : le trait reste par-dessus pour les guider
+  const ev = blocks ? events || drawingToEvents(drawing, key, bars, groove) : [];
+  if (ev.length) paintBlocks(ctx, w, h, ev, rows, steps, playhead);
+  const lw = (line || Math.max(3, Math.min(w, h * 1.6) * 0.012)) * (ev.length ? 0.62 : 1);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   for (const s of drawing?.strokes || []) {
     const p = s.p, color = instById[s.i]?.color || '#888';
@@ -99,7 +128,13 @@ export class Board {
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.paint();
   }
-  paint() { if (this.w) paintBoard(this.ctx, this.w, this.h, { strokes: this.strokes }, this.key, this.bars, { playhead: this.playhead, eraser: this.eraserAt, drumGuide: this.editable && this.tool === 'drums' }); }
+  // les blocs ne sont recalculés que si le dessin a changé
+  events() {
+    const sig = `${this.style}:${this.strokes.length}:${this.strokes.reduce((n, x) => n + x.p.length, 0)}:${this.strokes.at(-1)?.p.at(-1)}:${this.strokes.at(-1)?.p.at(-2)}`;
+    if (sig !== this.evSig) { this.evSig = sig; this.evCache = drawingToEvents({ strokes: this.strokes, style: this.style }, this.key, this.bars, this.groove); }
+    return this.evCache;
+  }
+  paint() { if (this.w) paintBoard(this.ctx, this.w, this.h, { strokes: this.strokes }, this.key, this.bars, { playhead: this.playhead, eraser: this.eraserAt, drumGuide: this.editable && this.tool === 'drums', events: this.events() }); }
   setPlayhead(p) { this.playhead = p; this.paint(); }
   snapshot() { this.history.push(this.strokes.map((s) => ({ i: s.i, p: s.p.slice() }))); if (this.history.length > 60) this.history.shift(); }
   undo() { if (!this.history.length) return; this.strokes = this.history.pop(); this.paint(); this.onChange?.(); }

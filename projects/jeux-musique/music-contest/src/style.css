@@ -463,3 +463,32 @@ button.cap-chip:hover { border-color: var(--green); }
 .style-sel { flex: none; appearance: none; border: 1.5px solid var(--line); background: var(--panel2); color: var(--fg); border-radius: 999px; padding: .45em 1em; font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer; }
 .style-sel:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 .style-chip { padding: .3em .8em; border-radius: 999px; background: var(--panel2); border: 1.5px solid var(--line); font-weight: 600; }
+
+/* Analyse des musiques avant le départ */
+.analysis { text-align: center; color: var(--muted); margin: 0; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.busy-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); }
+@media (prefers-reduced-motion: no-preference) { .busy-dot { animation: blink 1s ease-in-out infinite; } .pcard .tick.busy { animation: blink 1s ease-in-out infinite; } }
+.pcard .tick.busy { background: var(--violet); color: #fff; }
+.pcard .tick.bad { background: #ef476f; color: #fff; }
+.pick-state { margin: 0; padding: .6em 1em; border-radius: 14px; background: var(--panel2); max-width: 26em; }
+.pick-state[data-state='ready'] { color: var(--green); font-weight: 700; }
+.pick-state[data-state='failed'] { border: 1.5px solid #ef476f; }
+/* Pourcentage de ressemblance */
+.pct-chip { display: inline-flex; flex-direction: column; align-items: center; padding: .3em 1em; border-radius: 16px; background: var(--panel2); border: 2px solid var(--line); line-height: 1.1; }
+.pct-chip b { font-family: 'Space Grotesk Variable', sans-serif; font-size: 2rem; font-variant-numeric: tabular-nums; }
+.pct-chip small { color: var(--muted); }
+.pct-chip.hi { border-color: var(--green); } .pct-chip.hi b { color: var(--green); }
+.pct-chip.mid { border-color: var(--violet-soft); }
+.pct-chip.lo { border-color: #ef476f; }
+.mini-pct { position: absolute; left: 4px; bottom: 3px; font-size: .72rem; font-weight: 700; padding: 0 .35em; border-radius: 6px; background: rgba(10, 6, 20, .75); color: #fff; }
+/* Classement des chaînes */
+.ranking { max-width: 860px; margin: 0 auto 28px; width: 100%; }
+.ranking h2 { text-align: center; }
+.ranking ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.ranking li { display: grid; grid-template-columns: 44px 34px minmax(0, 1fr) minmax(80px, 200px) 64px auto; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 16px; background: var(--panel2); }
+.ranking li:first-child { border: 2px solid var(--green); }
+.rank { font-size: 1.6rem; text-align: center; font-weight: 800; }
+.rk-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.rk-bar { height: 10px; border-radius: 6px; background: var(--line); overflow: hidden; }
+.rk-bar i { display: block; height: 100%; width: 100%; background: var(--green); transform-origin: left; transform: scaleX(var(--w)); }
+.rk-pct { font-family: 'Space Grotesk Variable', sans-serif; font-size: 1.3rem; text-align: right; }

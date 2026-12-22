@@ -205,7 +205,7 @@ export function drawingToEvents(drawing, key, bars, groove0 = null) {
       }
     }
   }
-  for (const [c, d] of [...drumAt.entries()].sort((a, b) => a[0] - b[0])) if (c < steps) for (const [kind, v, sw] of drumStep(c, d, groove)) ev.push({ i: 'drums', d: kind, t: c, len: 1, v, ...(sw ? { sw } : {}) });
+  for (const [c, d] of [...drumAt.entries()].sort((a, b) => a[0] - b[0])) if (c < steps) for (const [kind, v, sw] of drumStep(c, d, groove)) ev.push({ i: 'drums', d: kind, t: c, len: 1, v, row: Math.round(d * (rows - 1)), ...(sw ? { sw } : {}) });
   // Une note isolée d'un seul pas sonne comme un clic : on lui donne au moins une croche.
   for (const e of ev) if (e.i !== 'drums' && e.len < 2) e.len = 2;
   // Nappe : un accord de la gamme (tonique, tierce, quinte) plutôt qu'une note seule

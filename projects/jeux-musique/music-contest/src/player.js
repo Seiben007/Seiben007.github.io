@@ -115,7 +115,7 @@ export function startPlayer(root, code) {
     if (v.phase === 'draw' && prev?.task === v.task && board) { return; } // même tour : on garde le dessin
     if (v.phase === 'listen' && prev?.phase === 'listen' && prev.task === v.task && root.querySelector('.listen')) return; // la vidéo continue
     if (v.phase === 'reveal' && prev?.phase === 'reveal' && root.querySelector('.jam')) { updateJam(); return; }
-    if (v.phase === 'pick' && prev?.phase === 'pick') return;
+    if (v.phase === 'pick' && prev?.phase === 'pick') { if (root.querySelector('.picked')) pickedState(); return; }
     if (v.phase === 'countdown' && prev?.phase === 'countdown' && root.querySelector('.cd-phone')) { root.querySelector('.cd-phone b').textContent = v.n; return; }
     render();
   }
@@ -176,9 +176,19 @@ export function startPlayer(root, code) {
   }
 
   function pickedScreen() {
-    root.replaceChildren(h('main.phone.center-all',
+    root.replaceChildren(h('main.phone.center-all.picked',
       avatarEl(profile.av, 120, 'av big'), h('h1', `${t('songOk')} ✓`), h('p.lead', song.title || ''),
+      h('p.pick-state', { role: 'status' }),
       h('button.btn', { onclick: () => { song.sent = false; pickScreen(); } }, t('edit'))));
+    pickedState();
+  }
+  // le PC dit où en est l'analyse de la musique choisie
+  function pickedState() {
+    const el = root.querySelector('.pick-state'); if (!el) return;
+    const st = view?.state || 'analyzing';
+    el.dataset.state = st;
+    el.textContent = t(st === 'ready' ? 'stReady' : st === 'failed' ? 'stFailed' : 'stAnalyzing');
+    root.querySelector('.picked h1').textContent = st === 'failed' ? '⚠︎' : `${t('songOk')} ✓`;
   }
 
   /* ---------- Dessin ---------- */

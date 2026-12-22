@@ -105,7 +105,9 @@ export async function listenVideo(id, start = 0, sec = 24) {
       }
       if (info.playerState !== 1) throw new Error('noplay');
     } finally { clearInterval(listen); }
+    const at = Math.max(0, Math.floor(info.currentTime || 0)); // le passage écouté : les joueurs entendront le même
     const buf = await recordTab(sec);
+    buf.at = at;
     if (rms(buf) < 0.004) throw new Error('silent'); // autre onglet partagé, ou vidéo muette
     return buf;
   } finally {
