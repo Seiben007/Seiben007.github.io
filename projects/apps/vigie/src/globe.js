@@ -9,10 +9,10 @@ const D = Math.PI / 180, ZMAX = 24;
 const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const rings = (list, k) => list.map((r) => { const o = []; for (let i = 0; i < r.length; i += 2) o.push([r[i] / k, r[i + 1] / k]); return o; });
 
-export function makeGlobe(canvas, onPick) {
+export function makeGlobe(canvas, onPick, onSelect) {
   const ctx = canvas.getContext('2d');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let world = [], eu = [], borders = [], points = [], lon = -10, lat = 25, z = 1;
+  let world = [], eu = [], borders = [], points = [], lon = -10, lat = 25, z = 1, sel = null, fly = 0;
   let vlon = still ? 0 : 0.06, drag = null, w = 0, h = 0, dpr = 1, raf = 0, shown = true, dirty = true;
   const touches = new Map();
   let pinch = null;
@@ -112,7 +112,9 @@ export function makeGlobe(canvas, onPick) {
       ctx.fillStyle = orange; ctx.strokeStyle = ring; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill(); ctx.stroke();
       ctx.globalAlpha = 1;
-      if (z >= 3 && p.label) labels.push([p.label, px + r + 5, py + 4]);
+      // la ville choisie (clic sur le point ou dans la liste) : un anneau autour
+      if (sel && p.key === sel) { ctx.strokeStyle = ink; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(px, py, r + 5, 0, 7); ctx.stroke(); }
+      if ((z >= 3 || p.key === sel) && p.label) labels.push([p.label, px + r + 5, py + 4]);
     }
     // noms des villes, sans chevauchement
     if (labels.length) {
@@ -190,6 +192,7 @@ export function makeGlobe(canvas, onPick) {
       if (e.pointerType === 'touch' && !p && performance.now() - lastTap < 320) zoomAt(2, x, y);
       lastTap = performance.now();
       onPick?.(p, x, y);
+      if (p) onSelect?.(p);
     }
     drag = null;
   };
@@ -210,5 +213,23 @@ export function makeGlobe(canvas, onPick) {
     zoom(f) { zoomAt(f); },
     reset() { z = 1; redraw(); onZoom?.(z); },
     onZoom(fn) { onZoom = fn; },
+    // Amène une ville au centre et zoome dessus (d'un coup si le mouvement est réduit)
+    focus(p, zoomTo = 6) {
+      sel = p?.key ?? null; redraw();
+      if (!p) return;
+      cancelAnimationFrame(fly);
+      let tl = -p.lo; while (tl - lon > 180) tl -= 360; while (tl - lon < -180) tl += 360;
+      const from = { lon, lat, z }, to = { lon: tl, lat: Math.max(-80, Math.min(80, p.la)), z: Math.max(z, zoomTo) };
+      if (still) { lon = to.lon; lat = to.lat; z = to.z; redraw(); onZoom?.(z); return; }
+      const t0 = performance.now(), dur = 900;
+      const step = (now) => {
+        const k = Math.min(1, (now - t0) / dur), e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+        lon = from.lon + (to.lon - from.lon) * e; lat = from.lat + (to.lat - from.lat) * e;
+        z = from.z * (to.z / from.z) ** e; redraw(); onZoom?.(z);
+        if (k < 1) fly = requestAnimationFrame(step);
+      };
+      fly = requestAnimationFrame(step);
+    },
+    select(key) { sel = key; redraw(); },
   };
 }

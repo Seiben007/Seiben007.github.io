@@ -17,7 +17,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 
 let lang = (localStorage.getItem('vigie-lang') || navigator.language || 'fr').startsWith('fr') ? 'fr' : 'en';
 const t = (k) => T[lang][k] ?? k;
-const state = { sites: [], cur: localStorage.getItem('vigie-cur') || 'demo', days: Number(localStorage.getItem('vigie-days')) || 7, data: null, at: 0, err: false, rejected: 0 };
+const state = { open: new Set(), sel: null, all: false, sites: [], cur: localStorage.getItem('vigie-cur') || 'demo', days: Number(localStorage.getItem('vigie-days')) || 7, data: null, at: 0, err: false, rejected: 0 };
 const cache = new Map(); // id → { events, probes, head, origin, last }
 
 // ---------- thème ----------
@@ -178,7 +178,12 @@ function shell() {
   globe = makeGlobe($('#globe'), (p, x, y) => {
     if (!p) return hideTip();
     const r = $('#globe').getBoundingClientRect();
-    showTip(`<b>${esc(p.ci || country(p.cc) || '')}</b>${p.ci && p.cc ? ' · ' + esc(country(p.cc)) : ''}<br>${esc(T[lang].views(p.n))} · ${esc(T[lang].ago(Math.max(1, Math.round((Date.now() - p.last) / 60000))))}`, r.left + x, r.top + y);
+    showTip(`<b>${esc(placeName(p) || country(p.cc) || '')}</b>${placeName(p) && p.cc ? ' · ' + esc(country(p.cc)) : ''}<br>${esc(T[lang].views(p.n))} · ${esc(T[lang].ago(Math.max(1, Math.round((Date.now() - p.last) / 60000))))}`, r.left + x, r.top + y);
+  }, (p) => {
+    // clic sur un point : sa ville est mise en avant, et son pays s'ouvre dans la liste
+    state.sel = p.key; if (p.cc) state.open.add(p.cc);
+    globe.select(p.key); placesList();
+    $(`#countries [data-city="${CSS.escape(p.key)}"]`)?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   });
   $('.zoom').onclick = (e) => { const b = e.target.closest('[data-z]'); if (!b) return; const k = b.dataset.z; k === 'reset' ? globe.reset() : globe.zoom(k === 'in' ? 2 : 0.5); };
   globe.onZoom((z) => { $('[data-z=reset]').hidden = z <= 1.01; $('[data-z=out]').disabled = z <= 1.01; });
@@ -226,6 +231,63 @@ async function removeSite(site) {
   toast(t('deleted')); sitesBar(); load();
 }
 
+// Pays, puis leurs villes : chaque pays s'ouvre (bouton) sur la liste de ses villes ; une ville choisie
+// est amenée au centre de la Terre. Un point touché sur la Terre ouvre son pays et met sa ville en avant.
+// Sans nom de ville (la démo n'envoie qu'une position arrondie à ~10 km), on nomme le lieu d'après la plus grande
+// ville proche : liste Natural Earth (domaine public), chargée seulement quand il le faut.
+let places = null, placesP = null;
+const nearName = (g) => {
+  if (g.ci || !places) return null;
+  const km = (p) => { const dl = (p[1] - g.la) * 111, dg = (p[2] - g.lo) * 111 * Math.cos((g.la * Math.PI) / 180); return Math.hypot(dl, dg); };
+  let best = null, bs = -1;
+  for (const p of places) {
+    if (Math.abs(p[1] - g.la) > 0.8 || (g.cc && p[3] && p[3] !== g.cc)) continue;
+    const d = km(p); if (d > 45) continue;
+    const s = Math.log10(p[4] + 10) - d / 15; // une grande ville un peu plus loin l'emporte sur un village tout près
+    if (s > bs) { bs = s; best = p[0]; }
+  }
+  return best;
+};
+const placeName = (g) => g.ci || (nearName(g) ? T[lang].near(nearName(g)) : '');
+function needPlaces(a) {
+  if (places || placesP || !a.geo.some((g) => !g.ci)) return;
+  placesP = fetch(new URL('places.json', document.baseURI)).then((r) => r.json()).then((d) => { places = d; render(); }).catch(() => {});
+}
+const placeKey = (g) => `${g.cc || '?'}|${placeName(g) || g.la.toFixed(1) + ',' + g.lo.toFixed(1)}`;
+function placesList() {
+  const a = state.places, el = $('#countries');
+  if (!a) return;
+  if (!a.countries.length) { el.innerHTML = `<p class="empty">${esc(t('noVisit'))}</p>`; return; }
+  const total = a.views, max = a.countries[0][1];
+  const byCc = new Map();
+  // une ville vue à deux positions proches (arrondi) n'apparaît qu'une fois
+  for (const g of a.geo) {
+    const k = g.cc || '?', m = byCc.get(k) || new Map(), pk = placeKey(g), o = m.get(pk);
+    m.set(pk, o ? { ...o, n: o.n + g.n, live: o.live || g.live, ...(g.n > o.n ? { la: g.la, lo: g.lo } : {}) } : g); byCc.set(k, m);
+  }
+  const list = state.all ? a.countries : a.countries.slice(0, 5);
+  el.innerHTML = '<ol class="rank places">' + list.map(([cc, v]) => {
+    const cities = [...(byCc.get(cc)?.values() || [])].sort((x, y) => y.n - x.n), open = state.open.has(cc);
+    const known = cities.reduce((s, g) => s + g.n, 0), rest = v - known, id = 'pl-' + cc;
+    return `<li><button class="pl-c" data-cc="${esc(cc)}" aria-expanded="${open}" aria-controls="${id}"${cities.length ? '' : ' disabled'}>`
+      + `<span class="rk-l"><span class="chev" aria-hidden="true">${cities.length ? '›' : ''}</span>${esc(country(cc))}${cities.length ? ` <small>${esc(T[lang].nCities(cities.length))}</small>` : ''}</span>`
+      + `<span class="rk-v">${v} <small>${Math.round((v / total) * 100)} %</small></span><span class="rk-b" style="--w:${(v / max).toFixed(3)}"></span></button>`
+      + `<ul class="pl-cities" id="${id}"${open ? '' : ' hidden'}>` + cities.map((g) => {
+        const k = placeKey(g);
+        return `<li><button class="pl-city" data-city="${esc(k)}" aria-current="${state.sel === k}"><span class="rk-l">${g.live ? '<span class="dot on" aria-hidden="true"></span>' : ''}${esc(placeName(g) || t('unknownCity'))}</span><span class="rk-v">${g.n}</span></button></li>`;
+      }).join('') + (rest > 0 ? `<li class="pl-rest"><span class="rk-l">${esc(t('unknownCity'))}</span><span class="rk-v">${rest}</span></li>` : '') + '</ul></li>';
+  }).join('') + '</ol>'
+    + (a.countries.length > 5 ? `<button class="pl-all" aria-expanded="${state.all}">${esc(state.all ? t('fewerCountries') : T[lang].allCountries(a.countries.length))}</button>` : '');
+  el.querySelectorAll('.pl-c').forEach((b) => (b.onclick = () => { const cc = b.dataset.cc; state.open.has(cc) ? state.open.delete(cc) : state.open.add(cc); placesList(); el.querySelector(`.pl-c[data-cc="${CSS.escape(cc)}"]`)?.focus(); }));
+  el.querySelectorAll('.pl-city').forEach((b) => (b.onclick = () => {
+    const k = b.dataset.city, g = [...(byCc.get(k.split('|')[0])?.values() || [])].find((x) => placeKey(x) === k);
+    state.sel = state.sel === k ? null : k;
+    globe.focus(state.sel ? { ...g, key: k } : null); placesList();
+    el.querySelector(`[data-city="${CSS.escape(k)}"]`)?.focus();
+  }));
+  const all = el.querySelector('.pl-all'); if (all) all.onclick = () => { state.all = !state.all; placesList(); el.querySelector('.pl-all')?.focus(); };
+}
+
 function render() {
   const c = cache.get(state.cur);
   const isDemo = state.cur === 'demo';
@@ -233,8 +295,10 @@ function render() {
   if (!c) return;
   const a = aggregate(c, state.days);
   $('#live').innerHTML = `<span class="dot ${a.live ? 'on' : ''}" aria-hidden="true"></span>${esc(T[lang].live(a.live))}`;
-  globe.set(a.geo.map((g) => ({ ...g, label: g.ci || (g.cc ? country(g.cc) : '') })));
-  ranking($('#countries'), a.countries.slice(0, 5).map(([k, v]) => ({ label: country(k), v })), a.views, t('noVisit'));
+  state.places = a;
+  needPlaces(a);
+  globe.set(a.geo.map((g) => ({ ...g, key: placeKey(g), label: placeName(g) || (g.cc ? country(g.cc) : '') })));
+  placesList();
   const k = (label, val, extra = '') => `<div class="card kpi"><p>${esc(label)}</p><strong class="g">${val}</strong>${extra}</div>`;
   $('#kpis').innerHTML = k(t('k_views'), fmtN(a.views), delta(a.views, a.pviewsN)) + k(t('k_sessions'), fmtN(a.sessions), delta(a.sessions, a.psessions))
     + k(t('k_dur'), fmtDur(a.dur)) + k(t('k_ppv'), a.ppv == null ? '–' : fmtN(a.ppv))

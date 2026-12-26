@@ -6,6 +6,7 @@ Le suivi d'un site, en direct : visites, performance vécue par les visiteurs, r
 
 ## Ce qu'elle montre
 - **Terre** : un point par ville, plus gros s'il y a plus de visites, avec un halo pour les visites de moins d'une heure. On la fait tourner au doigt, à la souris ou aux flèches. On zoome jusqu'à x24 (molette, pincement, double-clic, boutons + et −) : les frontières, l'Europe détaillée et le nom des villes apparaissent. Les contours sont découpés à l'horizon, ce qui évite de remplir tout le disque quand un continent passe derrière.
+- **Pays et villes** : sous la Terre, chaque pays s'ouvre sur la liste de ses villes. Choisir une ville l'amène au centre de la Terre et zoome dessus ; toucher un point sur la Terre ouvre son pays dans la liste et y met sa ville en avant. Quand le relais ne transmet qu'une position arrondie (la démo du portfolio, sans nom de ville), le lieu est nommé d'après la plus grande ville proche (« vers Lille »), grâce à la liste des villes de Natural Earth (domaine public, `public/places.json`).
 - **Indicateurs** : pages vues, visites, temps moyen, pages par visite, avec l'écart par rapport à la période précédente (24 h, 7 jours ou 30 jours).
 - **Trafic** : pages vues par heure ou par jour, pages les plus vues, provenance, appareils, langues.
 - **Performance** : LCP, TTFB, CLS et chargement complet, mesurés dans le navigateur de chaque visiteur (75e centile et seuils de Google).

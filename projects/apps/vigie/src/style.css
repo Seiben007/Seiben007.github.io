@@ -218,3 +218,21 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 #how .mine { margin-bottom: 26px; }
 #how .mine p { margin-top: 6px; }
 @media (max-width: 640px) { .keyb { margin-left: 0; } }
+
+/* Pays → villes, sous la Terre */
+.places > li { display: block; }
+.pl-c, .pl-city { all: unset; box-sizing: border-box; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; cursor: pointer; border-radius: 8px; padding: 4px 6px; margin: -4px -6px; width: calc(100% + 12px); }
+.pl-c:disabled { cursor: default; }
+.pl-c:not(:disabled):hover, .pl-city:hover { background: color-mix(in srgb, var(--ink-fg) 8%, transparent); }
+.pl-c:focus-visible, .pl-city:focus-visible, .pl-all:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.chev { display: inline-block; width: 14px; transition: transform .2s ease; }
+.pl-c[aria-expanded="true"] .chev { transform: rotate(90deg); }
+.pl-c .rk-l small { opacity: .6; font-weight: 500; margin-left: 4px; }
+.pl-cities { list-style: none; margin: 8px 0 2px 14px; padding: 0 0 0 10px; border-left: 2px solid color-mix(in srgb, var(--ink-fg) 18%, transparent); display: grid; gap: 6px; font-size: 13px; }
+.pl-city .rk-l { display: flex; align-items: center; gap: 6px; }
+.pl-city .dot { width: 7px; height: 7px; }
+.pl-city[aria-current="true"] { background: color-mix(in srgb, var(--orange) 22%, transparent); font-weight: 600; }
+.pl-rest { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; opacity: .6; padding: 0 0 0 0; }
+.pl-all { all: unset; cursor: pointer; margin-top: 10px; font-size: 13px; font-weight: 600; color: var(--orange); }
+@media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
+.pl-cities[hidden] { display: none; }
