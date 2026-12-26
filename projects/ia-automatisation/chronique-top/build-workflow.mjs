@@ -25,7 +25,9 @@ return titres.map((t, i) => ({ json: {
   comparer: `// Croise chaque titre avec la fiche de son album, puis compare au classement de l'édition précédente.
 const titres = $('Une ligne par titre').all().map((i) => i.json);
 const albums = $('Fiche de chaque album').all().map((i) => i.json);
-const prec = $('Édition précédente').first().json;
+// GitHub sert le journal en texte brut : s'il arrive en texte, on le lit comme du JSON (sinon chaque édition se croirait la première)
+const brut = $('Édition précédente').first().json;
+const prec = typeof brut?.data === 'string' ? (() => { try { return JSON.parse(brut.data); } catch { return null; } })() : brut;
 const jourParis = (d) => new Date(d).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
 const eds = prec && Array.isArray(prec.editions) ? prec.editions : [];
 // Relancé le même jour, l'automate remplace l'édition du jour : on se compare donc à celle d'avant.
@@ -99,7 +101,9 @@ if (plat.length < 200 || plat.length > 2500 || !plat.includes(e.faits.numero_un.
 } else texte = plat;
 
 const edition = { ...e, chronique: texte, auteur };
-const prec = $('Édition précédente').first().json;
+// GitHub sert le journal en texte brut : s'il arrive en texte, on le lit comme du JSON (sinon chaque édition se croirait la première)
+const brut = $('Édition précédente').first().json;
+const prec = typeof brut?.data === 'string' ? (() => { try { return JSON.parse(brut.data); } catch { return null; } })() : brut;
 const jourParis = (d) => new Date(d).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
 // Une seule édition par jour : une relance remplace celle du jour au lieu de s'y ajouter.
 const anciennes = (Array.isArray(prec?.editions) ? prec.editions : []).filter((x) => jourParis(x.date) !== jourParis(e.date));
@@ -123,7 +127,7 @@ const nodes = [
     url: '=https://api.deezer.com/album/{{ $json.album_id }}',
     options: { batching: { batch: { batchSize: 10, batchInterval: 1200 } }, timeout: 20000 },
   }, { onError: 'continueRegularOutput' }),
-  node('n5', 'Édition précédente', 'n8n-nodes-base.httpRequest', 4.2, [880, 0], { url: JOURNAL, options: { timeout: 20000 } }, { executeOnce: true, alwaysOutputData: true, onError: 'continueRegularOutput' }),
+  node('n5', 'Édition précédente', 'n8n-nodes-base.httpRequest', 4.2, [880, 0], { url: JOURNAL, options: { timeout: 20000, response: { response: { responseFormat: 'json' } } } }, { executeOnce: true, alwaysOutputData: true, onError: 'continueRegularOutput' }),
   node('n6', 'Comparer et mesurer', 'n8n-nodes-base.code', 2, [1100, 0], { mode: 'runOnceForAllItems', jsCode: code.comparer }),
   // Groq : offre gratuite, clé rangée dans les secrets du dépôt (jamais écrite dans le code)
   node('n7', 'Rédaction de la chronique (IA)', 'n8n-nodes-base.httpRequest', 4.2, [1320, 0], {
