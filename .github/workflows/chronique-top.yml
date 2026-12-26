@@ -1,4 +1,4 @@
-# La chronique du Top : chaque lundi et mercredi à 14 h (heure de Paris), GitHub Actions lance
+# La chronique du Top : chaque mercredi à 14 h (heure de Paris), GitHub Actions lance
 # l'automate n8n (édition Community, gratuite et open source), publie l'édition, puis redéploie le site.
 # Aucun serveur, aucun abonnement : n8n est installé le temps de l'exécution puis disparaît.
 name: Chronique du Top (n8n)
@@ -7,8 +7,8 @@ on:
   schedule:
     # GitHub planifie en heure UTC : 14 h à Paris = 12 h UTC en été, 13 h UTC en hiver.
     # Les deux créneaux sont déclarés, la première étape ne garde que le bon.
-    - cron: '0 12 * * 1,3'
-    - cron: '0 13 * * 1,3'
+    - cron: '0 12 * * 3'
+    - cron: '0 13 * * 3'
   workflow_dispatch:
     inputs:
       publier:
@@ -37,8 +37,8 @@ jobs:
           decalage=$(TZ=Europe/Paris date +%z)
           go=false
           if [ "$GITHUB_EVENT_NAME" != "schedule" ]; then go=true
-          elif [ "$decalage" = "+0100" ] && [ "${{ github.event.schedule }}" = "0 13 * * 1,3" ]; then go=true
-          elif [ "$decalage" = "+0200" ] && [ "${{ github.event.schedule }}" = "0 12 * * 1,3" ]; then go=true
+          elif [ "$decalage" = "+0100" ] && [ "${{ github.event.schedule }}" = "0 13 * * 3" ]; then go=true
+          elif [ "$decalage" = "+0200" ] && [ "${{ github.event.schedule }}" = "0 12 * * 3" ]; then go=true
           fi
           echo "go=$go" >> "$GITHUB_OUTPUT"
           echo "Paris : $(TZ=Europe/Paris date '+%A %H:%M') (UTC$decalage) → exécution : $go"

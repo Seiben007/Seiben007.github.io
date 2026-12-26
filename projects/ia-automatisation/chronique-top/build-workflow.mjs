@@ -120,7 +120,7 @@ const body = (model) => `={{ JSON.stringify({ model: '${model}', temperature: 0.
 
 const node = (id, name, type, typeVersion, position, parameters, extra = {}) => ({ id, name, type, typeVersion, position, parameters, ...extra });
 const nodes = [
-  node('n1', 'Lundi et mercredi, 14 h', 'n8n-nodes-base.manualTrigger', 1, [0, 0], {}),
+  node('n1', 'Chaque mercredi, 14 h', 'n8n-nodes-base.manualTrigger', 1, [0, 0], {}),
   node('n2', 'Top France Deezer', 'n8n-nodes-base.httpRequest', 4.2, [220, 0], { url: `https://api.deezer.com/playlist/${PLAYLIST}/tracks?limit=100`, options: { timeout: 20000 } }),
   node('n3', 'Une ligne par titre', 'n8n-nodes-base.code', 2, [440, 0], { mode: 'runOnceForAllItems', jsCode: code.lignes }),
   node('n4', 'Fiche de chaque album', 'n8n-nodes-base.httpRequest', 4.2, [660, 0], {
@@ -149,7 +149,7 @@ const nodes = [
   node('n8', 'Mise en page de l’édition', 'n8n-nodes-base.code', 2, [1980, 0], { mode: 'runOnceForAllItems', jsCode: code.publier }),
 ];
 const link = (to, index = 0) => ({ node: to, type: 'main', index });
-const chain = ['Lundi et mercredi, 14 h', 'Top France Deezer', 'Une ligne par titre', 'Fiche de chaque album', 'Édition précédente', 'Comparer et mesurer', 'Rédaction de la chronique (IA)', 'Chronique reçue ?'];
+const chain = ['Chaque mercredi, 14 h', 'Top France Deezer', 'Une ligne par titre', 'Fiche de chaque album', 'Édition précédente', 'Comparer et mesurer', 'Rédaction de la chronique (IA)', 'Chronique reçue ?'];
 const connections = Object.fromEntries(chain.slice(0, -1).map((name, i) => [name, { main: [[link(chain[i + 1])]] }]));
 connections['Chronique reçue ?'] = { main: [[link('Mise en page de l’édition')], [link('Plan B : modèle léger')]] };
 connections['Plan B : modèle léger'] = { main: [[link('Mise en page de l’édition')]] };

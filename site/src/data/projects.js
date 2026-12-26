@@ -67,6 +67,6 @@ export const projects = [
   { cat: 'ia', folder: 'ia-automatisation/chronique-top', img: '/projets/chronique.webp',
     tech: ['n8n', 'GitHub Actions', 'API Deezer', 'Groq | GPT-OSS', 'JavaScript'], skills: { fr: ['Automatisation', 'Orchestration de workflows', 'IA générative'], en: ['Automation', 'Workflow orchestration', 'Generative AI'] },
     status: 'live', url: '/chronique/', host: 'GitHub Actions + n8n',
-    fr: { title: 'La chronique du Top', desc: 'Un automate n8n lancé chaque lundi et mercredi à 14 h : il lit le Top France Deezer, mesure ce qui a bougé et fait écrire une chronique par une IA. Chaque nœud est expliqué dans les coulisses.' },
-    en: { title: 'The Top chronicle', desc: 'An n8n workflow run every Monday and Wednesday at 2 pm: it reads the Deezer France chart, measures what moved and has an AI write a chronicle. Every node is explained behind the scenes.' } },
+    fr: { title: 'La chronique du Top', desc: 'Un automate n8n lancé chaque mercredi à 14 h : il lit le Top France Deezer, mesure ce qui a bougé et fait écrire une chronique par une IA. Chaque nœud est expliqué dans les coulisses.' },
+    en: { title: 'The Top chronicle', desc: 'An n8n workflow run every Wednesday at 2 pm: it reads the Deezer France chart, measures what moved and has an AI write a chronicle. Every node is explained behind the scenes.' } },
 ];

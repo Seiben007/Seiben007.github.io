@@ -1,6 +1,6 @@
 # La chronique du Top
 
-Un automate **n8n** (édition Community, gratuite) lancé **chaque lundi et mercredi à 14 h (heure de Paris)** par GitHub Actions.
+Un automate **n8n** (édition Community, gratuite) lancé **chaque mercredi à 14 h (heure de Paris)** par GitHub Actions.
 
 1. Il lit la playlist « Top France » de l'API publique de Deezer, puis la fiche de chaque album (date de sortie, genre).
 2. Il relit l'édition précédente publiée dans ce dépôt et calcule ce qui a bougé : entrées, sorties, montées, durée moyenne, part de titres récents et explicites, genres.

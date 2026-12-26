@@ -8,6 +8,7 @@ const DIR = `${REPO}/blob/main/projects/ia-automatisation/chronique-top`;
 // Ce que fait chaque nœud, et pourquoi (clé : nom du nœud dans n8n)
 const STEPS = {
   fr: {
+    'Chaque mercredi, 14 h': ['Le déclencheur', 'GitHub Actions lance l’automate à heure fixe (une expression <code>cron</code>). Dans n8n, c’est un déclencheur manuel : c’est GitHub qui « appuie sur le bouton ».', 'Pas de serveur allumé jour et nuit à attendre l’heure : l’automate n’existe que le temps de son exécution, ce qui le rend gratuit.'],
     'Lundi et mercredi, 14 h': ['Le déclencheur', 'GitHub Actions lance l’automate à heure fixe (une expression <code>cron</code>). Dans n8n, c’est un déclencheur manuel : c’est GitHub qui « appuie sur le bouton ».', 'Pas de serveur allumé jour et nuit à attendre l’heure : l’automate n’existe que le temps de son exécution, ce qui le rend gratuit.'],
     'Top France Deezer': ['Requête HTTP', 'Demande à l’API publique de Deezer les <strong>100 titres</strong> de la playlist « Top France ». Une seule requête, sans clé d’API.', 'Deezer renvoie un tableau de titres avec leur durée, leurs paroles explicites et leur album, mais pas leur date de sortie ni leur genre.'],
     'Une ligne par titre': ['Code JavaScript', 'Transforme la réponse (un tableau de 100 titres) en <strong>100 items n8n</strong>, en gardant seulement les champs utiles : position, titre, artiste, durée, paroles explicites, album.', 'Dans n8n, chaque nœud traite ses items un par un : découper la liste permet au nœud suivant de faire une requête par titre.'],
@@ -20,6 +21,7 @@ const STEPS = {
     'Mise en page de l’édition': ['Code JavaScript', 'Contrôle la chronique (longueur, mention du numéro un). Si elle ne passe pas, un <strong>texte de secours</strong> est composé à partir des faits. Puis l’édition est ajoutée en tête du journal, avec l’historique.', 'Dernier garde-fou contre une réponse vide ou hors sujet : on ne publie jamais un texte non vérifié.'],
   },
   en: {
+    'Chaque mercredi, 14 h': ['The trigger', 'GitHub Actions starts the automation at a fixed time (a <code>cron</code> expression). In n8n it is a manual trigger: GitHub “presses the button”.', 'No server running day and night waiting for the time: the automation only exists while it runs, which makes it free.'],
     'Lundi et mercredi, 14 h': ['The trigger', 'GitHub Actions starts the automation at a fixed time (a <code>cron</code> expression). In n8n it is a manual trigger: GitHub “presses the button”.', 'No server running day and night waiting for the time: the automation only exists while it runs, which makes it free.'],
     'Top France Deezer': ['HTTP request', 'Asks Deezer’s public API for the <strong>100 tracks</strong> of the “Top France” playlist. One request, no API key.', 'Deezer returns tracks with their length, explicit lyrics and album, but not their release date or genre.'],
     'Une ligne par titre': ['JavaScript code', 'Turns the response (an array of 100 tracks) into <strong>100 n8n items</strong>, keeping only the useful fields: position, title, artist, length, explicit lyrics, album.', 'In n8n, each node processes its items one by one: splitting the list lets the next node make one request per track.'],
@@ -38,7 +40,7 @@ const DICT = {
     title: 'Dans les coulisses de l’automate | La chronique du Top', theme: 'Changer de thème',
     brand: 'La chronique <em>du Top</em>', 'tag.code': 'Code JavaScript', 'tag.cond': 'Condition et plan B',
     kicker: 'Dans les coulisses', h1: 'Un automate n8n, <em>étape par étape.</em>',
-    lead: 'La chronique du Top est écrite par un workflow <strong>n8n</strong> de 10 nœuds, lancé chaque lundi et mercredi à 14 h par GitHub Actions. Voici chaque opération de la chaîne, ce qu’elle fait, pourquoi elle est là, et les vraies données de sa dernière exécution.',
+    lead: 'La chronique du Top est écrite par un workflow <strong>n8n</strong> de 10 nœuds, lancé chaque mercredi à 14 h par GitHub Actions. Voici chaque opération de la chaîne, ce qu’elle fait, pourquoi elle est là, et les vraies données de sa dernière exécution.',
     replay: '▶ Rejouer l’exécution', 'flow.t': 'Le workflow', 'flow.s': 'Le schéma tel qu’il apparaît dans n8n. Faites glisser pour vous y promener, zoomez avec + et −, touchez un nœud pour lire ce qu’il fait et ce qu’il a produit lors de la dernière exécution.', 'zin': 'Zoomer', 'zout': 'Dézoomer', 'zfit': 'Voir tout le schéma',
     'steps.t': 'Chaque opération, expliquée', 'steps.s': 'Pour chaque nœud : son rôle, pourquoi il est là, et les vraies données qui l’ont traversé.',
     'gh.t': 'Autour de n8n : GitHub Actions', 'gh.s': 'n8n n’a pas de serveur allumé en permanence : GitHub Actions l’installe, le lance, puis publie le résultat. Gratuit pour un dépôt public.',
@@ -67,7 +69,7 @@ const DICT = {
     title: 'Behind the scenes of the automation | The Top chronicle', theme: 'Toggle theme',
     brand: 'The <em>Top</em> chronicle', 'tag.code': 'JavaScript code', 'tag.cond': 'Condition and plan B',
     kicker: 'Behind the scenes', h1: 'An n8n automation, <em>step by step.</em>',
-    lead: 'The Top chronicle is written by a 10-node <strong>n8n</strong> workflow, started every Monday and Wednesday at 2 pm by GitHub Actions. Here is every operation in the chain, what it does, why it is there, and the real data from its last run.',
+    lead: 'The Top chronicle is written by a 10-node <strong>n8n</strong> workflow, started every Wednesday at 2 pm by GitHub Actions. Here is every operation in the chain, what it does, why it is there, and the real data from its last run.',
     replay: '▶ Replay the run', 'flow.t': 'The workflow', 'flow.s': 'The diagram as it appears in n8n. Drag to move around, zoom with + and −, tap a node to read what it does and what it produced during the last run.', 'zin': 'Zoom in', 'zout': 'Zoom out', 'zfit': 'Show the whole diagram',
     'steps.t': 'Every operation, explained', 'steps.s': 'For each node: its role, why it is there, and the real data that went through it.',
     'gh.t': 'Around n8n: GitHub Actions', 'gh.s': 'n8n has no server running all the time: GitHub Actions installs it, runs it, then publishes the result. Free for a public repository.',
@@ -101,7 +103,7 @@ const [WF, RUN] = await Promise.all([get('../data/workflow.json'), get('../data/
 const byName = new Map((RUN?.nodes || []).map((n) => [n.name, n]));
 // Noms des nœuds : en français dans n8n (ce sont leurs identifiants), traduits pour l'affichage en anglais
 const NOMS_EN = {
-  'Lundi et mercredi, 14 h': 'Monday and Wednesday, 2 pm', 'Top France Deezer': 'Deezer Top France', 'Une ligne par titre': 'One row per track',
+  'Chaque mercredi, 14 h': 'Every Wednesday, 2 pm', 'Lundi et mercredi, 14 h': 'Every Wednesday, 2 pm', 'Top France Deezer': 'Deezer Top France', 'Une ligne par titre': 'One row per track',
   'Fiche de chaque album': 'Each album’s details', 'Édition précédente': 'Previous edition', 'Comparer et mesurer': 'Compare and measure',
   'Rédaction de la chronique (IA)': 'Writing the chronicle (AI)', 'Chronique reçue ?': 'Chronicle received?', 'Plan B : modèle léger': 'Plan B: lighter model',
   'Mise en page de l’édition': 'Edition layout',
