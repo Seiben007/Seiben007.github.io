@@ -57,7 +57,8 @@ function finishTrack(pts) {
   const T = buildTrack(pts);
   if (!T) { showToast(t('tooShort')); return; }
   state.track = T; state.mode = 'setup';
-  S3.setInk(pts.concat([pts[0]]));
+  // la piste reprend le trait (bordure rouge) : on efface le trait brut, qui garde les petites boucles retirées
+  S3.setInk([]);
   S3.setTrack(T);
   render();
 }

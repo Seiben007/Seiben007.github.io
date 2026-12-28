@@ -8,7 +8,7 @@ export const RAYS = [-90, -50, -22, 0, 22, 50, 90].map((d) => (d * Math.PI) / 18
 export const RAY_MAX = 26;
 const S = shape(RAYS.length + 1);   // + la vitesse
 
-const MAX_V = 26, ACCEL = 22, BRAKE = 40, DRAG = 0.5, TURN = 2.2;
+const MAX_V = 26, ACCEL = 22, BRAKE = 40, DRAG = 0.5, TURN = 2.6;
 export const CAR_W = 0.8;           // demi-largeur, pour sortir de piste
 export const DT = 1 / 60;
 
@@ -28,7 +28,7 @@ function reset(sim) {
   sim.t = 0; sim.lapThisGen = false;
   sim.cars = sim.pop.map((w, i) => ({
     x: p[0], z: p[1], a, v: 0, w, alive: true, idx: 0, prog: 0, stall: 0, lap: false,
-    rays: new Float32Array(RAYS.length), steer: 0, i,
+    rays: new Float32Array(RAYS.length), steer: 0, i, t: 0,
   }));
   // limite de temps : de quoi faire un tour à vitesse moyenne, avec de la marge
   sim.limit = Math.max(25, (T.length / (MAX_V * 0.45)) * 1.3);
@@ -46,7 +46,7 @@ export function step(sim) {
     // 1. capteurs
     for (let k = 0; k < RAYS.length; k++) {
       const ang = c.a + RAYS[k];
-      c.rays[k] = castRay(T, c.x, c.z, Math.cos(ang), Math.sin(ang), RAY_MAX);
+      c.rays[k] = castRay(T, c.x, c.z, Math.cos(ang), Math.sin(ang), RAY_MAX, T.h[c.idx]);
       inp[k] = 1 - c.rays[k] / RAY_MAX;
     }
     inp[RAYS.length] = c.v / MAX_V;
@@ -58,7 +58,8 @@ export function step(sim) {
     c.v += (thr > 0 ? thr * ACCEL : thr * BRAKE) * DT;
     c.v -= c.v * DRAG * DT;
     c.v = Math.max(0, Math.min(MAX_V, c.v));
-    c.a += c.steer * TURN * Math.min(1, c.v / 6) * DT;
+    // à basse vitesse on braque plus court : un virage serré reste toujours faisable en ralentissant
+    c.a += c.steer * TURN * Math.min(1, c.v / 4) * DT;
     c.x += Math.cos(c.a) * c.v * DT;
     c.z += Math.sin(c.a) * c.v * DT;
     // 4. progression le long du circuit
@@ -71,7 +72,7 @@ export function step(sim) {
     // 5. fin de course : sortie de piste, à l'arrêt trop longtemps, à contresens, ou tour terminé
     if (near.d > HALF - CAR_W || c.stall > 2.5 || c.prog < -8) c.alive = false;
     else if (c.prog >= T.n) { c.lap = true; c.alive = false; sim.lapThisGen = true; }
-    else alive++;
+    else { alive++; c.t = sim.t; }
   }
   // meneur : la voiture en course la plus avancée (ses capteurs sont mis en avant)
   let lead = -1, lp = -Infinity;
@@ -82,7 +83,9 @@ export function step(sim) {
 }
 
 // Score d'un essai : la distance parcourue, un bonus pour un tour bouclé et pour la vitesse
-const fitness = (sim, c) => c.prog + (c.lap ? sim.T.n * 0.5 + (sim.limit - sim.t) * 4 : 0);
+// Bonus de survie : à distance égale, la voiture qui a ralenti et tenu plus longtemps devant un virage
+// difficile est préférée à celle qui y a foncé. C'est ce qui permet de franchir les virages serrés.
+const fitness = (sim, c) => c.prog + Math.min(c.t, 20) * 0.35 + (c.lap ? sim.T.n * 0.5 + (sim.limit - sim.t) * 4 : 0);
 
 // Fin d'essai : bilan, puis génération suivante
 export function nextGen(sim) {

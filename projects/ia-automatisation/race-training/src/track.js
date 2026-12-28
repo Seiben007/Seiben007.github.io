@@ -48,6 +48,53 @@ function smooth(P, r = 3) {
   });
 }
 
+// Rayon de virage minimal : là où le trait tourne trop court (le bord intérieur se replierait sur lui-même
+// et la voiture ne pourrait pas passer), on arrondit localement, sans toucher au reste du dessin.
+export const R_MIN = HALF + 2.2;
+function relax(P) {
+  const n = P.length;
+  for (let it = 0; it < 300; it++) {
+    let moved = false;
+    const Q = P.map((p) => p.slice());
+    for (let i = 0; i < n; i++) {
+      const a = P[(i - 2 + n) % n], b = P[i], c = P[(i + 2) % n];
+      // rayon du cercle passant par a, b, c
+      const ab = dist(a, b), bc = dist(b, c), ca = dist(c, a);
+      const cross = Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+      const R = cross < 1e-6 ? Infinity : (ab * bc * ca) / (2 * cross);
+      if (R >= R_MIN) continue;
+      moved = true;
+      for (let k = -2; k <= 2; k++) {
+        const j = (i + k + n) % n, w = k === 0 ? 0.5 : Math.abs(k) === 1 ? 0.3 : 0.12;
+        const l = P[(j - 1 + n) % n], r = P[(j + 1) % n];
+        Q[j][0] += ((l[0] + r[0]) / 2 - P[j][0]) * w; Q[j][1] += ((l[1] + r[1]) / 2 - P[j][1]) * w;
+      }
+    }
+    P = Q;
+    if (!moved) break;
+  }
+  return P;
+}
+
+// Boucles minuscules : un nœud trop petit pour qu'une route y tourne (moins que le rayon de braquage).
+// On le coupe ; les boucles de taille normale restent et passent sur un pont.
+function cutLoops(P) {
+  const Lmax = Math.floor((2 * Math.PI * R_MIN) / STEP);
+  for (let pass = 0; pass < 40; pass++) {
+    const n = P.length;
+    let cut = null;
+    for (let i = 0; i < n && !cut; i++) {
+      for (let L = 4; L <= Lmax; L++) if (dist(P[i], P[(i + L) % n]) < STEP * 1.1) { cut = [i, L]; break; }
+    }
+    if (!cut) return P;
+    const [i, L] = cut, drop = new Set();
+    for (let k = 1; k < L; k++) drop.add((i + k) % n);
+    P = P.filter((_, k) => !drop.has(k));
+    if (P.length < 30) return P;
+  }
+  return P;
+}
+
 // raw : points du trait [x, z]. Rend null si le trait est trop court pour faire un circuit.
 export function buildTrack(raw) {
   const pts = [];
@@ -57,6 +104,8 @@ export function buildTrack(raw) {
   let c = resample(chaikin(pts, 2), STEP / 2);
   c = smooth(c, 4);
   c = resample(c, STEP);
+  c = resample(relax(cutLoops(c)), STEP);
+  c = resample(relax(cutLoops(c)), STEP);
   const n = c.length;
   if (n < 30) return null;
   // directions et normales
@@ -66,8 +115,10 @@ export function buildTrack(raw) {
   const right = c.map((p, i) => [p[0] - nor[i][0] * HALF, p[1] - nor[i][1] * HALF]);
   const length = n * STEP;
   // murs : segments des deux bords, rangés dans une grille
-  const walls = [];
-  for (let i = 0; i < n; i++) { const j = (i + 1) % n; walls.push([left[i], left[j]], [right[i], right[j]]); }
+  const h = heights(c, n);
+  // murs : segments des deux bords, chacun à la hauteur de sa portion de route (pont ou sol)
+  const walls = [], wallY = [];
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; walls.push([left[i], left[j]], [right[i], right[j]]); const y = (h[i] + h[j]) / 2; wallY.push(y, y); }
   const CELL = 6, grid = new Map();
   const key = (gx, gz) => gx * 73856093 ^ gz * 19349663;
   walls.forEach((w, k) => {
@@ -77,11 +128,49 @@ export function buildTrack(raw) {
   });
   // courbure : sert à placer les vibreurs dans les virages
   const curv = dir.map((d, i) => { const e = dir[(i + 3) % n]; return Math.abs(d[0] * e[1] - d[1] * e[0]); });
-  return { center: c, dir, nor, left, right, walls, grid, CELL, key, n, length, curv, step: STEP };
+  return { center: c, dir, nor, left, right, walls, wallY, h, grid, CELL, key, n, length, curv, step: STEP };
+}
+
+// Croisements : quand le trait repasse sur lui-même, la portion tracée en second passe au-dessus, sur un pont.
+export const BRIDGE = 2.8;
+const RAMP = 12, FLAT = 2;
+function heights(c, n) {
+  const circ = (a, b) => { const d = Math.abs(a - b) % n; return Math.min(d, n - d); };
+  const lim = (2 * HALF + 1.2) ** 2, gap = RAMP + FLAT + 3;
+  // les paires de points où deux portions de route se chevauchent
+  const pairs = [];
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    if (circ(i, j) < gap) continue;
+    if ((c[i][0] - c[j][0]) ** 2 + (c[i][1] - c[j][1]) ** 2 < lim) pairs.push([i, j]);
+  }
+  const build = (ups) => {
+    const h = new Float32Array(n);
+    if (!ups.length) return h;
+    for (let k = 0; k < n; k++) {
+      let d = Infinity; for (const j of ups) d = Math.min(d, circ(k, j));
+      const t = d <= FLAT ? 1 : d >= FLAT + RAMP ? 0 : 1 - (d - FLAT) / RAMP;
+      h[k] = BRIDGE * t * t * (3 - 2 * t);   // rampe douce (smoothstep)
+    }
+    return h;
+  };
+  const apart = (h, [i, j]) => Math.abs(h[i] - h[j]) > BRIDGE * 0.7;
+  // on surélève, paire après paire, la portion tracée en second (sinon la première),
+  // à condition de ne pas recréer un chevauchement déjà réglé
+  let ups = [], h = build(ups);
+  const done = [];
+  for (const pr of pairs) {
+    done.push(pr);
+    if (apart(h, pr)) continue;
+    for (const cand of [pr[1], pr[0]]) {
+      const h2 = build([...ups, cand]);
+      if (done.every((q) => apart(h2, q) || !apart(h, q))) { ups.push(cand); h = h2; break; }
+    }
+  }
+  return h;
 }
 
 // Rayon d'un capteur : distance au mur le plus proche dans la direction (dx, dz), au plus maxD
-export function castRay(T, x, z, dx, dz, maxD) {
+export function castRay(T, x, z, dx, dz, maxD, y = 0) {
   let best = maxD;
   const seen = new Set();
   // on parcourt les cases de la grille le long du rayon
@@ -97,6 +186,7 @@ export function castRay(T, x, z, dx, dz, maxD) {
       for (const k of list) {
         if (seen.has(k)) continue;
         seen.add(k);
+        if (Math.abs(T.wallY[k] - y) > 1.2) continue;   // mur d'un autre étage (pont ou dessous)
         const [a, b] = T.walls[k];
         // intersection rayon / segment
         const ex = b[0] - a[0], ez = b[1] - a[1];
@@ -112,7 +202,8 @@ export function castRay(T, x, z, dx, dz, maxD) {
 }
 
 // Point de la ligne centrale le plus proche, en cherchant autour de l'index connu (rapide)
-export function nearest(T, x, z, hint, span = 12) {
+// span court : une voiture avance de moins d'un point par pas, et on ne doit pas « sauter » sur l'autre branche d'une boucle serrée
+export function nearest(T, x, z, hint, span = 3) {
   let bi = hint, bd = Infinity;
   for (let k = -span; k <= span; k++) {
     const i = (hint + k + T.n) % T.n, p = T.center[i];
