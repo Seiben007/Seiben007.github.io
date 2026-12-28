@@ -69,25 +69,23 @@ function addTools(scene) {
   const BENCH = -1.2;
   const put = (obj, x, z, ry) => { obj.position.set(x, BENCH, z); obj.rotation.y = ry; obj.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); scene.add(obj); };
   const mesh = (g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); return o; };
-  // marteau de charpentier : manche en bois fuselé, poignée caoutchouc, tête en acier avec panne et arrache-clou
+  // marteau : manche en bois fuselé, poignée caoutchouc, tête en acier à deux pannes de frappe
   const hammer = new THREE.Group();
   const wood = M('#b98252', { roughness: 0.7 }), rubber = M('#1d1f24', { roughness: 0.9 });
   const hd = mesh(new THREE.CylinderGeometry(0.42, 0.55, 11, 14), wood, 0, 0.6, 0); hd.rotation.z = Math.PI / 2; hammer.add(hd);
   const grip = mesh(new THREE.CylinderGeometry(0.62, 0.68, 4.2, 16), rubber, -3.3, 0.66, 0); grip.rotation.z = Math.PI / 2; hammer.add(grip);
   for (let k = 0; k < 5; k++) { const rg = mesh(new THREE.TorusGeometry(0.66, 0.06, 6, 18), rubber, -4.9 + k * 0.8, 0.66, 0); rg.rotation.y = Math.PI / 2; hammer.add(rg); }
   const endCap = mesh(new THREE.SphereGeometry(0.7, 16, 10), rubber, -5.45, 0.66, 0); endCap.scale.set(0.45, 1, 1); hammer.add(endCap);
-  // tête : corps, collet, panne ronde (frappe) et arrache-clou fendu en deux griffes recourbées
+  // tête : corps, collet et deux pannes rondes de frappe
   const headM = M('#8f949c', { metalness: 0.9, roughness: 0.28 });
   hammer.add(mesh(new RoundedBoxGeometry(1.5, 1.5, 2.2, 2, 0.2), headM, 5.4, 0.78, 0));
   hammer.add(mesh(new THREE.BoxGeometry(1.56, 0.36, 1.2), dark, 5.4, 1.55, 0));
-  const neck = mesh(new THREE.CylinderGeometry(0.62, 0.72, 1.3, 18), headM, 5.4, 0.78, 1.65); neck.rotation.x = Math.PI / 2; hammer.add(neck);
-  const face = mesh(new THREE.CylinderGeometry(0.82, 0.82, 0.4, 24), steel, 5.4, 0.78, 2.45); face.rotation.x = Math.PI / 2; hammer.add(face);
-  for (const sx of [-0.32, 0.32]) {
-    const claw = new THREE.Group(); claw.position.set(5.4 + sx, 0.78, -1.05);
-    for (let k = 0; k < 4; k++) { const seg = mesh(new THREE.BoxGeometry(0.5, 0.55 - k * 0.1, 0.8), headM, 0, -k * k * 0.08, -0.35 - k * 0.7); seg.rotation.x = -k * 0.2; claw.add(seg); }
-    hammer.add(claw);
+  // une panne de chaque côté : tête symétrique, comme une massette
+  for (const sz of [1, -1]) {
+    const neck = mesh(new THREE.CylinderGeometry(0.62, 0.72, 1.3, 18), headM, 5.4, 0.78, sz * 1.65); neck.rotation.x = sz * Math.PI / 2; hammer.add(neck);
+    const face = mesh(new THREE.CylinderGeometry(0.82, 0.82, 0.4, 24), steel, 5.4, 0.78, sz * 2.45); face.rotation.x = Math.PI / 2; hammer.add(face);
   }
-  put(hammer, BOARD_W / 2 - 24, BOARD_H / 2 + 5.6, 0.1);
+  put(hammer, BOARD_W / 2 - 24, BOARD_H / 2 + 5.2, Math.PI + 0.1);
   // tournevis : manche orange, tige en acier
   const sd = new THREE.Group();
   const handle = mesh(new THREE.CylinderGeometry(0.75, 0.75, 4.2, 6), M('#ff7a1a', { flatShading: true })); handle.rotation.z = Math.PI / 2; handle.position.set(0, 0.75, 0); sd.add(handle);
@@ -237,8 +235,23 @@ export function createScene(canvas) {
     s.position.set(x * (BOARD_W / 2 + 1), 0.7, z * (BOARD_H / 2 + 1)); scene.add(s);
   }
   // des outils posés sur l'établi, pour l'ambiance
-  const rule = new THREE.Mesh(new THREE.BoxGeometry(60, 0.4, 4), new THREE.MeshStandardMaterial({ color: '#f2c94c', roughness: 0.5 }));
-  rule.position.set(-10, -1, BOARD_H / 2 + 8); rule.rotation.y = 0.05; rule.castShadow = true; scene.add(rule);
+  // règle en bois verni : graduations en millimètres, chiffres tous les centimètres, bord en acier et trou d'accroche
+  const rc = document.createElement('canvas'); rc.width = 2048; rc.height = 140;
+  { const x = rc.getContext('2d'), u = 2048 / 32;
+    x.fillStyle = '#f2c94c'; x.fillRect(0, 0, 2048, 140);
+    x.fillStyle = 'rgba(160,110,20,.12)'; for (let k = 0; k < 40; k++) x.fillRect(0, Math.random() * 140, 2048, 1 + Math.random() * 2);
+    x.fillStyle = '#2b2d33';
+    for (let mm = 0; mm <= 300; mm++) { const px = u + mm * u / 10, h = mm % 10 === 0 ? 46 : mm % 5 === 0 ? 32 : 20; x.fillRect(px - 1, 14, mm % 10 === 0 ? 3 : 2, h); }
+    x.font = '600 30px "Space Grotesk Variable", sans-serif'; x.textAlign = 'center';
+    for (let cm = 0; cm <= 30; cm++) x.fillText(String(cm), u + cm * u, 96);
+    x.font = '600 18px "Space Grotesk Variable", sans-serif'; x.textAlign = 'left'; x.fillText('cm', 12, 128);
+    x.fillStyle = '#b9bcc3'; x.fillRect(0, 0, 2048, 12);
+    x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(0, 12, 2048, 2);
+    x.beginPath(); x.arc(2048 - 30, 92, 13, 0, Math.PI * 2); x.fillStyle = '#7a5a20'; x.fill(); }
+  const rt = new THREE.CanvasTexture(rc); rt.colorSpace = THREE.SRGBColorSpace; rt.anisotropy = 8;
+  const ruleSide = new THREE.MeshStandardMaterial({ color: '#d9ac3a', roughness: 0.55 });
+  const rule = new THREE.Mesh(new RoundedBoxGeometry(64, 0.45, 4.4, 2, 0.12), [ruleSide, ruleSide, new THREE.MeshStandardMaterial({ map: rt, roughness: 0.45 }), ruleSide, ruleSide, ruleSide]);
+  rule.position.set(-10, -0.98, BOARD_H / 2 + 8); rule.rotation.y = 0.05; rule.castShadow = rule.receiveShadow = true; scene.add(rule);
   addTools(scene);
 
   // ---------- crayon ----------
@@ -324,13 +337,22 @@ export function createScene(canvas) {
       const railM = new THREE.MeshStandardMaterial({ color: '#f5f1e6', roughness: 0.5 });
       const pillarM = new THREE.MeshStandardMaterial({ color: '#d9d4c7', roughness: 0.8 });
       const posts = [], pillars = [];
+      // un pilier ne se pose jamais sur la route qui passe dessous (ni sur ses vibreurs)
+      const onLowerRoad = (x, z, hh) => {
+        for (let j = 0; j < T.n; j++) {
+          if (T.h[j] > hh - 1) continue;
+          const c = T.center[j], w = Math.max(T.wl[j], T.wr[j]) + 1.4;
+          if ((c[0] - x) ** 2 + (c[1] - z) ** 2 < w * w) return true;
+        }
+        return false;
+      };
       for (let i = 0; i < T.n; i++) {
         const hh = T.h[i];
         if (hh < 0.6) continue;
         for (const sd of [1, -1]) {
           const k = sd * (edgeW(T, i, sd) + 0.75), p = T.center[i], x = p[0] + T.nor[i][0] * k, z = p[1] + T.nor[i][1] * k;
           if (i % 2 === 0) { const g = new THREE.BoxGeometry(0.18, 0.7, 0.18); g.translate(x, hh + 0.4, z); posts.push(g); }
-          if (i % 6 === 0 && hh > 1.6) { const g = new THREE.CylinderGeometry(0.45, 0.55, hh, 10); g.translate(x, hh / 2, z); pillars.push(g); }
+          if (i % 6 === 0 && hh > 1.6 && !onLowerRoad(x, z, hh)) { const g = new THREE.CylinderGeometry(0.45, 0.55, hh, 10); g.translate(x, hh / 2, z); pillars.push(g); }
         }
       }
       // lisse du garde-corps : un ruban fin en haut des poteaux
@@ -362,7 +384,11 @@ export function createScene(canvas) {
     for (const z of [HALF + 1, -HALF - 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 5, 10), postMat); p.position.set(0, 2.5, z); p.castShadow = true; arch.add(p); }
     const banner = new THREE.Mesh(new RoundedBoxGeometry(0.6, 1.3, HALF * 2 + 2.6, 2, 0.2), new THREE.MeshStandardMaterial({ color: '#ff7a1a', roughness: 0.5 }));
     banner.position.y = 5; banner.castShadow = true; arch.add(banner);
-    arch.position.set(s0[0], T.h[0], s0[1]); arch.rotation.y = ang; G.add(arch);
+    arch.position.set(s0[0], T.h[0], s0[1]); arch.rotation.y = ang;
+    // pas de portique si un pont passe au-dessus de la ligne : il traverserait le tablier
+    let roof = false;
+    for (let j = 20; j < n - 20; j++) if (T.h[j] > T.h[0] + 1 && (T.center[j][0] - s0[0]) ** 2 + (T.center[j][1] - s0[1]) ** 2 < (HALF + 3) ** 2) roof = true;
+    if (!roof) G.add(arch);
     // décor : plots orange dans les virages serrés, petits arbres loin de la piste
     const coneG = new THREE.ConeGeometry(0.5, 1.3, 14); coneG.translate(0, 0.65, 0);
     const coneM = new THREE.MeshStandardMaterial({ color: '#ff7a1a', roughness: 0.5 });
@@ -532,16 +558,20 @@ export function createScene(canvas) {
     camera.updateProjectionMatrix();
   }
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
-  function boardPoint(clientX, clientY) {
+  // point visé sur le plan horizontal de hauteur y (0 = tableau ; plus haut pour viser le tablier d'un pont)
+  function boardPoint(clientX, clientY, y = 0) {
     const r = canvas.getBoundingClientRect();
     ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
-    if (!ray.ray.intersectPlane(plane, hit)) return null;
+    plane.constant = -y;
+    const ok = ray.ray.intersectPlane(plane, hit);
+    plane.constant = 0;
+    if (!ok) return null;
     return [hit.x, hit.z, Math.abs(hit.x) <= BOARD_W / 2 - 1 && Math.abs(hit.z) <= BOARD_H / 2 - 1];
   }
   function penTo(x, z, down) { pen.tx = x; pen.tz = z; pen.tl = down ? 0 : 2.2; }
   // crayon rangé : une fois le circuit tracé, il va se poser à plat sur l'établi, à droite du tableau
-  const qFollow = pencil.quaternion.clone();
+  const qFollow = pencil.quaternion.clone(), tilt = pencil.children[0];
   const qRest = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0.35, 0, 'YXZ'));
   const restPos = new THREE.Vector3(BOARD_W / 2 + 5.5, -1.2 + 0.55, -4);
   const park = { on: false, t: 1, from: new THREE.Vector3(), qFrom: new THREE.Quaternion() };
@@ -563,11 +593,13 @@ export function createScene(canvas) {
       // il se soulève, glisse vers l'établi en pivotant, puis se pose à plat
       pencil.position.lerpVectors(park.from, restPos, e); pencil.position.y += Math.sin(Math.PI * e) * 4;
       pencil.quaternion.slerpQuaternions(park.qFrom, qRest, e);
+      tilt.rotation.set(-0.55 * (1 - e), 0, -0.45 * (1 - e));
     } else if (park.t < 1) {
+      tilt.rotation.set(-0.55 * e, 0, -0.45 * e);
       const to = new THREE.Vector3(pen.x, pen.lift, pen.z);
       pencil.position.lerpVectors(park.from, to, e); pencil.position.y += Math.sin(Math.PI * e) * 3;
       pencil.quaternion.slerpQuaternions(park.qFrom, qFollow, e);
-    } else { pencil.position.set(pen.x, pen.lift, pen.z); pencil.quaternion.copy(qFollow); }
+    } else { pencil.position.set(pen.x, pen.lift, pen.z); pencil.quaternion.copy(qFollow); tilt.rotation.set(-0.55, 0, -0.45); }
     renderer.render(scene, camera);
   }
   resize();

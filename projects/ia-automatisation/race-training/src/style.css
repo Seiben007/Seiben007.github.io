@@ -96,6 +96,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
 #ui > .go.pop { animation: go .9s ease-out both; }
 @keyframes go { from { opacity: 0; transform: translate(-50%, -50%) scale(1.6); } 30% { opacity: 1; transform: translate(-50%, -50%) scale(1); } to { opacity: 0; transform: translate(-50%, -50%) scale(.9); } }
 .result { width: min(94vw, 460px); }
+.lap-card.still { animation: none; }
 .qbar { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; margin: 4px 0 8px; }
 .qbar i { display: block; height: 100%; background: var(--green); transform-origin: left; transform: scaleX(0); transition: transform .3s; }
 .pods { display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; gap: 8px; margin: 6px 0 14px; }
@@ -141,3 +142,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+/* qualifications : dans le panneau de droite, pour laisser voir l'entraînement */
+.hud .qual { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 12px; }
+.hud .qual h2 { font-size: 17px; margin: 0 0 4px; }
+.hud .qual p { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+.hud .qual .sub { margin: 0; }
+@media (max-width: 760px) { .hud .qual p:not(.sub) { display: none; } .hud .qual h2 { font-size: 15px; } }

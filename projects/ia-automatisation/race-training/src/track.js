@@ -337,9 +337,11 @@ export function gateShut(o, t) {
 }
 // Un clic sur la route : l'obstacle est posé là, ou refusé (null) s'il n'y a pas la place.
 // Interdit près de la ligne de départ et trop près d'un autre obstacle.
-export function snapObstacle(T, x, z, list = [], type = 'block') {
+// at : index de route déjà choisi (le clic vise le tablier d'un pont plutôt que la route du dessous)
+export function snapObstacle(T, x, z, list = [], type = 'block', at = -1) {
   let bi = -1, bd = Infinity;
-  for (let i = 0; i < T.n; i++) { const p = T.center[i], d = (p[0] - x) ** 2 + (p[1] - z) ** 2; if (d < bd) { bd = d; bi = i; } }
+  if (at >= 0) { bi = at; bd = (T.center[at][0] - x) ** 2 + (T.center[at][1] - z) ** 2; }
+  else for (let i = 0; i < T.n; i++) { const p = T.center[i], d = (p[0] - x) ** 2 + (p[1] - z) ** 2; if (d < bd) { bd = d; bi = i; } }
   if (bi < 0 || Math.sqrt(bd) > HALF + 0.5) return null;
   if (bi < 12 || bi > T.n - 22) return null;
   for (const q of list) { const d = Math.abs(q.idx - bi); if (Math.min(d, T.n - d) < (q.type === 'block' && type === 'block' ? 6 : 9)) return null; }
@@ -352,6 +354,11 @@ export function snapObstacle(T, x, z, list = [], type = 'block') {
     // en travers de toute la route, sur une portion à plat (au sol ou en haut d'un pont, pas sur une rampe)
     const h = T.h[bi];
     if (h > 0.05 && h < BRIDGE - 0.05) return null;
+    // sous un pont, le portail traverserait le tablier : refusé (le pont-levis, lui, se pose en haut)
+    for (let j = 0; j < T.n; j++) {
+      const d = Math.abs(j - bi); if (Math.min(d, T.n - d) < 20 || T.h[j] < h + 1) continue;
+      if ((T.center[j][0] - p[0]) ** 2 + (T.center[j][1] - p[1]) ** 2 < (HALF + 3.5) ** 2) return { under: true };
+    }
     return { type, idx: bi, x: p[0], z: p[1], r: 1.6, bridge: h > 1, phase: (bi * 0.61) % GATE_P };
   }
   if (type === 'puddle') {

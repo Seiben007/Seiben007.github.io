@@ -80,14 +80,32 @@ function randomTrack() {
 }
 
 // Obstacles : un clic sur la route pose une pile de pneus ou une caisse, un clic dessus l'enlève
+// Point de la route sous le curseur, en tenant compte de la hauteur : sur un pont, c'est le tablier qu'on vise,
+// pas la route du dessous qui est cachée. On garde la route la plus haute que le rayon touche.
+function roadUnder(e) {
+  const T = state.base;
+  let best = null;
+  for (let i = 0; i < T.n; i++) {
+    const p = S3.boardPoint(e.clientX, e.clientY, T.h[i]);
+    if (!p) continue;
+    const d = Math.hypot(p[0] - T.center[i][0], p[1] - T.center[i][1]);
+    if (d > HALF + 0.5) continue;
+    if (!best || T.h[i] > best.h + 0.5 || (Math.abs(T.h[i] - best.h) <= 0.5 && d < best.d)) best = { i, d, h: T.h[i], x: p[0], z: p[1] };
+  }
+  return best;
+}
 function placeObstacle(e) {
-  const p = S3.boardPoint(e.clientX, e.clientY);
-  if (!p || !state.base) return;
-  const hit = state.obst.findIndex((o) => Math.hypot(o.x - p[0], o.z - p[1]) < Math.max(2.2, o.r));
+  if (!state.base) return;
+  const g = S3.boardPoint(e.clientX, e.clientY);
+  if (!g) return;
+  const at = roadUnder(e), p = at ? [at.x, at.z] : g;
+  const T = state.base;
+  const hit = state.obst.findIndex((o) => Math.hypot(o.x - p[0], o.z - p[1]) < Math.max(2.2, o.r) && (!at || Math.abs(T.h[o.idx] - at.h) < 1));
   if (hit >= 0) state.obst.splice(hit, 1);
   else if (state.obst.length >= MAX_OBST) { showToast(t('obstMax', MAX_OBST)); return; }
   else {
-    const o = snapObstacle(state.base, p[0], p[1], state.obst, state.obstType);
+    const o = snapObstacle(state.base, p[0], p[1], state.obst, state.obstType, at ? at.i : -1);
+    if (o && o.under) { showToast(t('obstUnder')); return; }
     if (!o) { showToast(t('obstNo')); return; }
     state.obst.push(o);
   }
@@ -299,6 +317,13 @@ function trainHud() {
         ${s.history.some((h) => h.laps) ? `<p class="laps">🏁 ${t('laps', s.laps)}</p>` : ''}
         ${s.boost > 1 && !s.firstLap ? `<p class="boost">${t('boost')}</p>` : ''}
         ${s.firstLap && !state.qual ? `<button class="btn primary wide" data-act="final">🏆 ${t('final')}</button>` : ''}
+        ${state.qual ? `
+        <section class="qual" aria-labelledby="qt">
+          <h2 id="qt" class="g">⏱️ ${t('qualTitle')}</h2>
+          <p>${t('qualIntro')}</p>
+          <div class="qbar"><i id="q-bar" style="transform:scaleX(${Math.min(12, state.qual.laps) / 12})"></i></div>
+          <p class="sub" id="q-txt" aria-live="polite">${t('qualText', state.qual.gens, Math.min(12, state.qual.laps))}</p>
+        </section>` : ''}
         <div class="row speed" role="group" aria-label="${t('speed')}">
           ${speedChips()}
           <button class="chip new" data-act="clear">${t('newTrack')}</button>
@@ -315,14 +340,7 @@ function trainHud() {
           <div class="row"><button class="btn ghost" data-act="continue">${t('keepGoing')}</button><button class="btn ghost" data-act="clear">${t('newTrack')}</button></div>
         </div>
       </div>` : ''}
-      ${state.qual ? `
-      <div class="lap-card card" role="dialog" aria-labelledby="qt">
-        <div class="flag" aria-hidden="true">⏱️</div>
-        <h2 id="qt" class="g">${t('qualTitle')}</h2>
-        <p>${t('qualIntro')}</p>
-        <div class="qbar"><i id="q-bar"></i></div>
-        <p class="sub" id="q-txt" aria-live="polite">${t('qualText', state.qual.gens, Math.min(12, state.qual.laps))}</p>
-      </div>` : ''}`;
+`;
 }
 const speedChips = () => [1, 3, 10].map((v) => `<button class="chip ${state.speed === v ? 'on' : ''}" data-speed="${v}" aria-pressed="${state.speed === v}">×${v}</button>`).join('')
   + `<button class="chip" data-act="pause">${state.paused ? '▶ ' + t('play') : '❚❚ ' + t('pause')}</button>`;
@@ -334,11 +352,12 @@ function raceView() {
         <p class="k">${final ? t('finalTitle') : t('testRun')}</p>
         <h2 class="g" id="r-lap">${raceHead(r)}</h2>
         <ol class="board" id="r-board">${standingsList(r)}</ol>
-        <div class="row speed" role="group" aria-label="${t('speed')}">${speedChips()}</div>
+        ${R.done ? '' : `<div class="row speed" role="group" aria-label="${t('speed')}">${speedChips()}</div>`}
       </aside>
       <div class="tags" id="tags" aria-hidden="true">${state.champs.map((c, k) => `<span style="--c:${c.color}" data-k="${k}"></span>`).join('')}</div>
       <div class="go g" id="go" aria-live="assertive"></div>`;
-  if (R.done) out += final ? podium(r) : verdict(r);
+  // le résultat n'apparaît avec son animation qu'une fois : un nouvel affichage (langue, thème) ne le refait pas surgir
+  if (R.done) { out += (final ? podium(r) : verdict(r)).replace('lap-card result card', `lap-card result card${R.shown ? ' still' : ''}`); R.shown = true; }
   return out;
 }
 const raceHead = (r) => { const lead = standings(r)[0]; return lead.lap ? t('finished') : t('lapN', lapOf(lead, r), r.laps); };
