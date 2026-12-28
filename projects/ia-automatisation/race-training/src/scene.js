@@ -700,12 +700,12 @@ export function createScene(canvas) {
   function animateObstacles(t) {
     for (const { o, leaves } of gates) { const a = 1 - gateShut(o, t); for (const l of leaves) l.open(a); }
   }
-  // traînées : les pneus mouillés laissent des marques bleues (eau) ou vertes (huile) derrière eux
+  // traînées : les pneus mouillés laissent des marques bleues (eau) ou noires (huile) derrière eux
   const TRAILS = 2400;
   const trailG = new THREE.CircleGeometry(0.32, 10); trailG.rotateX(-Math.PI / 2);
   const trailI = new THREE.InstancedMesh(trailG, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false }), TRAILS);
   trailI.count = 0; trailI.frustumCulled = false; scene.add(trailI);
-  const waterC = new THREE.Color('#3ec6ff'), oilC = new THREE.Color('#22c55e');
+  const waterC = new THREE.Color('#3ec6ff'), oilC = new THREE.Color('#050607');
   let trailN = 0, trailSim = null, trailGen = -1;
   const lastMark = new Map();
   function clearTrails() { trailN = 0; trailI.count = 0; lastMark.clear(); }
