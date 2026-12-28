@@ -40,6 +40,7 @@ export function think(w, S, inp, out) {
 //  - les autres naissent de deux parents tirés parmi les meilleurs (tournoi), mélangés gène par gène,
 //    puis mutés : quelques poids bougent un peu ;
 //  - 5 % de voitures toutes neuves gardent de la diversité.
+const SCALES = [0.25, 0.6, 1, 1, 2.2];
 export function evolve(pop, fitness, S, opts = {}) {
   const N = pop.length, rate = opts.rate ?? 0.12, sigma = opts.sigma ?? 0.35;
   const order = [...pop.keys()].sort((a, b) => fitness[b] - fitness[a]);
@@ -50,9 +51,11 @@ export function evolve(pop, fitness, S, opts = {}) {
   for (let i = 0; i < elite; i++) next.push(pop[order[i]].slice());
   while (next.length < N - fresh) {
     const a = pop[pick()], b = pop[pick()], c = new Float32Array(S.size);
+    // intensité tirée pour chaque enfant : petites retouches (affiner) ou gros changements (explorer)
+    const sc = SCALES[Math.floor(Math.random() * SCALES.length)];
     for (let i = 0; i < c.length; i++) {
       c[i] = Math.random() < 0.5 ? a[i] : b[i];
-      if (Math.random() < rate) c[i] += gauss() * sigma;
+      if (Math.random() < rate) c[i] += gauss() * sigma * sc;
     }
     next.push(c);
   }

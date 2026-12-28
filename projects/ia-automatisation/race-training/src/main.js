@@ -20,7 +20,7 @@ const state = {
   mode: 'draw',          // draw | setup | train | race
   purpose: 'train',      // le circuit dessiné sert à entraîner, ou à tester les champions
   stroke: [], drawing: false,
-  base: null, obst: [], track: null, sim: null, count: 100,
+  base: null, obst: [], obstType: 'block', track: null, sim: null, count: 100,
   speed: 1, paused: false, celebrated: false, lapCard: false, toast: '', howOpen: false,
   champs: null,          // les 12 meilleurs pilotes : [{ w, name, color }]
   qual: null,            // qualifications en cours avant la course
@@ -69,6 +69,7 @@ function finishTrack(pts) {
   // la piste reprend le trait (bordure rouge) : on efface le trait brut, qui garde les petites boucles retirées
   S3.setInk([]);
   S3.setTrack(T);
+  S3.parkPencil(true);
   render();
 }
 
@@ -82,11 +83,11 @@ function randomTrack() {
 function placeObstacle(e) {
   const p = S3.boardPoint(e.clientX, e.clientY);
   if (!p || !state.base) return;
-  const hit = state.obst.findIndex((o) => Math.hypot(o.x - p[0], o.z - p[1]) < 2.2);
+  const hit = state.obst.findIndex((o) => Math.hypot(o.x - p[0], o.z - p[1]) < Math.max(2.2, o.r));
   if (hit >= 0) state.obst.splice(hit, 1);
   else if (state.obst.length >= MAX_OBST) { showToast(t('obstMax', MAX_OBST)); return; }
   else {
-    const o = snapObstacle(state.base, p[0], p[1], state.obst);
+    const o = snapObstacle(state.base, p[0], p[1], state.obst, state.obstType);
     if (!o) { showToast(t('obstNo')); return; }
     state.obst.push(o);
   }
@@ -102,7 +103,7 @@ function clearAll(purpose = 'train') {
   state.mode = 'draw'; state.purpose = purpose; state.sim = null; state.base = state.track = null; state.obst = []; state.stroke = [];
   state.paused = false; state.celebrated = false; state.lapCard = false; state.race = null; state.qual = null;
   if (purpose === 'train') { state.champs = null; state.saved = null; }
-  S3.setInk([]); S3.setTrack(null); S3.setObstacles([]); S3.drawCars(null);
+  S3.setInk([]); S3.setTrack(null); S3.setObstacles([]); S3.drawCars(null); S3.parkPencil(false);
   render();
 }
 
@@ -127,7 +128,8 @@ function qualifStep() {
   const sim = state.sim, q = state.qual, budget = performance.now() + 28;
   while (performance.now() < budget) {
     if (!step(sim)) continue;
-    const laps = sim.cars.filter((c) => c.lap).length;
+    // qualifiée : la voiture boucle le tour et tient encore le début du suivant, lancée
+    const laps = sim.cars.filter((c) => c.prog >= sim.goal).length;
     q.laps = Math.max(q.laps, laps); q.gens++;
     if (laps >= 12 || q.gens >= QUAL_MAX) {
       const best = ranked(sim);
@@ -199,7 +201,10 @@ function frame(now) {
       if (acc > 0.5) acc = 0;
     }
   }
-  S3.drawCars(state.mode === 'train' ? sim : state.mode === 'race' && R ? R.sim : null);
+  const shown = state.mode === 'train' ? sim : state.mode === 'race' && R ? R.sim : null;
+  S3.drawCars(shown);
+  // barrières : à l'heure de la simulation affichée (aperçu en continu pendant le réglage)
+  S3.animateObstacles(shown ? shown.t : now / 1000);
   S3.render();
   if (state.mode === 'race' && R) tags(R.sim);
   if (++hudTick % 6 === 0) { if (state.mode === 'train' && sim) liveHud(); if (state.mode === 'race' && R) raceHud(); }
@@ -269,7 +274,10 @@ function setupCard() {
           <input id="count" type="range" min="10" max="300" step="10" value="${state.count}" aria-label="${t('cars')}"></label>`}
         <div class="obst">
           <p class="k">${t('obstTitle')} · ${state.obst.length}/${MAX_OBST}</p>
-          <p class="sub">${t('obstHint')}</p>
+          <div class="row types" role="group" aria-label="${t('obstTitle')}">
+            ${['block', 'gate', 'puddle'].map((k) => `<button class="chip ${state.obstType === k ? 'on' : ''}" data-otype="${k}" aria-pressed="${state.obstType === k}">${t('ot_' + k)}</button>`).join('')}
+          </div>
+          <p class="sub">${t('oh_' + state.obstType)}</p>
           ${state.obst.length ? `<button class="chip" data-act="noobst">${t('obstClear')}</button>` : ''}
         </div>
         <div class="row"><button class="btn ghost" data-act="${test ? 'retest' : 'clear'}">${t('redraw')}</button><button class="btn primary" data-act="${test ? 'runtest' : 'start'}">${test ? t('runTest') : t('start')}</button></div>
@@ -428,6 +436,7 @@ ui.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   const a = b.dataset.act;
   if (b.dataset.speed) { state.speed = +b.dataset.speed; render(); return; }
+  if (b.dataset.otype) { state.obstType = b.dataset.otype; render(); return; }
   if (a === 'random') randomTrack();
   else if (a === 'clear') clearAll();
   else if (a === 'start') startTraining();
@@ -451,4 +460,4 @@ addEventListener('keydown', (e) => {
 document.documentElement.lang = lang;
 render();
 // pour les tests automatisés
-window.raceTraining = { state, S3, step, nextGen };
+window.raceTraining = { state, S3, step, nextGen, finishTrack };

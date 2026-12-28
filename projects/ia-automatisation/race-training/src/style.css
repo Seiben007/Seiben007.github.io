@@ -76,6 +76,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
 .setup.side { left: auto; right: 14px; top: 76px; transform: none; width: 350px; animation: none; }
 #stage.placing { cursor: crosshair; }
 .obst { border-top: 1px solid var(--line); padding-top: 12px; margin-bottom: 16px; }
+.obst .types { justify-content: flex-start; gap: 6px; margin: 4px 0 8px; flex-wrap: wrap; }
 .obst .sub { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
 .col { display: flex; flex-direction: column; gap: 10px; align-items: center; }
 .lap-card .next { font-size: 14px; }
@@ -88,11 +89,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
 .board .pos { font-weight: 700; text-align: right; }
 .board i, .pod i { width: 12px; height: 12px; border-radius: 4px; border: 1px solid rgba(0, 0, 0, .25); }
 .board .st { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-.tags { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+#ui > .tags { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .tags span { position: absolute; left: 0; top: 0; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: var(--c); color: #111; font: 700 12px/22px 'Space Grotesk Variable', sans-serif; text-align: center; box-shadow: 0 2px 6px rgba(0, 0, 0, .3); will-change: transform; }
 .tags span.dnf { opacity: .35; }
-.go { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); font-size: 140px; font-weight: 700; color: #fff; text-shadow: 0 6px 30px rgba(0, 0, 0, .45); pointer-events: none; }
-.go.pop { animation: go .9s ease-out both; }
+#ui > .go { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); font-size: 140px; font-weight: 700; color: #fff; text-shadow: 0 6px 30px rgba(0, 0, 0, .45); pointer-events: none; }
+#ui > .go.pop { animation: go .9s ease-out both; }
 @keyframes go { from { opacity: 0; transform: translate(-50%, -50%) scale(1.6); } 30% { opacity: 1; transform: translate(-50%, -50%) scale(1); } to { opacity: 0; transform: translate(-50%, -50%) scale(.9); } }
 .result { width: min(94vw, 460px); }
 .qbar { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; margin: 4px 0 8px; }

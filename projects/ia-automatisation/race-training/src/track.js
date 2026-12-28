@@ -48,9 +48,9 @@ function smooth(P, r = 3) {
   });
 }
 
-// Rayon de virage minimal : là où le trait tourne trop court (le bord intérieur se replierait sur lui-même
-// et la voiture ne pourrait pas passer), on arrondit localement, sans toucher au reste du dessin.
-export const R_MIN = HALF + 2.2;
+// Pics : seul un angle quasi nul (aller-retour du crayon sur place) est adouci. Les virages serrés
+// restent tels que dessinés : la largeur de la route s'adapte (voir widths) et les voitures apprennent à ralentir.
+export const R_MIN = 2;
 function relax(P) {
   const n = P.length;
   for (let it = 0; it < 300; it++) {
@@ -76,10 +76,10 @@ function relax(P) {
   return P;
 }
 
-// Boucles minuscules : un nœud trop petit pour qu'une route y tourne (moins que le rayon de braquage).
-// On le coupe ; les boucles de taille normale restent et passent sur un pont.
+// Boucles minuscules : un nœud plus petit que la route elle-même (pas la place d'y monter un pont).
+// On le coupe ; toutes les autres boucles restent et passent sur un pont.
 function cutLoops(P) {
-  const Lmax = Math.floor((2 * Math.PI * R_MIN) / STEP);
+  const Lmax = RAMP + FLAT + 2;
   for (let pass = 0; pass < 40; pass++) {
     const n = P.length;
     let cut = null;
@@ -102,20 +102,24 @@ export function buildTrack(raw) {
   let len = 0; for (let i = 1; i < pts.length; i++) len += dist(pts[i - 1], pts[i]);
   if (pts.length < 8 || len < 60) return null;
   let c = resample(chaikin(pts, 2), STEP / 2);
-  c = smooth(c, 4);
+  c = smooth(c, 3);
   c = resample(c, STEP);
   c = resample(relax(cutLoops(c)), STEP);
-  c = resample(relax(cutLoops(c)), STEP);
+  // deux portions du dessin trop proches pour y faire passer une voiture : on les écarte juste ce qu'il faut
+  c = resample(separate(c), STEP);
+  c = resample(relax(separate(c)), STEP);
   const n = c.length;
   if (n < 30) return null;
   // directions et normales
   const dir = c.map((p, i) => { const q = c[(i + 1) % n], o = c[(i - 1 + n) % n], dx = q[0] - o[0], dz = q[1] - o[1], m = Math.hypot(dx, dz) || 1; return [dx / m, dz / m]; });
   const nor = dir.map(([dx, dz]) => [-dz, dx]);
-  const left = c.map((p, i) => [p[0] + nor[i][0] * HALF, p[1] + nor[i][1] * HALF]);
-  const right = c.map((p, i) => [p[0] - nor[i][0] * HALF, p[1] - nor[i][1] * HALF]);
   const length = n * STEP;
-  // murs : segments des deux bords, rangés dans une grille
   const h = heights(c, n);
+  // largeur de chaque côté : pleine en général, réduite dans un virage très serré ou entre deux portions
+  // voisines (elles partagent alors leur bord), pour que la route suive le dessin sans se replier
+  const [wl, wr] = widths(c, nor, h, n);
+  const left = c.map((p, i) => [p[0] + nor[i][0] * wl[i], p[1] + nor[i][1] * wl[i]]);
+  const right = c.map((p, i) => [p[0] - nor[i][0] * wr[i], p[1] - nor[i][1] * wr[i]]);
   // murs : segments des deux bords, chacun à la hauteur de sa portion de route (pont ou sol)
   const walls = [], wallY = [];
   for (let i = 0; i < n; i++) { const j = (i + 1) % n; walls.push([left[i], left[j]], [right[i], right[j]]); const y = (h[i] + h[j]) / 2; wallY.push(y, y); }
@@ -128,7 +132,7 @@ export function buildTrack(raw) {
   });
   // courbure : sert à placer les vibreurs dans les virages
   const curv = dir.map((d, i) => { const e = dir[(i + 3) % n]; return Math.abs(d[0] * e[1] - d[1] * e[0]); });
-  return { center: c, dir, nor, left, right, walls, wallY, h, grid, CELL, key, n, length, curv, step: STEP };
+  return { center: c, dir, nor, left, right, wl, wr, walls, wallY, h, grid, CELL, key, n, length, curv, step: STEP };
 }
 
 // Croisements : quand le trait repasse sur lui-même, la portion tracée en second passe au-dessus, sur un pont.
@@ -138,10 +142,14 @@ function heights(c, n) {
   const circ = (a, b) => { const d = Math.abs(a - b) % n; return Math.min(d, n - d); };
   const lim = (2 * HALF + 1.2) ** 2, gap = RAMP + FLAT + 3;
   // les paires de points où deux portions de route se chevauchent
+  // (seulement autour d'un vrai croisement du trait : deux portions qui se longent sans se croiser
+  // restent au sol, côte à côte)
+  const X = crossings(c, n, gap);
+  const near = (i, j) => X.some(([a, b]) => (circ(i, a) <= 10 && circ(j, b) <= 10) || (circ(i, b) <= 10 && circ(j, a) <= 10));
   const pairs = [];
   for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
     if (circ(i, j) < gap) continue;
-    if ((c[i][0] - c[j][0]) ** 2 + (c[i][1] - c[j][1]) ** 2 < lim) pairs.push([i, j]);
+    if ((c[i][0] - c[j][0]) ** 2 + (c[i][1] - c[j][1]) ** 2 < lim && near(i, j)) pairs.push([i, j]);
   }
   const build = (ups) => {
     const h = new Float32Array(n);
@@ -169,8 +177,84 @@ function heights(c, n) {
   return h;
 }
 
+// Croisements du trait : paires de segments (a, b) qui se coupent, éloignées le long du circuit
+function crossings(c, n, gap) {
+  const circ = (a, b) => { const d = Math.abs(a - b) % n; return Math.min(d, n - d); };
+  const X = [];
+  for (let a = 0; a < n; a++) {
+    const p = c[a], q = c[(a + 1) % n];
+    for (let b = a + 2; b < n; b++) {
+      if (circ(a, b) < gap) continue;
+      const r = c[b], s = c[(b + 1) % n];
+      if (Math.max(p[0], q[0]) < Math.min(r[0], s[0]) || Math.max(r[0], s[0]) < Math.min(p[0], q[0])) continue;
+      if (Math.max(p[1], q[1]) < Math.min(r[1], s[1]) || Math.max(r[1], s[1]) < Math.min(p[1], q[1])) continue;
+      const o = (u, v, w) => Math.sign((v[0] - u[0]) * (w[1] - u[1]) - (v[1] - u[1]) * (w[0] - u[0]));
+      if (o(p, q, r) !== o(p, q, s) && o(r, s, p) !== o(r, s, q)) X.push([a, b]);
+    }
+  }
+  return X;
+}
+
+// Portions trop proches (sans se croiser) : on les écarte jusqu'à SEP, le minimum pour qu'une voiture
+// passe de chaque côté du bord partagé. Le reste du dessin ne bouge pas.
+const SEP = 3.4;
+function separate(P) {
+  const n = P.length, gap = RAMP + FLAT + 3, LOC = 4;
+  const circ = (a, b) => { const d = Math.abs(a - b) % n; return Math.min(d, n - d); };
+  for (let it = 0; it < 60; it++) {
+    const X = crossings(P, n, gap);
+    const crossing = (i, j) => X.some(([a, b]) => (circ(i, a) <= 6 && circ(j, b) <= 6) || (circ(i, b) <= 6 && circ(j, a) <= 6));
+    const D = P.map(() => [0, 0]);
+    let moved = false;
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      if (circ(i, j) < LOC) continue;
+      const dx = P[j][0] - P[i][0], dz = P[j][1] - P[i][1], d2 = dx * dx + dz * dz;
+      if (d2 >= SEP * SEP) continue;
+      if (circ(i, j) >= gap && crossing(i, j)) continue;   // un vrai croisement : il passera sur un pont
+      // dans un virage serré, les voisins proches le long du trait ne comptent pas comme une autre portion
+      if (circ(i, j) < 9) { const arc = circ(i, j) * STEP; if (Math.sqrt(d2) > arc * 0.55) continue; }
+      const d = Math.sqrt(d2) || 1e-3, push = (SEP - d) * 0.25;
+      D[i][0] -= (dx / d) * push; D[i][1] -= (dz / d) * push; D[j][0] += (dx / d) * push; D[j][1] += (dz / d) * push;
+      moved = true;
+    }
+    if (!moved) break;
+    // on répartit la poussée sur les voisins, pour un écart en douceur
+    P = P.map((p, i) => {
+      let x = 0, z = 0, ws = 0;
+      for (let k = -3; k <= 3; k++) { const w = 4 - Math.abs(k), q = D[(i + k + n) % n]; x += q[0] * w; z += q[1] * w; ws += w; }
+      return [p[0] + x / ws * 2, p[1] + z / ws * 2];
+    });
+  }
+  return P;
+}
+
+// Largeur de chaque côté de la ligne centrale : au plus HALF, et jamais plus loin que la frontière
+// équidistante avec une autre portion de route au même niveau (le bord est alors partagé, la route
+// ne se replie pas sur elle-même dans un virage serré).
+function widths(c, nor, h, n) {
+  const wl = new Float32Array(n).fill(HALF), wr = new Float32Array(n).fill(HALF);
+  const circ = (a, b) => { const d = Math.abs(a - b) % n; return Math.min(d, n - d); };
+  const lim = (2 * HALF) ** 2;
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) {
+      if (circ(i, j) < 2 || Math.abs(h[i] - h[j]) > 1.2) continue;
+      const vx = c[j][0] - c[i][0], vz = c[j][1] - c[i][1], v2 = vx * vx + vz * vz;
+      if (v2 > lim) continue;
+      const pn = vx * nor[i][0] + vz * nor[i][1];
+      if (Math.abs(pn) < 1e-6) continue;
+      const w = v2 / (2 * Math.abs(pn));
+      if (pn > 0) wl[i] = Math.min(wl[i], w); else wr[i] = Math.min(wr[i], w);
+    }
+  }
+  // léger lissage vers le bas : jamais plus large que le calcul, sans dents de scie
+  const soft = (w) => { const m = w.map((_, i) => Math.min(w[i], w[(i + 1) % n], w[(i - 1 + n) % n])); return m.map((_, i) => Math.min(w[i], (m[(i - 1 + n) % n] + m[i] + m[(i + 1) % n]) / 3)); };
+  return [soft(wl), soft(wr)];
+}
+
 // Rayon d'un capteur : distance au mur le plus proche dans la direction (dx, dz), au plus maxD
-export function castRay(T, x, z, dx, dz, maxD, y = 0) {
+// idx : point du circuit où se trouve la voiture. Les bords de sa propre portion de route sont toujours vus ;
+// ceux des autres portions seulement s'ils sont à son niveau (pas les murs d'un pont au-dessus, ni de la route en dessous).
+export function castRay(T, x, z, dx, dz, maxD, y = 0, idx = -1) {
   let best = maxD;
   const seen = new Set();
   // on parcourt les cases de la grille le long du rayon
@@ -186,7 +270,14 @@ export function castRay(T, x, z, dx, dz, maxD, y = 0) {
       for (const k of list) {
         if (seen.has(k)) continue;
         seen.add(k);
-        if (Math.abs(T.wallY[k] - y) > 1.2) continue;   // mur d'un autre étage (pont ou dessous)
+        if (k < 2 * T.n && idx >= 0) {
+          const d = Math.abs((k >> 1) - idx) % T.n;
+          if (Math.min(d, T.n - d) > 14 && Math.abs(T.wallY[k] - y) > 0.5) continue;   // mur d'un autre étage
+        } else {
+          if (Math.abs(T.wallY[k] - y) > 1.2) continue;
+          const o = T.wallObst && T.wallObst[k - 2 * T.n];
+          if (o && o.type === 'gate' && gateShut(o, T.clock) < 0.5) continue;   // barrière ouverte
+        }
         const [a, b] = T.walls[k];
         // intersection rayon / segment
         const ex = b[0] - a[0], ez = b[1] - a[1];
@@ -228,38 +319,65 @@ export function randomLoop(W, H, seed = Math.random()) {
 }
 
 // ---------- obstacles ----------
-export const OBST_R = 0.95;
-// Un clic sur la route : l'obstacle est posé sur un côté de la voie, pour qu'il reste toujours un passage.
-// Interdit près de la ligne de départ (la grille des voitures).
-export function snapObstacle(T, x, z, list = []) {
+// Trois sortes, chacune avec deux apparences :
+//  - block  : pile de pneus ou caisse en bois, posée sur un côté de la voie ;
+//  - gate   : barrière mobile en travers de la route, fermée puis ouverte en boucle
+//             (portail au sol, pont-levis sur un pont) ;
+//  - puddle : flaque d'eau ou d'huile, sur laquelle les voitures glissent.
+export const OBST_R = 0.95, PUDDLE_R = 2.4;
+export const GATE_P = 5, GATE_CLOSED = 2;   // période et durée fermée (s)
+// fermeture d'une barrière à l'instant t : 0 ouverte, 1 fermée, avec une transition de 0,4 s
+export function gateShut(o, t) {
+  const u = ((t + o.phase) % GATE_P + GATE_P) % GATE_P, ramp = 0.4;
+  if (u < ramp) return u / ramp;
+  if (u < GATE_CLOSED) return 1;
+  if (u < GATE_CLOSED + ramp) return 1 - (u - GATE_CLOSED) / ramp;
+  return 0;
+}
+// Un clic sur la route : l'obstacle est posé là, ou refusé (null) s'il n'y a pas la place.
+// Interdit près de la ligne de départ et trop près d'un autre obstacle.
+export function snapObstacle(T, x, z, list = [], type = 'block') {
   let bi = -1, bd = Infinity;
   for (let i = 0; i < T.n; i++) { const p = T.center[i], d = (p[0] - x) ** 2 + (p[1] - z) ** 2; if (d < bd) { bd = d; bi = i; } }
   if (bi < 0 || Math.sqrt(bd) > HALF + 0.5) return null;
   if (bi < 12 || bi > T.n - 22) return null;
+  for (const q of list) { const d = Math.abs(q.idx - bi); if (Math.min(d, T.n - d) < (q.type === 'block' && type === 'block' ? 6 : 9)) return null; }
   const p = T.center[bi], nr = T.nor[bi];
   let lat = (x - p[0]) * nr[0] + (z - p[1]) * nr[1];
   const sgn = lat < 0 ? -1 : 1;
+  // route rétrécie (virage très serré, bord partagé) : pas la place d'y poser un obstacle
+  for (let k = -2; k <= 2; k++) { const j = (bi + k + T.n) % T.n; if (Math.min(T.wl[j], T.wr[j]) < HALF - 0.3) return null; }
+  if (type === 'gate') {
+    // en travers de toute la route, sur une portion à plat (au sol ou en haut d'un pont, pas sur une rampe)
+    const h = T.h[bi];
+    if (h > 0.05 && h < BRIDGE - 0.05) return null;
+    return { type, idx: bi, x: p[0], z: p[1], r: 1.6, bridge: h > 1, phase: (bi * 0.61) % GATE_P };
+  }
+  if (type === 'puddle') {
+    lat = sgn * Math.min(1, Math.abs(lat));
+    return { type, idx: bi, x: p[0] + nr[0] * lat, z: p[1] + nr[1] * lat, r: PUDDLE_R, oil: list.filter((q) => q.type === 'puddle').length % 2 === 1 };
+  }
   lat = sgn * Math.min(2.2, Math.max(1.6, Math.abs(lat)));
-  const o = { x: p[0] + nr[0] * lat, z: p[1] + nr[1] * lat, r: OBST_R, idx: bi };
-  // pas deux obstacles collés (le passage resterait bouché)
-  for (const q of list) if (Math.abs(q.idx - bi) < 6) return null;
-  return o;
+  return { type: 'block', x: p[0] + nr[0] * lat, z: p[1] + nr[1] * lat, r: OBST_R, idx: bi, crate: list.filter((q) => q.type === 'block').length % 2 === 1 };
 }
 
-// Circuit + obstacles : chaque obstacle devient un petit octogone de murs, à la hauteur de sa portion de route
+// Circuit + obstacles. Murs ajoutés après ceux des bords (index ≥ 2n) ; wallObst dit à quel obstacle
+// appartient chacun, pour que les capteurs ne voient une barrière que lorsqu'elle est fermée.
 export function withObstacles(T, obst) {
-  const walls = T.walls.slice(), wallY = T.wallY.slice(), grid = new Map();
+  const walls = T.walls.slice(), wallY = T.wallY.slice(), wallObst = [], grid = new Map();
   for (const [k, v] of T.grid) grid.set(k, v.slice());
+  const addWall = (w, y, o) => {
+    const id = walls.length; walls.push(w); wallY.push(y); wallObst.push(o);
+    const x0 = Math.floor(Math.min(w[0][0], w[1][0]) / T.CELL), x1 = Math.floor(Math.max(w[0][0], w[1][0]) / T.CELL);
+    const z0 = Math.floor(Math.min(w[0][1], w[1][1]) / T.CELL), z1 = Math.floor(Math.max(w[0][1], w[1][1]) / T.CELL);
+    for (let gx = x0; gx <= x1; gx++) for (let gz = z0; gz <= z1; gz++) { const kk = T.key(gx, gz); if (!grid.has(kk)) grid.set(kk, []); grid.get(kk).push(id); }
+  };
   for (const o of obst) {
+    if (o.type === 'puddle') continue;
+    if (o.type === 'gate') { addWall([T.left[o.idx], T.right[o.idx]], T.h[o.idx], o); continue; }
     const pts = [];
     for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; pts.push([o.x + Math.cos(a) * o.r, o.z + Math.sin(a) * o.r]); }
-    for (let k = 0; k < 8; k++) {
-      const w = [pts[k], pts[(k + 1) % 8]], id = walls.length;
-      walls.push(w); wallY.push(T.h[o.idx]);
-      const gx = Math.floor(w[0][0] / T.CELL), gz = Math.floor(w[0][1] / T.CELL), kk = T.key(gx, gz);
-      if (!grid.has(kk)) grid.set(kk, []);
-      grid.get(kk).push(id);
-    }
+    for (let k = 0; k < 8; k++) addWall([pts[k], pts[(k + 1) % 8]], T.h[o.idx], o);
   }
-  return { ...T, walls, wallY, grid, obst };
+  return { ...T, walls, wallY, wallObst, grid, obst, clock: 0 };
 }

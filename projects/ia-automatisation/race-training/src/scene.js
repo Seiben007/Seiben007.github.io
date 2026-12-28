@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { HALF } from './track.js';
+import { HALF, gateShut } from './track.js';
 import { RAYS, standings } from './sim.js';
 
 export const BOARD_W = 120, BOARD_H = 75;
@@ -80,13 +80,27 @@ function addTools(scene) {
   const handle = mesh(new THREE.CylinderGeometry(0.75, 0.75, 4.2, 6), M('#ff7a1a', { flatShading: true })); handle.rotation.z = Math.PI / 2; handle.position.set(0, 0.75, 0); sd.add(handle);
   const shaft = mesh(new THREE.CylinderGeometry(0.18, 0.18, 5, 12), steel); shaft.rotation.z = Math.PI / 2; shaft.position.set(4.6, 0.75, 0); sd.add(shaft);
   put(sd, -BOARD_W / 2 - 6.5, 14, Math.PI / 2 + 0.15);
-  // clé plate : un manche et deux têtes ouvertes
+  // clé mixte : silhouette découpée d'une seule pièce (tête ouverte d'un côté, œil polygonal de l'autre)
   const wr = new THREE.Group();
-  wr.add(mesh(new RoundedBoxGeometry(9, 0.35, 1.1, 2, 0.15), steel, 0, 0.2, 0));
-  for (const [x, r] of [[-5.2, 0], [5.2, Math.PI]]) {
-    const h = mesh(new THREE.TorusGeometry(1.15, 0.4, 8, 20, Math.PI * 1.45), steel, x, 0.3, 0);
-    h.rotation.set(Math.PI / 2, 0, r + Math.PI * 0.27); wr.add(h);
-  }
+  const ext = (shape, depth = 0.38) => { const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: 0.1, bevelSize: 0.1, bevelSegments: 2, curveSegments: 28 }); g.rotateX(-Math.PI / 2); return g; };
+  // manche : légèrement plus fin au milieu
+  const hs = new THREE.Shape();
+  hs.moveTo(-5, -0.62); hs.quadraticCurveTo(0, -0.42, 5, -0.62); hs.lineTo(5, 0.62); hs.quadraticCurveTo(0, 0.42, -5, 0.62); hs.lineTo(-5, -0.62);
+  wr.add(mesh(ext(hs), steel, 0, 0.1, 0));
+  // tête ouverte : un disque avec une mâchoire, inclinée de 15°
+  const R0 = 1.75, jaw = 0.62, a0 = Math.asin(jaw / R0), xj = R0 * Math.cos(a0);
+  const head = new THREE.Shape();
+  head.moveTo(xj, jaw); head.lineTo(0.15, jaw); head.absarc(0.15, 0, jaw, Math.PI / 2, Math.PI * 1.5, false);
+  head.lineTo(xj, -jaw); head.absarc(0, 0, R0, -a0, a0 - Math.PI * 2, true);
+  const hm = mesh(ext(head), steel, 5.9, 0.1, 0); hm.rotation.y = -0.26; wr.add(hm);
+  // œil : anneau à 12 pans
+  const ring = new THREE.Shape(); ring.absarc(0, 0, 1.45, 0, Math.PI * 2, false);
+  const eye = new THREE.Path();
+  for (let k = 0; k <= 12; k++) { const t = (k / 12) * Math.PI * 2, r = k % 2 ? 0.72 : 0.82; const x = Math.cos(t) * r, y = Math.sin(t) * r; if (k) eye.lineTo(x, y); else eye.moveTo(x, y); }
+  ring.holes.push(eye);
+  wr.add(mesh(ext(ring, 0.5), steel, -5.9, 0.1, 0));
+  // gravure de la taille sur le manche
+  wr.add(mesh(new RoundedBoxGeometry(2.6, 0.06, 0.38, 1, 0.03), dark, 0, 0.62, 0));
   put(wr, 10, -BOARD_H / 2 - 4.8, 0.06);
   // mètre ruban jaune
   const tape = new THREE.Group();
@@ -241,7 +255,9 @@ export function createScene(canvas) {
     g.setIndex(idx); g.computeVertexNormals();
     return g;
   }
-  const off = (T, k) => T.center.map((p, i) => [p[0] + T.nor[i][0] * k, p[1] + T.nor[i][1] * k]);
+  // point à « extra » du bord, d'un côté (+1 gauche, -1 droite) : la largeur varie le long du circuit
+  const edgeW = (T, i, side) => (side > 0 ? T.wl[i] : T.wr[i]);
+  const off = (T, side, extra = 0) => T.center.map((p, i) => { const k = side * Math.max(0, edgeW(T, i, side) + extra); return [p[0] + T.nor[i][0] * k, p[1] + T.nor[i][1] * k]; });
   function setTrack(T) {
     if (trackGroup) { scene.remove(trackGroup); trackGroup.traverse((o) => o.geometry && o.geometry.dispose()); trackGroup = null; }
     curT = T;
@@ -250,17 +266,17 @@ export function createScene(canvas) {
     const vc = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide });
     const H = (y) => (i) => T.h[i] + y;
     // bordure rouge du trait d'origine, sous la piste, qui dépasse un peu : le dessin reste visible
-    G.add(new THREE.Mesh(strip(off(T, HALF + 0.9), off(T, -HALF - 0.9), H(0.05), () => '#e0262b'), vc));
+    G.add(new THREE.Mesh(strip(off(T, 1, 0.9), off(T, -1, 0.9), H(0.05), () => '#e0262b'), vc));
     const road = new THREE.Mesh(strip(T.left, T.right, H(0.14), () => '#5b6170'), vc); road.receiveShadow = road.castShadow = true; G.add(road);
     // vibreurs rouge et blanc sur les bords
     const kerb = (i) => (Math.floor(i / 2) % 2 ? '#ffffff' : '#ef3b3b');
-    G.add(new THREE.Mesh(strip(off(T, HALF), off(T, HALF - 0.55), H(0.2), kerb), vc));
-    G.add(new THREE.Mesh(strip(off(T, -HALF + 0.55), off(T, -HALF), H(0.2), kerb), vc));
+    G.add(new THREE.Mesh(strip(off(T, 1), off(T, 1, -0.55), H(0.2), kerb), vc));
+    G.add(new THREE.Mesh(strip(off(T, -1, -0.55), off(T, -1), H(0.2), kerb), vc));
     // ponts : flancs du tablier, garde-corps et piliers là où la route est surélevée
     if (T.h.some((v) => v > 0.05)) {
-      const side = (k) => off(T, k);
-      for (const k of [HALF + 0.9, -HALF - 0.9]) {
-        G.add(new THREE.Mesh(strip(side(k), side(k), H(0.05), () => '#b81d22', (i) => Math.max(0, T.h[i] - 0.7)), vc));
+      for (const sd of [1, -1]) {
+        const e = off(T, sd, 0.9);
+        G.add(new THREE.Mesh(strip(e, e, H(0.05), () => '#b81d22', (i) => Math.max(0, T.h[i] - 0.7)), vc));
       }
       const railM = new THREE.MeshStandardMaterial({ color: '#f5f1e6', roughness: 0.5 });
       const pillarM = new THREE.MeshStandardMaterial({ color: '#d9d4c7', roughness: 0.8 });
@@ -268,15 +284,15 @@ export function createScene(canvas) {
       for (let i = 0; i < T.n; i++) {
         const hh = T.h[i];
         if (hh < 0.6) continue;
-        for (const k of [HALF + 0.75, -HALF - 0.75]) {
-          const p = T.center[i], x = p[0] + T.nor[i][0] * k, z = p[1] + T.nor[i][1] * k;
+        for (const sd of [1, -1]) {
+          const k = sd * (edgeW(T, i, sd) + 0.75), p = T.center[i], x = p[0] + T.nor[i][0] * k, z = p[1] + T.nor[i][1] * k;
           if (i % 2 === 0) { const g = new THREE.BoxGeometry(0.18, 0.7, 0.18); g.translate(x, hh + 0.4, z); posts.push(g); }
           if (i % 6 === 0 && hh > 1.6) { const g = new THREE.CylinderGeometry(0.45, 0.55, hh, 10); g.translate(x, hh / 2, z); pillars.push(g); }
         }
       }
       // lisse du garde-corps : un ruban fin en haut des poteaux
-      for (const k of [HALF + 0.75, -HALF - 0.75]) {
-        G.add(new THREE.Mesh(strip(side(k - 0.1), side(k + 0.1), (i) => (T.h[i] < 0.6 ? T.h[i] - 1 : T.h[i] + 0.78), () => '#f5f1e6'), vc));
+      for (const sd of [1, -1]) {
+        G.add(new THREE.Mesh(strip(off(T, sd, 0.65), off(T, sd, 0.85), (i) => (T.h[i] < 0.6 ? T.h[i] - 1 : T.h[i] + 0.78), () => '#f5f1e6'), vc));
       }
       if (posts.length) { const m = new THREE.Mesh(mergeGeometries(posts), railM); m.castShadow = true; G.add(m); }
       if (pillars.length) { const m = new THREE.Mesh(mergeGeometries(pillars), pillarM); m.castShadow = m.receiveShadow = true; G.add(m); }
@@ -295,8 +311,9 @@ export function createScene(canvas) {
     const cg = chk.getContext('2d');
     for (let y = 0; y < 16; y++) for (let x = 0; x < 2; x++) { cg.fillStyle = (x + y) % 2 ? '#111' : '#fff'; cg.fillRect(x * 4, y * 4, 4, 4); }
     const ct = new THREE.CanvasTexture(chk); ct.magFilter = THREE.NearestFilter; ct.colorSpace = THREE.SRGBColorSpace;
-    const line = new THREE.Mesh(new THREE.PlaneGeometry(1.2, HALF * 2), new THREE.MeshStandardMaterial({ map: ct }));
-    line.rotation.set(-Math.PI / 2, 0, ang); line.position.set(s0[0], 0.22 + T.h[0], s0[1]); G.add(line);
+    const lw = T.wl[0] + T.wr[0], lo = (T.wl[0] - T.wr[0]) / 2, n0 = T.nor[0];
+    const line = new THREE.Mesh(new THREE.PlaneGeometry(1.2, lw), new THREE.MeshStandardMaterial({ map: ct }));
+    line.rotation.set(-Math.PI / 2, 0, ang); line.position.set(s0[0] + n0[0] * lo, 0.22 + T.h[0], s0[1] + n0[1] * lo); G.add(line);
     const arch = new THREE.Group();
     const postMat = new THREE.MeshStandardMaterial({ color: '#f5f1e6', roughness: 0.6 });
     for (const z of [HALF + 1, -HALF - 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 5, 10), postMat); p.position.set(0, 2.5, z); p.castShadow = true; arch.add(p); }
@@ -310,8 +327,11 @@ export function createScene(canvas) {
       if (T.curv[i] < 0.12) continue;
       // le plot va à l'extérieur du virage
       const d = T.dir[i], e = T.dir[(i + 3) % n], side = (d[0] * e[1] - d[1] * e[0]) > 0 ? -1 : 1;
-      const p = T.center[i], k = (HALF + 1.6) * side;
+      const p = T.center[i], k = (edgeW(T, i, side) + 1.6) * side;
       if (T.h[i] > 0.05) { i += 3; continue; }
+      // pas de plot posé sur une autre portion de route
+      const cx = p[0] + T.nor[i][0] * k, cz = p[1] + T.nor[i][1] * k;
+      if (T.center.some((q) => (q[0] - cx) ** 2 + (q[1] - cz) ** 2 < (HALF + 0.6) ** 2)) { i += 3; continue; }
       const cMesh = new THREE.Mesh(coneG, coneM); cMesh.position.set(p[0] + T.nor[i][0] * k, 0, p[1] + T.nor[i][1] * k); cMesh.castShadow = true; G.add(cMesh);
       i += 3;
     }
@@ -405,7 +425,10 @@ export function createScene(canvas) {
     const lead = sim.race ? standings(sim)[0] : sim.cars.find((c) => c.lap) || sim.cars[sim.leader];
     let r = 0;
     const RA = rays.geometry.attributes;
+    // nouvel essai ou nouvelle course : on efface les traînées
+    if (trailSim !== sim || trailGen !== sim.gen) { trailSim = sim; trailGen = sim.gen; clearTrails(); }
     for (const c of sim.cars) {
+      if (c.alive && c.wet > 0 && c.v > 1) dropTrail(c, carY(c) + 0.16);
       Q.setFromAxisAngle(Y, -c.a);
       // les voitures sorties s'enfoncent un peu et se ternissent ; celles qui ont bouclé le tour brillent
       V.set(c.x, carY(c) + (c.alive || c.lap ? 0.2 : 0.05), c.z);
@@ -474,13 +497,34 @@ export function createScene(canvas) {
     return [hit.x, hit.z, Math.abs(hit.x) <= BOARD_W / 2 - 1 && Math.abs(hit.z) <= BOARD_H / 2 - 1];
   }
   function penTo(x, z, down) { pen.tx = x; pen.tz = z; pen.tl = down ? 0 : 2.2; }
+  // crayon rangé : une fois le circuit tracé, il va se poser à plat sur l'établi, à droite du tableau
+  const qFollow = pencil.quaternion.clone();
+  const qRest = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0.35, 0, 'YXZ'));
+  const restPos = new THREE.Vector3(BOARD_W / 2 + 5.5, -1.2 + 0.55, -4);
+  const park = { on: false, t: 1, from: new THREE.Vector3(), qFrom: new THREE.Quaternion() };
+  function parkPencil(on) {
+    if (park.on === on) return;
+    park.on = on; park.t = 0;
+    park.from.copy(pencil.position); park.qFrom.copy(pencil.quaternion);
+    if (!on) { pen.x = pencil.position.x; pen.z = pencil.position.z; pen.lift = 2.2; }
+  }
 
   let last = performance.now();
   function render() {
     const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now;
     const k = reduce.matches ? 1 : 1 - Math.exp(-dt * 22);
     pen.x += (pen.tx - pen.x) * k; pen.z += (pen.tz - pen.z) * k; pen.lift += (pen.tl - pen.lift) * (reduce.matches ? 1 : 1 - Math.exp(-dt * 14));
-    pencil.position.set(pen.x, pen.lift, pen.z);
+    if (park.t < 1) park.t = reduce.matches ? 1 : Math.min(1, park.t + dt / 0.9);
+    const e = park.t * park.t * (3 - 2 * park.t);   // départ et arrivée en douceur
+    if (park.on) {
+      // il se soulève, glisse vers l'établi en pivotant, puis se pose à plat
+      pencil.position.lerpVectors(park.from, restPos, e); pencil.position.y += Math.sin(Math.PI * e) * 4;
+      pencil.quaternion.slerpQuaternions(park.qFrom, qRest, e);
+    } else if (park.t < 1) {
+      const to = new THREE.Vector3(pen.x, pen.lift, pen.z);
+      pencil.position.lerpVectors(park.from, to, e); pencil.position.y += Math.sin(Math.PI * e) * 3;
+      pencil.quaternion.slerpQuaternions(park.qFrom, qFollow, e);
+    } else { pencil.position.set(pen.x, pen.lift, pen.z); pencil.quaternion.copy(qFollow); }
     renderer.render(scene, camera);
   }
   resize();
@@ -490,23 +534,110 @@ export function createScene(canvas) {
   const tireM = new THREE.MeshStandardMaterial({ color: '#2a2c31', roughness: 0.9 }), rimM = new THREE.MeshStandardMaterial({ color: '#ff7a1a', roughness: 0.5 });
   const crateG = new RoundedBoxGeometry(1.7, 1.5, 1.7, 2, 0.12), crateM = new THREE.MeshStandardMaterial({ color: '#c58b4c', roughness: 0.8 });
   const plankG = new THREE.BoxGeometry(1.75, 0.18, 0.3), plankM = new THREE.MeshStandardMaterial({ color: '#8b5a2b', roughness: 0.8 });
+  // barrières mobiles : portail à deux battants au sol, pont-levis sur un pont
+  const gateM = new THREE.MeshStandardMaterial({ color: '#f5f1e6', roughness: 0.5 }), gateRed = new THREE.MeshStandardMaterial({ color: '#e0262b', roughness: 0.5 });
+  const postG = new THREE.CylinderGeometry(0.42, 0.48, 2.6, 12); postG.translate(0, 1.3, 0);
+  const capG = new THREE.SphereGeometry(0.5, 14, 10);
+  const hz = document.createElement('canvas'); hz.width = 16; hz.height = 128;
+  { const x = hz.getContext('2d'); for (let k = 0; k < 16; k++) { x.fillStyle = k % 2 ? '#111' : '#ffd23f'; x.fillRect(0, k * 8, 16, 8); } }
+  const hzT = new THREE.CanvasTexture(hz); hzT.colorSpace = THREE.SRGBColorSpace;
+  const hazardM = new THREE.MeshStandardMaterial({ map: hzT, roughness: 0.7 });
+  const dark3 = new THREE.MeshStandardMaterial({ color: '#2b2d33', roughness: 0.6 });
+  const deckM = new THREE.MeshStandardMaterial({ color: '#5b6170', roughness: 0.85 }), yellowM = new THREE.MeshStandardMaterial({ color: '#ffd23f', roughness: 0.5 });
+  // flaques : contour irrégulier, eau bleue brillante ou huile sombre
+  const blobG = (r, seed) => {
+    const sh = new THREE.Shape();
+    for (let k = 0; k <= 28; k++) {
+      const t = (k / 28) * Math.PI * 2, rr = r * (0.86 + 0.14 * Math.sin(3 * t + seed) * Math.cos(2 * t + seed * 2));
+      if (k) sh.lineTo(Math.cos(t) * rr, Math.sin(t) * rr); else sh.moveTo(Math.cos(t) * rr, Math.sin(t) * rr);
+    }
+    const g = new THREE.ShapeGeometry(sh, 6); g.rotateX(-Math.PI / 2); return g;
+  };
+  const waterM = new THREE.MeshStandardMaterial({ color: '#3ec6ff', roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.8 });
+  const oilM = new THREE.MeshStandardMaterial({ color: '#173a25', roughness: 0.08, metalness: 0.5, transparent: true, opacity: 0.92 });
+  let gates = [];
   function setObstacles(list, T) {
     if (obstGroup) { scene.remove(obstGroup); obstGroup = null; }
+    gates = [];
+    clearTrails();
     if (!list || !list.length) return;
     obstGroup = new THREE.Group();
     list.forEach((o, k) => {
       const g = new THREE.Group(), y = T.h[o.idx] + 0.2;
-      if (k % 2 === 0) {
+      if (o.type === 'gate') {
+        const d = T.dir[o.idx], wl = T.wl[o.idx], wr = T.wr[o.idx], c = T.center[o.idx];
+        g.position.set(c[0], T.h[o.idx] + 0.14, c[1]); g.rotation.y = -Math.atan2(d[1], d[0]);
+        const leaves = [];
+        // bande de danger jaune et noire au sol, en travers de la route : on voit d'en haut où est la barrière
+        const W0 = wl + wr, plate = new THREE.Mesh(new THREE.PlaneGeometry(1.1, W0), hazardM); plate.rotation.x = -Math.PI / 2; plate.position.set(o.bridge ? 0 : -0.9, 0.04, (wl - wr) / 2); g.add(plate);
+        if (!o.bridge) {
+          // portail : deux poteaux sur les bords, deux battants rayés rouge et blanc qui pivotent
+          for (const [zz, len, sgn] of [[wl + 0.1, wl, -1], [-wr - 0.1, wr, 1]]) {
+            const post = new THREE.Mesh(postG, gateRed); post.position.set(0, 0, zz); g.add(post);
+            const cap = new THREE.Mesh(capG, gateM); cap.position.set(0, 2.65, zz); g.add(cap);
+            const piv = new THREE.Group(); piv.position.set(0, 0, zz); g.add(piv);
+            const bars = Math.max(2, Math.round(len / 0.7));
+            for (const yy of [0.55, 1.6]) { const rail = new THREE.Mesh(new RoundedBoxGeometry(0.5, 0.3, len, 1, 0.1), yy > 1 ? gateRed : gateM); rail.position.set(0, yy, sgn * len / 2); piv.add(rail); }
+            for (let b = 0; b < bars; b++) { const bar = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.1, 0.22), b % 2 ? gateM : gateRed); bar.position.set(0, 1.08, sgn * (b + 0.5) * len / bars); piv.add(bar); }
+            leaves.push({ piv, open: (a) => { piv.rotation.y = -sgn * a * Math.PI / 2; } });
+          }
+        } else {
+          // pont-levis : deux tabliers qui se relèvent, avec deux tours rayées jaune et noir
+          const W = wl + wr, off = (wl - wr) / 2;
+          for (const sgn of [-1, 1]) {
+            const piv = new THREE.Group(); piv.position.set(sgn * 1.3, 0, off); g.add(piv);
+            const deck = new THREE.Mesh(new RoundedBoxGeometry(1.3, 0.3, W, 1, 0.06), deckM); deck.position.set(-sgn * 0.65, 0.12, 0); piv.add(deck);
+            const top = new THREE.Mesh(new THREE.PlaneGeometry(1.2, W), hazardM); top.rotation.x = -Math.PI / 2; top.position.set(-sgn * 0.65, 0.28, 0); piv.add(top);
+            leaves.push({ piv, open: (a) => { piv.rotation.z = -sgn * (1 - a) * 1.25; } });
+          }
+          for (const zz of [wl + 0.75, -wr - 0.75]) {
+            const tw = new THREE.Mesh(new RoundedBoxGeometry(1.2, 3.6, 1.2, 1, 0.15), yellowM); tw.position.set(0, 1.8, zz); g.add(tw);
+            const band = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.45, 1.26), dark3); band.position.set(0, 2.7, zz); g.add(band);
+          }
+        }
+        gates.push({ o, leaves });
+      } else if (o.type === 'puddle') {
+        const m = new THREE.Mesh(blobG(o.r, o.idx * 0.7), o.oil ? oilM : waterM); m.position.set(o.x, T.h[o.idx] + 0.165, o.z); m.receiveShadow = true;
+        obstGroup.add(m); return;
+      } else if (!o.crate) {
         for (let j = 0; j < 3; j++) { const t = new THREE.Mesh(tireG, j === 1 ? rimM : tireM); t.position.y = 0.3 + j * 0.55; g.add(t); }
+        g.position.set(o.x, y, o.z); g.rotation.y = k * 1.3;
       } else {
         const c = new THREE.Mesh(crateG, crateM); c.position.y = 0.75; g.add(c);
         for (const yy of [0.35, 1.15]) { const p1 = new THREE.Mesh(plankG, plankM); p1.position.set(0, yy, 0.86); g.add(p1); const p2 = p1.clone(); p2.position.z = -0.86; g.add(p2); }
+        g.position.set(o.x, y, o.z); g.rotation.y = k * 1.3;
       }
       g.traverse((m) => { if (m.isMesh) m.castShadow = true; });
-      g.position.set(o.x, y, o.z); g.rotation.y = k * 1.3;
       obstGroup.add(g);
     });
     scene.add(obstGroup);
+    animateObstacles(0);
+  }
+  // ouverture des barrières à l'instant t de la simulation (même horloge que les capteurs)
+  function animateObstacles(t) {
+    for (const { o, leaves } of gates) { const a = 1 - gateShut(o, t); for (const l of leaves) l.open(a); }
+  }
+  // traînées : les pneus mouillés laissent des marques bleues (eau) ou vertes (huile) derrière eux
+  const TRAILS = 2400;
+  const trailG = new THREE.CircleGeometry(0.32, 10); trailG.rotateX(-Math.PI / 2);
+  const trailI = new THREE.InstancedMesh(trailG, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false }), TRAILS);
+  trailI.count = 0; trailI.frustumCulled = false; scene.add(trailI);
+  const waterC = new THREE.Color('#3ec6ff'), oilC = new THREE.Color('#22c55e');
+  let trailN = 0, trailSim = null, trailGen = -1;
+  const lastMark = new Map();
+  function clearTrails() { trailN = 0; trailI.count = 0; lastMark.clear(); }
+  function dropTrail(c, y) {
+    const lm = lastMark.get(c);
+    if (lm && (lm[0] - c.x) ** 2 + (lm[1] - c.z) ** 2 < 0.6) return;
+    lastMark.set(c, [c.x, c.z]);
+    const s = 0.4 + 0.6 * Math.max(0, Math.min(1, c.wet / 1.4));
+    for (const side of [-1, 1]) {
+      const px = c.x + Math.cos(c.a + Math.PI / 2) * 0.55 * side, pz = c.z + Math.sin(c.a + Math.PI / 2) * 0.55 * side;
+      V.set(px, y, pz); Q.identity(); M.compose(V, Q, new THREE.Vector3(s, 1, s));
+      const k = trailN % TRAILS; trailI.setMatrixAt(k, M); trailI.setColorAt(k, c.oil ? oilC : waterC); trailN++;
+    }
+    trailI.count = Math.min(TRAILS, trailN);
+    trailI.instanceMatrix.needsUpdate = true; if (trailI.instanceColor) trailI.instanceColor.needsUpdate = true;
   }
   // position à l'écran d'un point de la scène (étiquettes des pilotes en course)
   const PV = new THREE.Vector3();
@@ -515,5 +646,5 @@ export function createScene(canvas) {
     return [(PV.x + 1) / 2 * canvas.clientWidth, (1 - PV.y) / 2 * canvas.clientHeight];
   }
   const heightAt = (c) => carY(c);
-  return { resize, render, boardPoint, penTo, setInk, setTrack, drawCars, setObstacles, project, heightAt };
+  return { resize, render, boardPoint, penTo, parkPencil, setInk, setTrack, drawCars, setObstacles, animateObstacles, project, heightAt };
 }
