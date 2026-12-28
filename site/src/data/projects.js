@@ -5,9 +5,9 @@
 // tech : technologies (noms propres, non traduits) ; skills : compétences mises en avant, en FR et EN.
 export const categories = [
   { id: 'apps', key: 'cat.apps', color: 'var(--orange)' },
-  { id: 'jeux', key: 'cat.jeux', color: 'var(--green)' },
   { id: 'ia', key: 'cat.ia', color: 'var(--ink)' },
   { id: 'data', key: 'cat.data', color: 'var(--muted)' },
+  { id: 'jeux', key: 'cat.jeux', color: 'var(--green)' },
 ];
 
 export const projects = [

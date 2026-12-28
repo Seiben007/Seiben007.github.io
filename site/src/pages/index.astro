@@ -257,8 +257,8 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
       <a class="btn btn-orange" data-magnetic href={base + 'projets/'} data-i18n="home.tz.cta">{t('home.tz.cta')}</a>
     </div>
     <div class="cats">
-      {categories.map((c, i) => (
-        <a class={`cat cat-${i} reveal`} href={base + 'projets/#' + c.id} data-tilt>
+      {categories.map((c) => (
+        <a class={`cat cat-${c.id} reveal`} href={base + 'projets/#' + c.id} data-tilt>
           <span class="cat-top">
             <span class="g cat-n">{String(count(c.id)).padStart(2, '0')}</span>
           </span>
@@ -430,10 +430,10 @@ const count = (id) => projects.filter((p) => p.cat === id).length;
   .cats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
   @media (max-width: 1200px) { .cats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .cat { position: relative; overflow: hidden; border-radius: 28px; padding: 30px; min-height: 380px; display: flex; flex-direction: column; gap: 14px; }
-  .cat-0 { background: var(--orange); color: #111; }
-  .cat-1 { background: var(--green); color: #04200f; }
-  .cat-2 { background: var(--ink); color: var(--ink-fg); }
-  .cat-3 { background: var(--card); color: var(--fg); }
+  .cat-apps { background: var(--orange); color: #111; }
+  .cat-jeux { background: var(--green); color: #04200f; }
+  .cat-ia { background: var(--ink); color: var(--ink-fg); }
+  .cat-data { background: var(--card); color: var(--fg); }
   .cat-top { display: flex; justify-content: space-between; align-items: flex-start; }
   .cat-n { font-size: 72px; font-weight: 700; letter-spacing: -0.05em; line-height: 1; }
   .cat-name { font-size: 28px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; margin-top: auto; }
