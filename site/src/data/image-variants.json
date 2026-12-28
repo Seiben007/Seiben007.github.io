@@ -100,16 +100,16 @@
   "h": 675,
   "sm": "projets/maze-en-sm.webp",
   "smw": 720,
-  "v": "7148c890",
-  "smv": "1ce28b9a"
+  "v": "d3e6a55e",
+  "smv": "84c3d8e7"
  },
  "projets/maze.webp": {
   "w": 1080,
   "h": 675,
   "sm": "projets/maze-sm.webp",
   "smw": 720,
-  "v": "7db3be86",
-  "smv": "33b9d285"
+  "v": "9ea66497",
+  "smv": "5b87f1a9"
  },
  "projets/music-contest-en.webp": {
   "w": 1080,
@@ -142,6 +142,22 @@
   "smw": 720,
   "v": "5440568f",
   "smv": "126fd3a1"
+ },
+ "projets/race-training-en.webp": {
+  "w": 1080,
+  "h": 675,
+  "sm": "projets/race-training-en-sm.webp",
+  "smw": 720,
+  "v": "90a2a17c",
+  "smv": "d138568b"
+ },
+ "projets/race-training.webp": {
+  "w": 1080,
+  "h": 675,
+  "sm": "projets/race-training-sm.webp",
+  "smw": 720,
+  "v": "a82cbf3c",
+  "smv": "8f977a35"
  },
  "projets/shapes-en.webp": {
   "w": 1080,

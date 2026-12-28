@@ -1,0 +1,393 @@
+// La scène 3D : l'établi, le grand tableau bleu quadrillé, le crayon qui suit la souris,
+// le trait rouge, puis le circuit, les petites voitures et leurs rayons capteurs.
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { HALF } from './track.js';
+import { RAYS } from './sim.js';
+
+export const BOARD_W = 120, BOARD_H = 75;
+const MAX_CARS = 300;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+const CAR_COLORS = ['#ff7a1a', '#22c55e', '#ffd23f', '#3ec6ff', '#ff5d8f', '#a78bfa', '#ffffff', '#ff4d4d'];
+
+// ---------- textures dessinées en Canvas (aucun fichier image à charger) ----------
+function boardTexture() {
+  const c = document.createElement('canvas'), W = 2048, H = Math.round(2048 * BOARD_H / BOARD_W);
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const grd = g.createLinearGradient(0, 0, W, H);
+  grd.addColorStop(0, '#1f5fc4'); grd.addColorStop(1, '#174ea6');
+  g.fillStyle = grd; g.fillRect(0, 0, W, H);
+  const u = W / BOARD_W;
+  for (let x = 0; x <= BOARD_W; x++) {
+    g.strokeStyle = x % 10 === 0 ? 'rgba(255,255,255,.34)' : x % 5 === 0 ? 'rgba(255,255,255,.2)' : 'rgba(255,255,255,.08)';
+    g.lineWidth = x % 10 === 0 ? 2.4 : 1.2;
+    g.beginPath(); g.moveTo(x * u, 0); g.lineTo(x * u, H); g.stroke();
+  }
+  for (let y = 0; y <= BOARD_H; y++) {
+    g.strokeStyle = y % 10 === 0 ? 'rgba(255,255,255,.34)' : y % 5 === 0 ? 'rgba(255,255,255,.2)' : 'rgba(255,255,255,.08)';
+    g.lineWidth = y % 10 === 0 ? 2.4 : 1.2;
+    g.beginPath(); g.moveTo(0, y * u); g.lineTo(W, y * u); g.stroke();
+  }
+  // règle graduée en bas et petites annotations d'atelier
+  g.fillStyle = 'rgba(255,255,255,.55)'; g.font = `${Math.round(u * 1.3)}px "Space Grotesk Variable", sans-serif`;
+  for (let x = 10; x < BOARD_W; x += 10) g.fillText(String(x), x * u + 6, H - u * 0.8);
+  g.save(); g.translate(u * 3, u * 4); g.rotate(-0.04);
+  g.font = `600 ${Math.round(u * 2.2)}px "Space Grotesk Variable", sans-serif`; g.fillStyle = 'rgba(255,255,255,.42)';
+  g.fillText('RACE TRAINING · BLUEPRINT N° 01', 0, 0); g.restore();
+  g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 3;
+  g.beginPath(); g.arc(W - u * 7, u * 7, u * 3.2, 0, Math.PI * 2); g.stroke();
+  g.beginPath(); g.moveTo(W - u * 7, u * 2.6); g.lineTo(W - u * 7, u * 11.4); g.moveTo(W - u * 11.4, u * 7); g.lineTo(W - u * 2.6, u * 7); g.stroke();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+}
+
+function woodTexture() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 1024;
+  const g = c.getContext('2d');
+  g.fillStyle = '#c99561'; g.fillRect(0, 0, 1024, 1024);
+  for (let i = 0; i < 260; i++) {
+    const y = Math.random() * 1024, a = 0.04 + Math.random() * 0.08;
+    g.strokeStyle = Math.random() < 0.5 ? `rgba(120,70,30,${a})` : `rgba(255,230,190,${a})`;
+    g.lineWidth = 1 + Math.random() * 5;
+    g.beginPath(); g.moveTo(0, y);
+    for (let x = 0; x <= 1024; x += 64) g.lineTo(x, y + Math.sin(x / 140 + i) * 6);
+    g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3);
+  return t;
+}
+
+// ---------- le crayon ----------
+function makePencil() {
+  const g = new THREE.Group();
+  const len = 11, r = 0.55;
+  const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, ...o });
+  // le corps est construit le long de +Y, la pointe à l'origine
+  const tipLead = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.45, 18), mat('#e0262b', { roughness: 0.4 }));
+  tipLead.rotation.x = Math.PI; tipLead.position.y = 0.225;
+  const wood = new THREE.Mesh(new THREE.CylinderGeometry(r, 0.16, 1.7, 6), mat('#e9c597', { roughness: 0.8, flatShading: true }));
+  wood.position.y = 0.45 + 0.85;
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 6), mat('#d8282d', { flatShading: true, roughness: 0.45 }));
+  body.position.y = 2.15 + len / 2;
+  const stripe = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.01, r * 1.01, 0.25, 6), mat('#111'));
+  stripe.position.y = 2.15 + len - 1.2;
+  const ferrule = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.04, r * 1.04, 0.9, 20), mat('#c9ccd2', { metalness: 0.8, roughness: 0.3 }));
+  ferrule.position.y = 2.15 + len + 0.45;
+  const eraser = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.98, r * 0.98, 0.9, 20), mat('#ff8fa8', { roughness: 0.9 }));
+  eraser.position.y = 2.15 + len + 1.35;
+  for (const m of [tipLead, wood, body, stripe, ferrule, eraser]) { m.castShadow = true; g.add(m); }
+  const pivot = new THREE.Group(); pivot.add(g);
+  // penché vers l'utilisateur, comme tenu par une main droite
+  g.rotation.set(-0.55, 0, -0.45);
+  return pivot;
+}
+
+// ---------- une petite voiture « jouet » ----------
+function carParts() {
+  const body = new RoundedBoxGeometry(3.0, 0.8, 1.7, 3, 0.32); body.translate(0, 0.75, 0);
+  const cabin = new RoundedBoxGeometry(1.5, 0.75, 1.36, 3, 0.3); cabin.translate(-0.25, 1.38, 0);
+  const wheels = [];
+  for (const [x, z] of [[0.95, 0.82], [0.95, -0.82], [-0.95, 0.82], [-0.95, -0.82]]) {
+    const w = new THREE.CylinderGeometry(0.42, 0.42, 0.36, 16); w.rotateX(Math.PI / 2); w.translate(x, 0.42, z); wheels.push(w);
+  }
+  const lights = [];
+  for (const z of [0.5, -0.5]) { const l = new THREE.SphereGeometry(0.15, 10, 8); l.translate(1.47, 0.85, z); lights.push(l); }
+  return { body, cabin, wheels: mergeGeometries(wheels), lights: mergeGeometries(lights) };
+}
+
+export function createScene(canvas) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#e9d9c4');
+  const camera = new THREE.PerspectiveCamera(36, 1, 1, 1000);
+
+  scene.add(new THREE.HemisphereLight('#fff7ea', '#8a6b4c', 1.3));
+  const sun = new THREE.DirectionalLight('#ffffff', 2.1);
+  sun.position.set(-40, 90, 50); sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -80, right: 80, top: 60, bottom: -60, near: 10, far: 250 });
+  sun.shadow.bias = -0.0005;
+  scene.add(sun);
+
+  // l'établi en bois
+  const bench = new THREE.Mesh(new THREE.PlaneGeometry(400, 300), new THREE.MeshStandardMaterial({ map: woodTexture(), roughness: 0.85 }));
+  bench.rotation.x = -Math.PI / 2; bench.position.y = -1.2; bench.receiveShadow = true; scene.add(bench);
+  // le tableau : un plateau épais avec un cadre en bois et des vis aux coins
+  const board = new THREE.Mesh(new THREE.BoxGeometry(BOARD_W, 1.2, BOARD_H), [
+    new THREE.MeshStandardMaterial({ color: '#144289' }), new THREE.MeshStandardMaterial({ color: '#144289' }),
+    new THREE.MeshStandardMaterial({ map: boardTexture(), roughness: 0.75 }), new THREE.MeshStandardMaterial({ color: '#144289' }),
+    new THREE.MeshStandardMaterial({ color: '#144289' }), new THREE.MeshStandardMaterial({ color: '#144289' }),
+  ]);
+  board.position.y = -0.6; board.receiveShadow = true; board.castShadow = true; scene.add(board);
+  const frameMat = new THREE.MeshStandardMaterial({ color: '#a8743f', roughness: 0.7 });
+  for (const [w, d, x, z] of [[BOARD_W + 4, 2, 0, BOARD_H / 2 + 1], [BOARD_W + 4, 2, 0, -BOARD_H / 2 - 1], [2, BOARD_H, BOARD_W / 2 + 1, 0], [2, BOARD_H, -BOARD_W / 2 - 1, 0]]) {
+    const f = new THREE.Mesh(new RoundedBoxGeometry(w, 1.8, d, 2, 0.4), frameMat);
+    f.position.set(x, -0.3, z); f.castShadow = f.receiveShadow = true; scene.add(f);
+  }
+  const screwMat = new THREE.MeshStandardMaterial({ color: '#d7d9de', metalness: 0.9, roughness: 0.3 });
+  for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+    const s = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.3, 16), screwMat);
+    s.position.set(x * (BOARD_W / 2 + 1), 0.7, z * (BOARD_H / 2 + 1)); scene.add(s);
+  }
+  // des outils posés sur l'établi, pour l'ambiance
+  const rule = new THREE.Mesh(new THREE.BoxGeometry(60, 0.4, 4), new THREE.MeshStandardMaterial({ color: '#f2c94c', roughness: 0.5 }));
+  rule.position.set(-10, -1, BOARD_H / 2 + 8); rule.rotation.y = 0.05; rule.castShadow = true; scene.add(rule);
+  const tape = new THREE.Mesh(new THREE.TorusGeometry(3, 1.4, 14, 32), new THREE.MeshStandardMaterial({ color: '#efe7d6', roughness: 0.9 }));
+  tape.rotation.x = Math.PI / 2; tape.position.set(BOARD_W / 2 + 12, 0.2, -BOARD_H / 2 + 6); tape.castShadow = true; scene.add(tape);
+
+  // ---------- crayon ----------
+  const pencil = makePencil();
+  pencil.position.set(BOARD_W / 2 + 8, 3, 0);
+  scene.add(pencil);
+  const pen = { x: pencil.position.x, z: pencil.position.z, lift: 3, tx: pencil.position.x, tz: 0, tl: 3 };
+
+  // ---------- trait rouge ----------
+  const inkMat = new THREE.MeshStandardMaterial({ color: '#e0262b', roughness: 0.6, side: THREE.DoubleSide });
+  let ink = null;
+  function setInk(pts) {
+    if (ink) { scene.remove(ink); ink.geometry.dispose(); ink = null; }
+    if (pts.length < 2) return;
+    const pos = [], idx = [], w = 0.45;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+      let dx = b[0] - a[0], dz = b[1] - a[1]; const m = Math.hypot(dx, dz) || 1; dx /= m; dz /= m;
+      pos.push(pts[i][0] - dz * w, 0.04, pts[i][1] + dx * w, pts[i][0] + dz * w, 0.04, pts[i][1] - dx * w);
+      if (i) { const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    ink = new THREE.Mesh(g, inkMat); scene.add(ink);
+  }
+
+  // ---------- circuit ----------
+  let trackGroup = null;
+  function strip(A, B, y, colorAt) {
+    const n = A.length, pos = [], col = [], idx = [];
+    const c = new THREE.Color();
+    for (let i = 0; i <= n; i++) {
+      const a = A[i % n], b = B[i % n];
+      pos.push(a[0], y, a[1], b[0], y, b[1]);
+      c.set(colorAt(i)); col.push(c.r, c.g, c.b, c.r, c.g, c.b);
+      if (i) { const k = i * 2; idx.push(k - 2, k, k - 1, k - 1, k, k + 1); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(idx); g.computeVertexNormals();
+    return g;
+  }
+  const off = (T, k) => T.center.map((p, i) => [p[0] + T.nor[i][0] * k, p[1] + T.nor[i][1] * k]);
+  function setTrack(T) {
+    if (trackGroup) { scene.remove(trackGroup); trackGroup.traverse((o) => o.geometry && o.geometry.dispose()); trackGroup = null; }
+    if (!T) return;
+    const G = new THREE.Group();
+    const vc = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide });
+    // bordure rouge du trait d'origine, sous la piste, qui dépasse un peu : le dessin reste visible
+    G.add(new THREE.Mesh(strip(off(T, HALF + 0.9), off(T, -HALF - 0.9), 0.05, () => '#e0262b'), vc));
+    const road = new THREE.Mesh(strip(T.left, T.right, 0.14, () => '#5b6170'), vc); road.receiveShadow = true; G.add(road);
+    // vibreurs rouge et blanc sur les bords
+    const kerb = (i) => (Math.floor(i / 2) % 2 ? '#ffffff' : '#ef3b3b');
+    G.add(new THREE.Mesh(strip(off(T, HALF), off(T, HALF - 0.55), 0.2, kerb), vc));
+    G.add(new THREE.Mesh(strip(off(T, -HALF + 0.55), off(T, -HALF), 0.2, kerb), vc));
+    // pointillés blancs au centre
+    const dashes = [], n = T.n;
+    for (let i = 0; i < n; i += 4) {
+      const a = T.center[i], d = T.dir[i];
+      const g = new THREE.PlaneGeometry(1.4, 0.22); g.rotateX(-Math.PI / 2); g.rotateY(-Math.atan2(d[1], d[0])); g.translate(a[0], 0.19, a[1]);
+      dashes.push(g);
+    }
+    G.add(new THREE.Mesh(mergeGeometries(dashes), new THREE.MeshStandardMaterial({ color: '#f5f1e6', roughness: 0.7 })));
+    // ligne de départ en damier, et un petit portique
+    const s0 = T.center[0], d0 = T.dir[0], ang = -Math.atan2(d0[1], d0[0]);
+    const chk = document.createElement('canvas'); chk.width = 8; chk.height = 64;
+    const cg = chk.getContext('2d');
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 2; x++) { cg.fillStyle = (x + y) % 2 ? '#111' : '#fff'; cg.fillRect(x * 4, y * 4, 4, 4); }
+    const ct = new THREE.CanvasTexture(chk); ct.magFilter = THREE.NearestFilter; ct.colorSpace = THREE.SRGBColorSpace;
+    const line = new THREE.Mesh(new THREE.PlaneGeometry(1.2, HALF * 2), new THREE.MeshStandardMaterial({ map: ct }));
+    line.rotation.set(-Math.PI / 2, 0, ang); line.position.set(s0[0], 0.22, s0[1]); G.add(line);
+    const arch = new THREE.Group();
+    const postMat = new THREE.MeshStandardMaterial({ color: '#f5f1e6', roughness: 0.6 });
+    for (const z of [HALF + 1, -HALF - 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 5, 10), postMat); p.position.set(0, 2.5, z); p.castShadow = true; arch.add(p); }
+    const banner = new THREE.Mesh(new RoundedBoxGeometry(0.6, 1.3, HALF * 2 + 2.6, 2, 0.2), new THREE.MeshStandardMaterial({ color: '#ff7a1a', roughness: 0.5 }));
+    banner.position.y = 5; banner.castShadow = true; arch.add(banner);
+    arch.position.set(s0[0], 0, s0[1]); arch.rotation.y = ang; G.add(arch);
+    // décor : plots orange dans les virages serrés, petits arbres loin de la piste
+    const coneG = new THREE.ConeGeometry(0.5, 1.3, 14); coneG.translate(0, 0.65, 0);
+    const coneM = new THREE.MeshStandardMaterial({ color: '#ff7a1a', roughness: 0.5 });
+    for (let i = 0; i < n; i += 3) {
+      if (T.curv[i] < 0.12) continue;
+      // le plot va à l'extérieur du virage
+      const d = T.dir[i], e = T.dir[(i + 3) % n], side = (d[0] * e[1] - d[1] * e[0]) > 0 ? -1 : 1;
+      const p = T.center[i], k = (HALF + 1.6) * side;
+      const cMesh = new THREE.Mesh(coneG, coneM); cMesh.position.set(p[0] + T.nor[i][0] * k, 0, p[1] + T.nor[i][1] * k); cMesh.castShadow = true; G.add(cMesh);
+      i += 3;
+    }
+    const trunkG = new THREE.CylinderGeometry(0.35, 0.45, 1.6, 8); trunkG.translate(0, 0.8, 0);
+    const leafG = new THREE.IcosahedronGeometry(1.7, 0); leafG.translate(0, 2.8, 0);
+    const trunkM = new THREE.MeshStandardMaterial({ color: '#8b5a2b' }), leafM = new THREE.MeshStandardMaterial({ color: '#22c55e', flatShading: true, roughness: 0.7 });
+    let placed = 0;
+    for (let tries = 0; tries < 400 && placed < 26; tries++) {
+      const x = (Math.random() - 0.5) * (BOARD_W - 8), z = (Math.random() - 0.5) * (BOARD_H - 8);
+      let ok = true;
+      for (let i = 0; i < n; i += 2) { const p = T.center[i]; if ((p[0] - x) ** 2 + (p[1] - z) ** 2 < (HALF + 4) ** 2) { ok = false; break; } }
+      if (!ok) continue;
+      const tr = new THREE.Group(), s = 0.7 + Math.random() * 0.6;
+      const a = new THREE.Mesh(trunkG, trunkM), b = new THREE.Mesh(leafG, leafM);
+      a.castShadow = b.castShadow = true; tr.add(a, b); tr.scale.setScalar(s); tr.position.set(x, 0, z); tr.rotation.y = Math.random() * 6;
+      G.add(tr); placed++;
+    }
+    trackGroup = G; scene.add(G);
+  }
+
+  // ---------- voitures (une seule géométrie partagée : 300 voitures restent fluides) ----------
+  // Pour la lisibilité, seule la meilleure voiture de l'essai (la couronne) est opaque, avec ses rayons.
+  // Les autres sont des « fantômes » semi-transparents, sans ombre.
+  const GHOST = 0.28;
+  const parts = carParts();
+  const ghostMat = (o) => new THREE.MeshStandardMaterial({ ...o, transparent: true, opacity: GHOST, depthWrite: false });
+  const mk = (geo, mat) => { const m = new THREE.InstancedMesh(geo, mat, MAX_CARS); m.count = 0; m.frustumCulled = false; m.renderOrder = 1; scene.add(m); return m; };
+  const P = {
+    body: { roughness: 0.35, metalness: 0.05 }, cabin: { color: '#cfe8ff', roughness: 0.15, metalness: 0.1 },
+    wheels: { color: '#23252b', roughness: 0.8 }, lights: { color: '#fff6c2', emissive: '#ffe58a', emissiveIntensity: 0.6 },
+  };
+  const bodyI = mk(parts.body, ghostMat(P.body)), cabinI = mk(parts.cabin, ghostMat(P.cabin));
+  const wheelI = mk(parts.wheels, ghostMat(P.wheels)), lightI = mk(parts.lights, ghostMat(P.lights));
+  const ghosts = [bodyI, cabinI, wheelI, lightI];
+  // la voiture mise en avant : de vrais objets opaques, avec ombre
+  const hero = new THREE.Group(), heroBodyMat = new THREE.MeshStandardMaterial(P.body);
+  for (const [k, m] of [['body', heroBodyMat], ['cabin', new THREE.MeshStandardMaterial(P.cabin)], ['wheels', new THREE.MeshStandardMaterial(P.wheels)], ['lights', new THREE.MeshStandardMaterial(P.lights)]]) {
+    const mesh = new THREE.Mesh(parts[k], m); mesh.castShadow = true; hero.add(mesh);
+  }
+  hero.visible = false; scene.add(hero);
+  const baseCol = [];
+  const crown = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.1, 4), new THREE.MeshStandardMaterial({ color: '#ffd23f', emissive: '#ffb000', emissiveIntensity: 0.5, flatShading: true }));
+  crown.visible = false; scene.add(crown);
+
+  // rayons capteurs : ceux des fantômes, très légers, et ceux de la meilleure voiture, bien visibles
+  const lines = (n, opacity) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3));
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 6), 3));
+    const l = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity, depthWrite: false }));
+    l.frustumCulled = false; scene.add(l); return l;
+  };
+  const rays = lines(MAX_CARS * RAYS.length, 0.16), leadRays = lines(RAYS.length, 1);
+  leadRays.renderOrder = 2;
+  const hitI = new THREE.InstancedMesh(new THREE.SphereGeometry(0.28, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffd23f' }), RAYS.length);
+  hitI.count = 0; hitI.frustumCulled = false; scene.add(hitI);
+
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), Sc = new THREE.Vector3(1, 1, 1), Y = new THREE.Vector3(0, 1, 0);
+  const Z = new THREE.Matrix4().makeScale(0, 0, 0);
+  const C = new THREE.Color(), grey = new THREE.Color('#9aa3b2'), gold = new THREE.Color('#ffd23f');
+  function setCarCount(n) {
+    for (const m of ghosts) m.count = n;
+    baseCol.length = 0;
+    for (let i = 0; i < n; i++) baseCol.push(new THREE.Color(CAR_COLORS[i % CAR_COLORS.length]));
+  }
+  function writeRay(arr, o, c, k, bright) {
+    const ang = c.a + RAYS[k], d = c.rays[k];
+    const pos = arr.position.array, col = arr.color.array;
+    pos[o] = c.x; pos[o + 1] = 0.9; pos[o + 2] = c.z;
+    pos[o + 3] = c.x + Math.cos(ang) * d; pos[o + 4] = 0.9; pos[o + 5] = c.z + Math.sin(ang) * d;
+    // près d'un mur, le rayon passe au rouge
+    const near = 1 - Math.min(1, d / 12);
+    const [cr, cg, cb] = bright ? [1, 0.82 - near * 0.6, 0.25 - near * 0.2] : [0.85 + near * 0.15, 0.93 - near * 0.6, 1 - near * 0.7];
+    col.set([cr * 0.4, cg * 0.4, cb * 0.4, cr, cg, cb], o);
+  }
+  function drawCars(sim) {
+    if (!sim) { setCarCount(0); rays.visible = leadRays.visible = hero.visible = crown.visible = false; hitI.count = 0; return; }
+    if (bodyI.count !== sim.cars.length) setCarCount(sim.cars.length);
+    rays.visible = leadRays.visible = true;
+    // la voiture mise en avant : celle qui vient de boucler le tour, sinon la meneuse de l'essai
+    const lead = sim.cars.find((c) => c.lap) || sim.cars[sim.leader];
+    let r = 0;
+    const RA = rays.geometry.attributes;
+    for (const c of sim.cars) {
+      Q.setFromAxisAngle(Y, -c.a);
+      // les voitures sorties s'enfoncent un peu et se ternissent ; celles qui ont bouclé le tour brillent
+      V.set(c.x, c.alive || c.lap ? 0.2 : 0.05, c.z);
+      M.compose(V, Q, Sc);
+      C.copy(baseCol[c.i]);
+      if (c.lap) C.copy(gold); else if (!c.alive) C.lerp(grey, 0.75);
+      if (c === lead) {
+        hero.visible = true; hero.position.copy(V); hero.quaternion.copy(Q); heroBodyMat.color.copy(C);
+        for (const m of ghosts) m.setMatrixAt(c.i, Z);
+        continue;
+      }
+      for (const m of ghosts) m.setMatrixAt(c.i, M);
+      bodyI.setColorAt(c.i, C);
+      if (!c.alive) continue;
+      for (let k = 0; k < RAYS.length; k++) writeRay(RA, r++ * 6, c, k, false);
+    }
+    if (!lead) hero.visible = false;
+    for (const m of ghosts) m.instanceMatrix.needsUpdate = true;
+    if (bodyI.instanceColor) bodyI.instanceColor.needsUpdate = true;
+    rays.geometry.setDrawRange(0, r * 2);
+    RA.position.needsUpdate = RA.color.needsUpdate = true;
+    if (lead && lead.alive) {
+      const LA = leadRays.geometry.attributes;
+      for (let k = 0; k < RAYS.length; k++) {
+        writeRay(LA, k * 6, lead, k, true);
+        const ang = lead.a + RAYS[k], d = lead.rays[k];
+        M.makeTranslation(lead.x + Math.cos(ang) * d, 0.9, lead.z + Math.sin(ang) * d); hitI.setMatrixAt(k, M);
+      }
+      LA.position.needsUpdate = LA.color.needsUpdate = true;
+      leadRays.geometry.setDrawRange(0, RAYS.length * 2);
+      hitI.count = RAYS.length; hitI.instanceMatrix.needsUpdate = true;
+    } else { leadRays.geometry.setDrawRange(0, 0); hitI.count = 0; }
+    if (lead && (lead.alive || lead.lap)) {
+      crown.visible = true; crown.position.set(lead.x, 2.6 + Math.sin(performance.now() / 300) * (reduce.matches ? 0 : 0.2), lead.z);
+      crown.rotation.y += reduce.matches ? 0 : 0.03;
+    } else crown.visible = false;
+  }
+
+  // ---------- caméra, souris ----------
+  // zone libre : on retire la place des panneaux (en haut, à droite, en bas) pour que le tableau reste visible.
+  // En portrait (téléphone), le tableau est vu dans l'autre sens : son grand côté devient vertical.
+  let res = { top: 0, right: 0, bottom: 0 };
+  function resize(r = res) {
+    res = r;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    renderer.setSize(w, h, false);
+    const vw = Math.max(200, w - r.right), vh = Math.max(200, h - r.top - r.bottom);
+    // le sens du tableau dépend de l'écran entier : il ne pivote pas d'une étape à l'autre
+    const aspect = vw / vh, portrait = w / h < 0.8;
+    const tilt = 0.22, vf = THREE.MathUtils.degToRad(camera.fov);
+    const BW = portrait ? BOARD_H : BOARD_W, BH = portrait ? BOARD_W : BOARD_H;
+    const needH = (BH + 8) * Math.cos(tilt) + 4, needW = BW + 10;
+    const dist = Math.max(needH / (2 * Math.tan(vf / 2)), needW / (2 * Math.tan(vf / 2) * aspect));
+    const back = Math.sin(tilt) * dist, up = Math.cos(tilt) * dist;
+    if (portrait) { camera.position.set(back + 2, up, 0); camera.lookAt(2, 0, 0); }
+    else { camera.position.set(0, up, back + 2); camera.lookAt(0, 0, 2); }
+    camera.setViewOffset(vw, vh, 0, -r.top, w, h);
+    camera.updateProjectionMatrix();
+  }
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
+  function boardPoint(clientX, clientY) {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    if (!ray.ray.intersectPlane(plane, hit)) return null;
+    return [hit.x, hit.z, Math.abs(hit.x) <= BOARD_W / 2 - 1 && Math.abs(hit.z) <= BOARD_H / 2 - 1];
+  }
+  function penTo(x, z, down) { pen.tx = x; pen.tz = z; pen.tl = down ? 0 : 2.2; }
+
+  let last = performance.now();
+  function render() {
+    const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const k = reduce.matches ? 1 : 1 - Math.exp(-dt * 22);
+    pen.x += (pen.tx - pen.x) * k; pen.z += (pen.tz - pen.z) * k; pen.lift += (pen.tl - pen.lift) * (reduce.matches ? 1 : 1 - Math.exp(-dt * 14));
+    pencil.position.set(pen.x, pen.lift, pen.z);
+    renderer.render(scene, camera);
+  }
+  resize();
+  return { resize, render, boardPoint, penTo, setInk, setTrack, drawCars };
+}

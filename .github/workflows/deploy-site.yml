@@ -35,6 +35,7 @@ jobs:
             site/package-lock.json
             projects/jeux-musique/the-master-of-the-shapes/package-lock.json
             projects/jeux-musique/music-contest/package-lock.json
+            projects/ia-automatisation/race-training/package-lock.json
             projects/apps/budget-pwa/package-lock.json
             projects/apps/tableau-kanban/package-lock.json
             projects/apps/vigie/package-lock.json
@@ -53,6 +54,12 @@ jobs:
         run: npm ci && npm run build && cp -r dist ../../../site/dist/shapes
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}/shapes/
+      # RaceTraining, l'entraînement d'IA sur un circuit dessiné, est servi sous /race-training/
+      - name: Construire RaceTraining
+        working-directory: projects/ia-automatisation/race-training
+        run: npm ci && npm run build && cp -r dist ../../../site/dist/race-training
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}/race-training/
       # Music Contest, le téléphone arabe musical, est servi sous /music-contest/
       - name: Construire le jeu Music Contest
         working-directory: projects/jeux-musique/music-contest

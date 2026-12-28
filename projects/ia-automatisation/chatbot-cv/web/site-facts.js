@@ -5,7 +5,7 @@ export const siteFacts = [
   "id": "site-projets",
   "theme": "competences",
   "p": 1,
-  "fr": "Projets publiés sur son portfolio (11) : Budget de poche, Kanban collaboratif, Vigie, Aymeric ?, The Way of the Maze, Dashboard open data, Étude exploratoire, Musique et générations, The Master of the Shapes, Music Contest, La chronique du Top"
+  "fr": "Projets publiés sur son portfolio (12) : Budget de poche, Kanban collaboratif, Vigie, Aymeric ?, RaceTraining, The Way of the Maze, Dashboard open data, Étude exploratoire, Musique et générations, The Master of the Shapes, Music Contest, La chronique du Top"
  },
  {
   "id": "projet-budget-pwa",
@@ -30,6 +30,12 @@ export const siteFacts = [
   "theme": "ia",
   "p": 2,
   "fr": "Projet « Aymeric ? » (IA, machine learning et automatisation) : Chatbot sur mon CV, ultra minimaliste : chaque réponse s’écrit à la craie sur le tableau et, question après question, dessine une carte mentale. Les questions sans réponse deviennent des questions d’entretien. Technos : JavaScript, LLM, Cloudflare Workers, SVG. Compétences : IA générative, Prompt design, UX conversationnelle."
+ },
+ {
+  "id": "projet-race-training",
+  "theme": "ia",
+  "p": 2,
+  "fr": "Projet « RaceTraining » (IA, machine learning et automatisation) : Trace un circuit au crayon rouge sur un tableau d’atelier, puis regarde 100 petites voitures apprendre à le boucler. Chacune voit les bords avec 7 capteurs et conduit avec un petit réseau de neurones, amélioré essai après essai par neuro-évolution. Technos : Three.js, WebGL, JavaScript, Vite. Compétences : Neuro-évolution, Réseau de neurones, Simulation, 3D temps réel."
  },
  {
   "id": "projet-the-way-of-the-maze",
@@ -167,19 +173,19 @@ export const siteFacts = [
   "fr": "Compétences Gestion de projet : Cadrage, Planification, Gestion des risques, Suivi, Documentation, Agile / Scrum, Jira, Confluence"
  },
  {
-  "id": "perso-28",
+  "id": "perso-29",
   "theme": "competences",
   "p": 3,
   "fr": "Automates IA — n8n & Make : Workflows de gestion (e-mails générés et envoyés automatiquement, journalisation dans Excel) et chaîne créative musicale : prompts LLM, génération audio, création de playlists et idées musicales."
  },
  {
-  "id": "perso-29",
+  "id": "perso-30",
   "theme": "competences",
   "p": 3,
   "fr": "Applications web full stack : TypeScript, Next.js / Nuxt, Node.js, Python, PostgreSQL (Supabase, Prisma), Docker, CI/CD, Vercel ; développement assisté par IA."
  },
  {
-  "id": "perso-30",
+  "id": "perso-31",
   "theme": "competences",
   "p": 3,
   "fr": "Composition & production musicale : Guitare et MAO sous Ableton presque tous les jours. La musique de ce site est composée en code, directement dans le navigateur."

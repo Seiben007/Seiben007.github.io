@@ -1,0 +1,137 @@
+// Du trait dessiné au circuit : lissage, rééchantillonnage régulier, fermeture de la boucle,
+// bords de piste, et une grille pour trouver vite les murs proches (capteurs des voitures).
+
+export const HALF = 3.4;     // demi-largeur de la piste
+const STEP = 1.4;            // écart entre deux points de la ligne centrale
+
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+// Chaikin : arrondit les angles du trait sans le déformer (boucle fermée)
+function chaikin(P, n = 2) {
+  for (let k = 0; k < n; k++) {
+    const Q = [];
+    for (let i = 0; i < P.length; i++) {
+      const a = P[i], b = P[(i + 1) % P.length];
+      Q.push([0.75 * a[0] + 0.25 * b[0], 0.75 * a[1] + 0.25 * b[1]], [0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1]]);
+    }
+    P = Q;
+  }
+  return P;
+}
+
+// Points régulièrement espacés le long d'une boucle fermée
+function resample(P, step) {
+  const out = [P[0].slice()];
+  let left = step;
+  for (let i = 0; i < P.length; i++) {
+    let a = P[i];
+    const b = P[(i + 1) % P.length];
+    let seg = dist(a, b);
+    while (seg >= left) {
+      const k = left / seg;
+      a = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+      out.push(a); seg -= left; left = step;
+    }
+    left -= seg;
+  }
+  if (out.length > 2 && dist(out[out.length - 1], out[0]) < step * 0.5) out.pop();
+  return out;
+}
+
+// Moyenne glissante : retire les tremblements de la main
+function smooth(P, r = 3) {
+  const n = P.length;
+  return P.map((_, i) => {
+    let x = 0, y = 0;
+    for (let k = -r; k <= r; k++) { const q = P[(i + k + n) % n]; x += q[0]; y += q[1]; }
+    return [x / (2 * r + 1), y / (2 * r + 1)];
+  });
+}
+
+// raw : points du trait [x, z]. Rend null si le trait est trop court pour faire un circuit.
+export function buildTrack(raw) {
+  const pts = [];
+  for (const p of raw) if (!pts.length || dist(p, pts[pts.length - 1]) > 0.5) pts.push(p);
+  let len = 0; for (let i = 1; i < pts.length; i++) len += dist(pts[i - 1], pts[i]);
+  if (pts.length < 8 || len < 60) return null;
+  let c = resample(chaikin(pts, 2), STEP / 2);
+  c = smooth(c, 4);
+  c = resample(c, STEP);
+  const n = c.length;
+  if (n < 30) return null;
+  // directions et normales
+  const dir = c.map((p, i) => { const q = c[(i + 1) % n], o = c[(i - 1 + n) % n], dx = q[0] - o[0], dz = q[1] - o[1], m = Math.hypot(dx, dz) || 1; return [dx / m, dz / m]; });
+  const nor = dir.map(([dx, dz]) => [-dz, dx]);
+  const left = c.map((p, i) => [p[0] + nor[i][0] * HALF, p[1] + nor[i][1] * HALF]);
+  const right = c.map((p, i) => [p[0] - nor[i][0] * HALF, p[1] - nor[i][1] * HALF]);
+  const length = n * STEP;
+  // murs : segments des deux bords, rangés dans une grille
+  const walls = [];
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; walls.push([left[i], left[j]], [right[i], right[j]]); }
+  const CELL = 6, grid = new Map();
+  const key = (gx, gz) => gx * 73856093 ^ gz * 19349663;
+  walls.forEach((w, k) => {
+    const x0 = Math.floor(Math.min(w[0][0], w[1][0]) / CELL), x1 = Math.floor(Math.max(w[0][0], w[1][0]) / CELL);
+    const z0 = Math.floor(Math.min(w[0][1], w[1][1]) / CELL), z1 = Math.floor(Math.max(w[0][1], w[1][1]) / CELL);
+    for (let gx = x0; gx <= x1; gx++) for (let gz = z0; gz <= z1; gz++) { const kk = key(gx, gz); if (!grid.has(kk)) grid.set(kk, []); grid.get(kk).push(k); }
+  });
+  // courbure : sert à placer les vibreurs dans les virages
+  const curv = dir.map((d, i) => { const e = dir[(i + 3) % n]; return Math.abs(d[0] * e[1] - d[1] * e[0]); });
+  return { center: c, dir, nor, left, right, walls, grid, CELL, key, n, length, curv, step: STEP };
+}
+
+// Rayon d'un capteur : distance au mur le plus proche dans la direction (dx, dz), au plus maxD
+export function castRay(T, x, z, dx, dz, maxD) {
+  let best = maxD;
+  const seen = new Set();
+  // on parcourt les cases de la grille le long du rayon
+  const steps = Math.ceil(maxD / (T.CELL * 0.5));
+  for (let s = 0; s <= steps; s++) {
+    const t = Math.min(maxD, s * T.CELL * 0.5);
+    if (t > best + T.CELL) break;
+    const px = x + dx * t, pz = z + dz * t;
+    const gx = Math.floor(px / T.CELL), gz = Math.floor(pz / T.CELL);
+    for (let ox = -1; ox <= 1; ox++) for (let oz = -1; oz <= 1; oz++) {
+      const list = T.grid.get(T.key(gx + ox, gz + oz));
+      if (!list) continue;
+      for (const k of list) {
+        if (seen.has(k)) continue;
+        seen.add(k);
+        const [a, b] = T.walls[k];
+        // intersection rayon / segment
+        const ex = b[0] - a[0], ez = b[1] - a[1];
+        const den = dx * ez - dz * ex;
+        if (Math.abs(den) < 1e-9) continue;
+        const ax = a[0] - x, az = a[1] - z;
+        const u = (ax * ez - az * ex) / den, v = (ax * dz - az * dx) / den;
+        if (u > 0 && u < best && v >= 0 && v <= 1) best = u;
+      }
+    }
+  }
+  return best;
+}
+
+// Point de la ligne centrale le plus proche, en cherchant autour de l'index connu (rapide)
+export function nearest(T, x, z, hint, span = 12) {
+  let bi = hint, bd = Infinity;
+  for (let k = -span; k <= span; k++) {
+    const i = (hint + k + T.n) % T.n, p = T.center[i];
+    const d = (p[0] - x) ** 2 + (p[1] - z) ** 2;
+    if (d < bd) { bd = d; bi = i; }
+  }
+  return { i: bi, d: Math.sqrt(bd) };
+}
+
+// Un circuit d'exemple (bouton clavier / « au hasard ») : une boucle bosselée, toujours différente
+export function randomLoop(W, H, seed = Math.random()) {
+  const rnd = (() => { let s = Math.floor(seed * 1e9) || 1; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();
+  const k = [2, 3 + Math.floor(rnd() * 2), 5 + Math.floor(rnd() * 3)];
+  const ph = k.map(() => rnd() * Math.PI * 2), amp = [0.16 + rnd() * 0.1, 0.12 + rnd() * 0.08, 0.05 + rnd() * 0.04];
+  const pts = [];
+  for (let i = 0; i < 220; i++) {
+    const a = (i / 220) * Math.PI * 2;
+    let r = 1; k.forEach((kk, j) => { r += amp[j] * Math.sin(kk * a + ph[j]); });
+    pts.push([Math.cos(a) * r * W * 0.36, Math.sin(a) * r * H * 0.33]);
+  }
+  return pts;
+}
