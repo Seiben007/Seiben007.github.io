@@ -15,7 +15,7 @@ let n = 0;
 
   {categories.map((c) => (
     <section class="wrap cat" id={c.id}>
-      <h2 class="g"><span class="dot" style={`background:${c.color}`}></span><span data-i18n={c.key}>{t(c.key)}</span></h2>
+      <h2 class="g" style={`--cat:${c.color}`}><span data-i18n={c.key}>{t(c.key)}</span></h2>
       <div class="grid">
         {projects.filter((p) => p.cat === c.id).map((p) => (
           <a class="tile card reveal" href={p.url ?? `${GITHUB_REPO}/tree/main/projects/${p.folder}`} target="_blank" rel="noopener" style={`--cat:${c.color}`}>
@@ -54,8 +54,8 @@ let n = 0;
 
 <style>
   .cat { padding-top: 64px; }
-  h2 { display: flex; align-items: center; gap: 14px; font-size: 32px; letter-spacing: -0.03em; margin: 0 0 20px; }
-  .dot { width: 14px; height: 14px; border-radius: 50%; }
+  /* un trait de la couleur de la catégorie, sous le titre, sur toute la largeur de la liste */
+  h2 { font-size: 32px; letter-spacing: -0.03em; margin: 0 0 20px; padding-bottom: 12px; border-bottom: 3px solid var(--cat); }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
   .card { background: var(--card); display: flex; flex-direction: column; gap: 10px; min-height: 220px; position: relative; padding: 14px 14px 26px; }
   .card > :not(.shot) { margin-inline: 14px; }
