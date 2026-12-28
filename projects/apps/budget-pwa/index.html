@@ -2,6 +2,24 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
+  <script>
+    // Page gardée en cache après une mise à jour du site : ses fichiers (noms changés) n'existent plus.
+    // On recharge une seule fois avec une adresse neuve, pour obtenir la page à jour.
+    (function () {
+      try {
+        var u = new URL(location.href);
+        if (u.searchParams.has('_r')) { u.searchParams.delete('_r'); history.replaceState(null, '', u.pathname + u.search + u.hash); }
+        addEventListener('error', function (e) {
+          var el = e.target, src = el && (el.src || el.href);
+          if (!src || String(src).indexOf('/assets/') < 0) return;
+          var last = +sessionStorage.getItem('stale-reload') || 0;
+          if (Date.now() - last < 60000) return;
+          sessionStorage.setItem('stale-reload', String(Date.now()));
+          var v = new URL(location.href); v.searchParams.set('_r', Date.now()); location.replace(v.href);
+        }, true);
+      } catch (err) {}
+    })();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Budget de poche</title>
   <meta name="description" content="Suivez vos dépenses du mois en quelques secondes. Fonctionne hors-ligne, vos données restent sur votre appareil.">
