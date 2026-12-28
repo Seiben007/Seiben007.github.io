@@ -72,7 +72,52 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
 @keyframes pop { from { opacity: 0; transform: translate(-50%, -46%) scale(.96); } }
 
+/* réglage à côté du tableau : on voit la piste pour y poser les obstacles */
+.setup.side { left: auto; right: 14px; top: 76px; transform: none; width: 350px; animation: none; }
+#stage.placing { cursor: crosshair; }
+.obst { border-top: 1px solid var(--line); padding-top: 12px; margin-bottom: 16px; }
+.obst .sub { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+.col { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.lap-card .next { font-size: 14px; }
+/* course */
+.hud.race h2 { margin: 0 0 10px; font-size: 22px; }
+.board { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 3px; max-height: 52vh; overflow: auto; }
+.board li { display: grid; grid-template-columns: 22px 12px 1fr auto; align-items: center; gap: 8px; font-size: 14px; padding: 3px 6px; border-radius: 8px; }
+.board li:first-child { background: rgba(255, 210, 63, .22); font-weight: 600; }
+.board li.dnf { opacity: .5; }
+.board .pos { font-weight: 700; text-align: right; }
+.board i, .pod i { width: 12px; height: 12px; border-radius: 4px; border: 1px solid rgba(0, 0, 0, .25); }
+.board .st { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.tags { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.tags span { position: absolute; left: 0; top: 0; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: var(--c); color: #111; font: 700 12px/22px 'Space Grotesk Variable', sans-serif; text-align: center; box-shadow: 0 2px 6px rgba(0, 0, 0, .3); will-change: transform; }
+.tags span.dnf { opacity: .35; }
+.go { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); font-size: 140px; font-weight: 700; color: #fff; text-shadow: 0 6px 30px rgba(0, 0, 0, .45); pointer-events: none; }
+.go.pop { animation: go .9s ease-out both; }
+@keyframes go { from { opacity: 0; transform: translate(-50%, -50%) scale(1.6); } 30% { opacity: 1; transform: translate(-50%, -50%) scale(1); } to { opacity: 0; transform: translate(-50%, -50%) scale(.9); } }
+.result { width: min(94vw, 460px); }
+.qbar { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; margin: 4px 0 8px; }
+.qbar i { display: block; height: 100%; background: var(--green); transform-origin: left; transform: scaleX(0); transition: transform .3s; }
+.pods { display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; gap: 8px; margin: 6px 0 14px; }
+.pod { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 13px; color: var(--muted); }
+.pod b { color: var(--ink); font-size: 15px; }
+.pod .medal { font-size: 26px; }
+.pod .stand { width: 100%; border-radius: 10px 10px 0 0; background: var(--line); color: var(--ink); font-size: 22px; font-weight: 700; display: grid; place-items: center; margin-top: 4px; }
+.pod.p1 .stand { height: 74px; background: rgba(255, 210, 63, .5); }
+.pod.p2 .stand { height: 52px; }
+.pod.p3 .stand { height: 36px; }
+.score { font-size: 18px; margin: 0 0 8px !important; color: var(--ink) !important; }
+.score b { font-size: 40px; color: var(--orange); }
+
 @media (max-width: 760px) {
+  .setup.side { left: 10px; right: 10px; top: auto; bottom: 10px; width: auto; padding: 16px; }
+  .setup.side p { margin-bottom: 10px; }
+  .setup.side > p:first-of-type { display: none; }
+  .setup.side h2 { font-size: 20px; margin-bottom: 8px; }
+  .setup.side .obst { margin-bottom: 10px; padding-top: 8px; }
+  .mode-race .how { display: none; }
+  .result { max-height: calc(100dvh - 90px); overflow: auto; }
+  .board { max-height: 120px; }
+  .go { font-size: 90px; }
   .brand p { display: none; }
   .back span { display: none; }
   .top { top: 10px; left: 10px; right: 10px; gap: 8px; }

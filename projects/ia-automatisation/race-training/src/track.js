@@ -226,3 +226,40 @@ export function randomLoop(W, H, seed = Math.random()) {
   }
   return pts;
 }
+
+// ---------- obstacles ----------
+export const OBST_R = 0.95;
+// Un clic sur la route : l'obstacle est posé sur un côté de la voie, pour qu'il reste toujours un passage.
+// Interdit près de la ligne de départ (la grille des voitures).
+export function snapObstacle(T, x, z, list = []) {
+  let bi = -1, bd = Infinity;
+  for (let i = 0; i < T.n; i++) { const p = T.center[i], d = (p[0] - x) ** 2 + (p[1] - z) ** 2; if (d < bd) { bd = d; bi = i; } }
+  if (bi < 0 || Math.sqrt(bd) > HALF + 0.5) return null;
+  if (bi < 12 || bi > T.n - 22) return null;
+  const p = T.center[bi], nr = T.nor[bi];
+  let lat = (x - p[0]) * nr[0] + (z - p[1]) * nr[1];
+  const sgn = lat < 0 ? -1 : 1;
+  lat = sgn * Math.min(2.2, Math.max(1.6, Math.abs(lat)));
+  const o = { x: p[0] + nr[0] * lat, z: p[1] + nr[1] * lat, r: OBST_R, idx: bi };
+  // pas deux obstacles collés (le passage resterait bouché)
+  for (const q of list) if (Math.abs(q.idx - bi) < 6) return null;
+  return o;
+}
+
+// Circuit + obstacles : chaque obstacle devient un petit octogone de murs, à la hauteur de sa portion de route
+export function withObstacles(T, obst) {
+  const walls = T.walls.slice(), wallY = T.wallY.slice(), grid = new Map();
+  for (const [k, v] of T.grid) grid.set(k, v.slice());
+  for (const o of obst) {
+    const pts = [];
+    for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; pts.push([o.x + Math.cos(a) * o.r, o.z + Math.sin(a) * o.r]); }
+    for (let k = 0; k < 8; k++) {
+      const w = [pts[k], pts[(k + 1) % 8]], id = walls.length;
+      walls.push(w); wallY.push(T.h[o.idx]);
+      const gx = Math.floor(w[0][0] / T.CELL), gz = Math.floor(w[0][1] / T.CELL), kk = T.key(gx, gz);
+      if (!grid.has(kk)) grid.set(kk, []);
+      grid.get(kk).push(id);
+    }
+  }
+  return { ...T, walls, wallY, grid, obst };
+}

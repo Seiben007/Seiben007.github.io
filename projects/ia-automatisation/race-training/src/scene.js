@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { HALF } from './track.js';
-import { RAYS } from './sim.js';
+import { RAYS, standings } from './sim.js';
 
 export const BOARD_W = 120, BOARD_H = 75;
 const MAX_CARS = 300;
@@ -372,10 +372,17 @@ export function createScene(canvas) {
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), Sc = new THREE.Vector3(1, 1, 1), Y = new THREE.Vector3(0, 1, 0);
   const Z = new THREE.Matrix4().makeScale(0, 0, 0);
   const C = new THREE.Color(), grey = new THREE.Color('#9aa3b2'), gold = new THREE.Color('#ffd23f');
-  function setCarCount(n) {
+  let palette = CAR_COLORS, ghostOn = true;
+  function setCarCount(n, colors = CAR_COLORS) {
     for (const m of ghosts) m.count = n;
-    baseCol.length = 0;
-    for (let i = 0; i < n; i++) baseCol.push(new THREE.Color(CAR_COLORS[i % CAR_COLORS.length]));
+    palette = colors; baseCol.length = 0;
+    for (let i = 0; i < n; i++) baseCol.push(new THREE.Color(colors[i % colors.length]));
+  }
+  // en course, toutes les voitures sont de vraies voitures opaques ; à l'entraînement, des fantômes sauf la meilleure
+  function setGhost(on) {
+    if (on === ghostOn) return;
+    ghostOn = on;
+    for (const m of ghosts) { m.material.transparent = on; m.material.opacity = on ? GHOST : 1; m.material.depthWrite = !on; m.castShadow = !on; m.material.needsUpdate = true; }
   }
   const carY = (c) => (curT ? curT.h[c.idx] : 0);
   function writeRay(arr, o, c, k, bright) {
@@ -390,10 +397,12 @@ export function createScene(canvas) {
   }
   function drawCars(sim) {
     if (!sim) { setCarCount(0); rays.visible = leadRays.visible = hero.visible = crown.visible = false; hitI.count = 0; return; }
-    if (bodyI.count !== sim.cars.length) setCarCount(sim.cars.length);
+    const cols = sim.colors || CAR_COLORS;
+    if (bodyI.count !== sim.cars.length || palette !== cols) setCarCount(sim.cars.length, cols);
+    setGhost(!sim.race);
     rays.visible = leadRays.visible = true;
     // la voiture mise en avant : celle qui vient de boucler le tour, sinon la meneuse de l'essai
-    const lead = sim.cars.find((c) => c.lap) || sim.cars[sim.leader];
+    const lead = sim.race ? standings(sim)[0] : sim.cars.find((c) => c.lap) || sim.cars[sim.leader];
     let r = 0;
     const RA = rays.geometry.attributes;
     for (const c of sim.cars) {
@@ -410,7 +419,7 @@ export function createScene(canvas) {
       }
       for (const m of ghosts) m.setMatrixAt(c.i, M);
       bodyI.setColorAt(c.i, C);
-      if (!c.alive) continue;
+      if (!c.alive || sim.race) continue;
       for (let k = 0; k < RAYS.length; k++) writeRay(RA, r++ * 6, c, k, false);
     }
     if (!lead) hero.visible = false;
@@ -475,5 +484,36 @@ export function createScene(canvas) {
     renderer.render(scene, camera);
   }
   resize();
-  return { resize, render, boardPoint, penTo, setInk, setTrack, drawCars };
+  // ---------- obstacles : piles de pneus et caisses en bois ----------
+  let obstGroup = null;
+  const tireG = new THREE.TorusGeometry(0.62, 0.3, 10, 20); tireG.rotateX(Math.PI / 2);
+  const tireM = new THREE.MeshStandardMaterial({ color: '#2a2c31', roughness: 0.9 }), rimM = new THREE.MeshStandardMaterial({ color: '#ff7a1a', roughness: 0.5 });
+  const crateG = new RoundedBoxGeometry(1.7, 1.5, 1.7, 2, 0.12), crateM = new THREE.MeshStandardMaterial({ color: '#c58b4c', roughness: 0.8 });
+  const plankG = new THREE.BoxGeometry(1.75, 0.18, 0.3), plankM = new THREE.MeshStandardMaterial({ color: '#8b5a2b', roughness: 0.8 });
+  function setObstacles(list, T) {
+    if (obstGroup) { scene.remove(obstGroup); obstGroup = null; }
+    if (!list || !list.length) return;
+    obstGroup = new THREE.Group();
+    list.forEach((o, k) => {
+      const g = new THREE.Group(), y = T.h[o.idx] + 0.2;
+      if (k % 2 === 0) {
+        for (let j = 0; j < 3; j++) { const t = new THREE.Mesh(tireG, j === 1 ? rimM : tireM); t.position.y = 0.3 + j * 0.55; g.add(t); }
+      } else {
+        const c = new THREE.Mesh(crateG, crateM); c.position.y = 0.75; g.add(c);
+        for (const yy of [0.35, 1.15]) { const p1 = new THREE.Mesh(plankG, plankM); p1.position.set(0, yy, 0.86); g.add(p1); const p2 = p1.clone(); p2.position.z = -0.86; g.add(p2); }
+      }
+      g.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+      g.position.set(o.x, y, o.z); g.rotation.y = k * 1.3;
+      obstGroup.add(g);
+    });
+    scene.add(obstGroup);
+  }
+  // position à l'écran d'un point de la scène (étiquettes des pilotes en course)
+  const PV = new THREE.Vector3();
+  function project(x, y, z) {
+    PV.set(x, y, z).project(camera);
+    return [(PV.x + 1) / 2 * canvas.clientWidth, (1 - PV.y) / 2 * canvas.clientHeight];
+  }
+  const heightAt = (c) => carY(c);
+  return { resize, render, boardPoint, penTo, setInk, setTrack, drawCars, setObstacles, project, heightAt };
 }
