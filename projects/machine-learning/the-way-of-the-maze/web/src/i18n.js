@@ -1,7 +1,7 @@
 export const T = {
   fr: {
     portfolio: 'Portfolio', slogan: 'Construis une forêt-labyrinthe et piège Scout, une IA qui apprend à trouver la sortie.',
-    badge: 'IA 100 % maison', badgeSub: 'entraînée de zéro',
+    badge: 'IA conçue pour ce jeu', badgeSub: 'entraînée de zéro',
     tabBuild: 'Piéger Scout', tabSolve: 'Résoudre', challenge: 'Défi', sandbox: 'Bac à sable',
     tools: 'Tuiles', trace: 'Tracer', hintTrace: 'Glisse d’une case à l’autre pour creuser une allée : les tuiles se forment toutes seules. Choisis une tuile pour la poser à la main, clique dessus pour la tourner.', camp: 'Camp', cabin: 'Cabane', eraser: 'Gomme',
     tiles: { impasse: 'Impasse', droit: 'Droit', virage: 'Virage', te: 'T', carrefour: 'Carrefour' },
@@ -61,7 +61,7 @@ export const T = {
   },
   en: {
     portfolio: 'Portfolio', slogan: 'Build a forest maze and trap Scout, an AI that learned to find the way out.',
-    badge: '100% home-made AI', badgeSub: 'trained from scratch',
+    badge: 'AI built for this game', badgeSub: 'trained from scratch',
     tabBuild: 'Trap Scout', tabSolve: 'Solve', challenge: 'Challenge', sandbox: 'Sandbox',
     tools: 'Tiles', trace: 'Draw', hintTrace: 'Drag from cell to cell to carve a trail: the tiles shape themselves. Pick a tile to place it by hand, click it to rotate.', camp: 'Camp', cabin: 'Cabin', eraser: 'Eraser',
     tiles: { impasse: 'Dead end', droit: 'Straight', virage: 'Corner', te: 'T', carrefour: 'Cross' },

@@ -44,7 +44,7 @@ Un panneau latéral (bouton « Clés et sécurité ») regroupe le code du trace
 - `public/t.js` : le traceur (quelques Ko, sans dépendance).
 - `src/keys.js` : clés, déchiffrement, sauvegarde, coffre IndexedDB.
 - `src/globe.js` : la Terre, en projection orthographique sur un canvas. Les contours viennent de Natural Earth, comme le globe du portfolio.
-- `src/charts.js` : graphiques en SVG fait main.
+- `src/charts.js` : graphiques en SVG, sans bibliothèque.
 - Relais : `projects/ia-automatisation/chatbot-cv/worker/suivi.js`, dans le worker Cloudflare déjà utilisé par le chatbot et Music Contest. Il tourne sur l'offre gratuite : Durable Objects SQLite et déclencheur planifié pour les sondes.
 
 ## Lancer en local

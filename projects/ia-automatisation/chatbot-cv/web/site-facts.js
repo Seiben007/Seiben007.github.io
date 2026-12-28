@@ -5,7 +5,7 @@ export const siteFacts = [
   "id": "site-projets",
   "theme": "competences",
   "p": 1,
-  "fr": "Projets publiés sur son portfolio (9) : Budget de poche, Kanban collaboratif, Aymeric ?, The Way of the Maze, Dashboard open data, Étude exploratoire, Musique et générations, The Master of the Shapes, La chronique du Top"
+  "fr": "Projets publiés sur son portfolio (11) : Budget de poche, Kanban collaboratif, Vigie, Aymeric ?, The Way of the Maze, Dashboard open data, Étude exploratoire, Musique et générations, The Master of the Shapes, Music Contest, La chronique du Top"
  },
  {
   "id": "projet-budget-pwa",
@@ -20,6 +20,12 @@ export const siteFacts = [
   "fr": "Projet « Kanban collaboratif » (Applications et jeux) : Tableaux colorés à plusieurs et en direct : emojis, étiquettes, checklists, glisser-déposer, confettis. Sans compte ni serveur. Technos : JavaScript, Vite, WebRTC, Trystero. Compétences : Temps réel, Synchronisation pair-à-pair, Glisser-déposer."
  },
  {
+  "id": "projet-vigie",
+  "theme": "competences",
+  "p": 2,
+  "fr": "Projet « Vigie » (Applications et jeux) : Le suivi de mon site en direct : visites, performance vécue, réseau, disponibilité et en-têtes de sécurité, avec une Terre où chaque visite s’allume en orange. Chacun peut y relier son site : ses données sont chiffrées avec une clé qui ne quitte jamais son appareil. Technos : Cloudflare Workers, Durable Objects, Web Crypto, PWA, Canvas, JavaScript. Compétences : Monitoring, Chiffrement de bout en bout, Isolation des données, Data visualisation."
+ },
+ {
   "id": "projet-chatbot-cv",
   "theme": "ia",
   "p": 2,
@@ -27,9 +33,8 @@ export const siteFacts = [
  },
  {
   "id": "projet-the-way-of-the-maze",
-  "theme": "ia",
   "p": 2,
-  "fr": "Projet « The Way of the Maze » (IA, machine learning et automatisation) : Jeu inversé : construis une forêt-labyrinthe pour piéger une IA. Réseau de neurones récurrent entraîné de zéro (PyTorch), exécuté dans le navigateur par un moteur maison. Technos : PyTorch, Python, RNN, GitHub Actions. Compétences : Deep learning, Entraînement de modèle, Inférence navigateur."
+  "fr": "Projet « The Way of the Maze » (undefined) : Jeu inversé : construis une forêt-labyrinthe pour piéger une IA. Réseau de neurones récurrent entraîné de zéro (PyTorch), exécuté dans le navigateur par un moteur d’inférence en JavaScript pur. Technos : PyTorch, Python, RNN, GitHub Actions. Compétences : Deep learning, Entraînement de modèle, Inférence navigateur."
  },
  {
   "id": "projet-dashboard-open-data",
@@ -51,15 +56,19 @@ export const siteFacts = [
  },
  {
   "id": "projet-the-master-of-the-shapes",
-  "theme": "competences",
   "p": 2,
-  "fr": "Projet « The Master of the Shapes » (Applications et jeux) : Jeu multijoueur de devinettes : à son tour, on sculpte le mot secret en 3D (formes collées, couteau qui découpe, peinture) et les autres devinent. Rooms par lien, sans serveur. Technos : Three.js, WebGL, WebRTC, Vite. Compétences : 3D temps réel, Multijoueur, Game design."
+  "fr": "Projet « The Master of the Shapes » (undefined) : Jeu multijoueur de devinettes : à son tour, on sculpte le mot secret en 3D (formes collées, couteau qui découpe, peinture) et les autres devinent. Rooms par lien, sans serveur. Technos : Three.js, WebGL, WebRTC, Vite. Compétences : 3D temps réel, Multijoueur, Game design."
+ },
+ {
+  "id": "projet-music-contest",
+  "p": 2,
+  "fr": "Projet « Music Contest » (undefined) : Le téléphone arabe de la musique : chacun recrée un morceau YouTube en le dessinant sur une timeline, le dessin passe au suivant qui ne fait que l’écouter… et l’écran révèle ce que la musique est devenue. Tonalité analysée dans le navigateur. Technos : Web Audio, WebRTC, Canvas, Vite. Compétences : Traitement du signal, Multijoueur, Game design."
  },
  {
   "id": "projet-chronique-top",
   "theme": "ia",
   "p": 2,
-  "fr": "Projet « La chronique du Top » (IA, machine learning et automatisation) : Un automate n8n lancé chaque lundi et mercredi à 14 h : il lit le Top France Deezer, mesure ce qui a bougé et fait écrire une chronique par une IA. Chaque nœud est expliqué dans les coulisses. Technos : n8n, GitHub Actions, API Deezer, Groq | GPT-OSS, JavaScript. Compétences : Automatisation, Orchestration de workflows, IA générative."
+  "fr": "Projet « La chronique du Top » (IA, machine learning et automatisation) : Un automate n8n lancé chaque mercredi à 14 h : il lit le Top France Deezer, mesure ce qui a bougé et fait écrire une chronique par une IA. Chaque nœud est expliqué dans les coulisses. Technos : n8n, GitHub Actions, API Deezer, Groq | GPT-OSS, JavaScript. Compétences : Automatisation, Orchestration de workflows, IA générative."
  },
  {
   "id": "veille-derniere",
@@ -158,19 +167,19 @@ export const siteFacts = [
   "fr": "Compétences Gestion de projet : Cadrage, Planification, Gestion des risques, Suivi, Documentation, Agile / Scrum, Jira, Confluence"
  },
  {
-  "id": "perso-26",
+  "id": "perso-28",
   "theme": "competences",
   "p": 3,
   "fr": "Automates IA — n8n & Make : Workflows de gestion (e-mails générés et envoyés automatiquement, journalisation dans Excel) et chaîne créative musicale : prompts LLM, génération audio, création de playlists et idées musicales."
  },
  {
-  "id": "perso-27",
+  "id": "perso-29",
   "theme": "competences",
   "p": 3,
   "fr": "Applications web full stack : TypeScript, Next.js / Nuxt, Node.js, Python, PostgreSQL (Supabase, Prisma), Docker, CI/CD, Vercel ; développement assisté par IA."
  },
  {
-  "id": "perso-28",
+  "id": "perso-30",
   "theme": "competences",
   "p": 3,
   "fr": "Composition & production musicale : Guitare et MAO sous Ableton presque tous les jours. La musique de ce site est composée en code, directement dans le navigateur."

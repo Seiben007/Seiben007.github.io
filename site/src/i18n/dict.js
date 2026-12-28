@@ -53,7 +53,7 @@ export const dict = {
     'home.s1': 'images par seconde visées',
     'home.s2': 'langues, un clic pour changer',
     'home.s3': '€ d’hébergement',
-    'home.s4': '% fait main, sans template',
+    'home.s4': '% sur mesure, sans template',
     'home.statement': 'Un bon site ne se contente pas d’être beau : il guide, il rassure et il donne envie d’agir.',
     'home.p.k': 'Ma méthode',
     'home.p.title': 'De l’idée au lancement.',
@@ -143,7 +143,7 @@ export const dict = {
     'contact.copyMail': 'Copier l’adresse e-mail',
     'contact.copyPhone': 'Copier le numéro de téléphone',
 
-    'foot': 'Fait main, avec soin.',
+    'foot': 'Code source ouvert sur GitHub.',
   },
   en: {
     'skip': 'Skip to content', 'nav.label': 'Main navigation',
@@ -194,7 +194,7 @@ export const dict = {
     'home.s1': 'frames per second, targeted',
     'home.s2': 'languages, one click to switch',
     'home.s3': '€ hosting cost',
-    'home.s4': '% handmade, no template',
+    'home.s4': '% custom, no template',
     'home.statement': 'A good website is not just beautiful: it guides, it reassures and it makes people want to act.',
     'home.p.k': 'My process',
     'home.p.title': 'From idea to launch.',
@@ -284,7 +284,7 @@ export const dict = {
     'contact.copyMail': 'Copy email address',
     'contact.copyPhone': 'Copy phone number',
 
-    'foot': 'Handmade, with care.',
+    'foot': 'Open source on GitHub.',
   },
 };
 

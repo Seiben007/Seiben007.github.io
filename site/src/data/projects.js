@@ -36,8 +36,8 @@ export const projects = [
   { cat: 'jeux', folder: 'machine-learning/the-way-of-the-maze', img: '/projets/maze.webp',
     tech: ['PyTorch', 'Python', 'RNN', 'GitHub Actions'], skills: { fr: ['Deep learning', 'Entraînement de modèle', 'Inférence navigateur'], en: ['Deep learning', 'Model training', 'In-browser inference'] },
     status: 'live', url: '/maze/', host: 'GitHub Pages + GitHub Actions',
-    fr: { title: 'The Way of the Maze', desc: 'Jeu inversé : construis une forêt-labyrinthe pour piéger une IA. Réseau de neurones récurrent entraîné de zéro (PyTorch), exécuté dans le navigateur par un moteur maison.' },
-    en: { title: 'The Way of the Maze', desc: 'A reverse game: build a forest maze to trap an AI. Recurrent neural network trained from scratch (PyTorch), run in the browser by a home-made engine.' } },
+    fr: { title: 'The Way of the Maze', desc: 'Jeu inversé : construis une forêt-labyrinthe pour piéger une IA. Réseau de neurones récurrent entraîné de zéro (PyTorch), exécuté dans le navigateur par un moteur d’inférence en JavaScript pur.' },
+    en: { title: 'The Way of the Maze', desc: 'A reverse game: build a forest maze to trap an AI. Recurrent neural network trained from scratch (PyTorch), run in the browser by a plain JavaScript inference engine.' } },
   // Analyse de données
   { cat: 'data', folder: 'data-analyse/dashboard-open-data', img: '/projets/dashboard.webp',
     tech: ['DuckDB', 'SQL', 'Parquet', 'Power BI', 'DAX'], skills: { fr: ['Data lake', 'Modèle en étoile', 'Filtres croisés', 'KPI'], en: ['Data lake', 'Star schema', 'Cross-filtering', 'KPIs'] },

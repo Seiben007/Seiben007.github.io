@@ -1,4 +1,4 @@
-// Graphiques de Vigie, en SVG fait main : barres fines arrondies posées sur la ligne de base,
+// Graphiques de Vigie, en SVG sans bibliothèque : barres fines arrondies posées sur la ligne de base,
 // lignes de 2 px, grille discrète, et une info-bulle au survol (zones de survol plus larges que la marque).
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let tip;
