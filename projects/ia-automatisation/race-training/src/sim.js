@@ -1,6 +1,6 @@
 // La simulation, sans aucun affichage : physique des voitures, capteurs, score de chaque essai
 // et passage d'une génération à la suivante. main.js la fait avancer et scene.js la dessine.
-import { HALF, castRay, nearest, gateShut } from './track.js';
+import { HALF, castRay, nearest, gateShut, PUDDLE_K } from './track.js';
 import { shape, randomBrain, think, evolve } from './brain.js';
 
 // Les capteurs : 7 rayons partant du centre de la voiture (en degrés, 0 = droit devant)
@@ -65,23 +65,22 @@ function hitObstacle(T, c) {
   }
   return null;
 }
-// Flaque sous la voiture (ou null)
-function puddleAt(T, x, z) {
+// Flaque sous la voiture (ou null) : elle barre toute la route, on la repère par l'index le long du circuit
+const idxGap = (T, a, b) => { const d = (a - b + T.n) % T.n; return d > T.n / 2 ? d - T.n : d; };
+function puddleAt(T, c) {
   if (!T.obst) return null;
-  for (const o of T.obst) if (o.type === 'puddle' && (o.x - x) ** 2 + (o.z - z) ** 2 < o.r * o.r) return o;
+  for (const o of T.obst) if (o.type === 'puddle' && Math.abs(idxGap(T, c.idx, o.idx)) <= PUDDLE_K && Math.abs(T.h[o.idx] - T.h[c.idx]) < 1.2) return o;
   return null;
 }
-// Distance à la première flaque droit devant (capteur), au plus RAY_MAX
+// Distance à la prochaine flaque devant, le long de la route (capteur), au plus RAY_MAX
 function puddleAhead(T, c) {
   if (!T.obst) return RAY_MAX;
   let best = RAY_MAX;
-  const dx = Math.cos(c.a), dz = Math.sin(c.a);
   for (const o of T.obst) {
     if (o.type !== 'puddle') continue;
-    const ox = o.x - c.x, oz = o.z - c.z, along = ox * dx + oz * dz, perp2 = ox * ox + oz * oz - along * along;
-    if (ox * ox + oz * oz < o.r * o.r) return 0;
-    if (along <= 0 || perp2 > o.r * o.r) continue;
-    best = Math.min(best, along - Math.sqrt(o.r * o.r - perp2));
+    const d = idxGap(T, o.idx, c.idx);
+    if (Math.abs(d) <= PUDDLE_K) return 0;
+    if (d > 0) best = Math.min(best, (d - PUDDLE_K) * T.step);
   }
   return best;
 }
@@ -194,7 +193,7 @@ export function step(sim) {
     // on peut braquer même presque à l'arrêt (manœuvre lente) : un virage très serré reste toujours faisable
     c.a += c.steer * TURN * Math.min(1, 0.65 + c.v / 6) * DT;
     // adhérence : sur une flaque, la trajectoire ne suit l'orientation que lentement (la voiture glisse)
-    const wet = puddleAt(T, c.x, c.z);
+    const wet = puddleAt(T, c);
     if (wet) {
       let d = c.a - va; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
       c.va = va + d * Math.min(1, (wet.oil ? 1.1 : 1.8) * DT);

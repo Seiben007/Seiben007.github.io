@@ -324,7 +324,8 @@ export function randomLoop(W, H, seed = Math.random()) {
 //  - gate   : barrière mobile en travers de la route, fermée puis ouverte en boucle
 //             (portail au sol, pont-levis sur un pont) ;
 //  - puddle : flaque d'eau ou d'huile, sur laquelle les voitures glissent.
-export const OBST_R = 0.95, PUDDLE_R = 2.4;
+// une flaque couvre toute la largeur de la route sur 2·PUDDLE_K + 1 points : impossible de l'éviter
+export const OBST_R = 0.95, PUDDLE_R = 3.5, PUDDLE_K = 2;
 export const GATE_P = 5, GATE_CLOSED = 2;   // période et durée fermée (s)
 // fermeture d'une barrière à l'instant t : 0 ouverte, 1 fermée, avec une transition de 0,4 s
 export function gateShut(o, t) {
@@ -354,8 +355,7 @@ export function snapObstacle(T, x, z, list = [], type = 'block') {
     return { type, idx: bi, x: p[0], z: p[1], r: 1.6, bridge: h > 1, phase: (bi * 0.61) % GATE_P };
   }
   if (type === 'puddle') {
-    lat = sgn * Math.min(1, Math.abs(lat));
-    return { type, idx: bi, x: p[0] + nr[0] * lat, z: p[1] + nr[1] * lat, r: PUDDLE_R, oil: list.filter((q) => q.type === 'puddle').length % 2 === 1 };
+    return { type, idx: bi, x: p[0], z: p[1], r: PUDDLE_R, oil: list.filter((q) => q.type === 'puddle').length % 2 === 1 };
   }
   lat = sgn * Math.min(2.2, Math.max(1.6, Math.abs(lat)));
   return { type: 'block', x: p[0] + nr[0] * lat, z: p[1] + nr[1] * lat, r: OBST_R, idx: bi, crate: list.filter((q) => q.type === 'block').length % 2 === 1 };

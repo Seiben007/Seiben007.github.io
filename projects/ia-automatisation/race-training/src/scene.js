@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { HALF, gateShut } from './track.js';
+import { HALF, gateShut, PUDDLE_K } from './track.js';
 import { RAYS, standings } from './sim.js';
 
 export const BOARD_W = 120, BOARD_H = 75;
@@ -69,12 +69,25 @@ function addTools(scene) {
   const BENCH = -1.2;
   const put = (obj, x, z, ry) => { obj.position.set(x, BENCH, z); obj.rotation.y = ry; obj.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); scene.add(obj); };
   const mesh = (g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); return o; };
-  // marteau : manche en bois, tête en acier
+  // marteau de charpentier : manche en bois fuselé, poignée caoutchouc, tête en acier avec panne et arrache-clou
   const hammer = new THREE.Group();
-  hammer.add(mesh(new RoundedBoxGeometry(11, 0.9, 1.1, 2, 0.35), M('#b07a45'), 0, 0.45, 0));
-  hammer.add(mesh(new RoundedBoxGeometry(1.6, 1.5, 4.2, 2, 0.25), steel, 5.4, 0.75, 0));
-  hammer.add(mesh(new THREE.BoxGeometry(1.7, 0.6, 1.2), dark, 5.4, 0.75, 2.4));
-  put(hammer, -46, -BOARD_H / 2 - 5.2, 0.12);
+  const wood = M('#b98252', { roughness: 0.7 }), rubber = M('#1d1f24', { roughness: 0.9 });
+  const hd = mesh(new THREE.CylinderGeometry(0.42, 0.55, 11, 14), wood, 0, 0.6, 0); hd.rotation.z = Math.PI / 2; hammer.add(hd);
+  const grip = mesh(new THREE.CylinderGeometry(0.62, 0.68, 4.2, 16), rubber, -3.3, 0.66, 0); grip.rotation.z = Math.PI / 2; hammer.add(grip);
+  for (let k = 0; k < 5; k++) { const rg = mesh(new THREE.TorusGeometry(0.66, 0.06, 6, 18), rubber, -4.9 + k * 0.8, 0.66, 0); rg.rotation.y = Math.PI / 2; hammer.add(rg); }
+  const endCap = mesh(new THREE.SphereGeometry(0.7, 16, 10), rubber, -5.45, 0.66, 0); endCap.scale.set(0.45, 1, 1); hammer.add(endCap);
+  // tête : corps, collet, panne ronde (frappe) et arrache-clou fendu en deux griffes recourbées
+  const headM = M('#8f949c', { metalness: 0.9, roughness: 0.28 });
+  hammer.add(mesh(new RoundedBoxGeometry(1.5, 1.5, 2.2, 2, 0.2), headM, 5.4, 0.78, 0));
+  hammer.add(mesh(new THREE.BoxGeometry(1.56, 0.36, 1.2), dark, 5.4, 1.55, 0));
+  const neck = mesh(new THREE.CylinderGeometry(0.62, 0.72, 1.3, 18), headM, 5.4, 0.78, 1.65); neck.rotation.x = Math.PI / 2; hammer.add(neck);
+  const face = mesh(new THREE.CylinderGeometry(0.82, 0.82, 0.4, 24), steel, 5.4, 0.78, 2.45); face.rotation.x = Math.PI / 2; hammer.add(face);
+  for (const sx of [-0.32, 0.32]) {
+    const claw = new THREE.Group(); claw.position.set(5.4 + sx, 0.78, -1.05);
+    for (let k = 0; k < 4; k++) { const seg = mesh(new THREE.BoxGeometry(0.5, 0.55 - k * 0.1, 0.8), headM, 0, -k * k * 0.08, -0.35 - k * 0.7); seg.rotation.x = -k * 0.2; claw.add(seg); }
+    hammer.add(claw);
+  }
+  put(hammer, BOARD_W / 2 - 24, BOARD_H / 2 + 5.6, 0.1);
   // tournevis : manche orange, tige en acier
   const sd = new THREE.Group();
   const handle = mesh(new THREE.CylinderGeometry(0.75, 0.75, 4.2, 6), M('#ff7a1a', { flatShading: true })); handle.rotation.z = Math.PI / 2; handle.position.set(0, 0.75, 0); sd.add(handle);
@@ -102,11 +115,26 @@ function addTools(scene) {
   // gravure de la taille sur le manche
   wr.add(mesh(new RoundedBoxGeometry(2.6, 0.06, 0.38, 1, 0.03), dark, 0, 0.62, 0));
   put(wr, 10, -BOARD_H / 2 - 4.8, 0.06);
-  // mètre ruban jaune
+  // mètre ruban : boîtier jaune, flancs en caoutchouc noir, bouton de blocage, clip, ruban gradué et crochet en laiton
   const tape = new THREE.Group();
-  tape.add(mesh(new RoundedBoxGeometry(4.4, 2.2, 4.4, 3, 0.9), M('#ffd23f', { roughness: 0.45 }), 0, 1.1, 0));
-  const dial = mesh(new THREE.CylinderGeometry(1.2, 1.2, 0.2, 24), dark, 0, 2.25, 0); tape.add(dial);
-  tape.add(mesh(new THREE.BoxGeometry(5, 0.08, 1), M('#ffe58a'), 4.6, 0.05, 0.6));
+  const yel = M('#ffd23f', { roughness: 0.45 });
+  tape.add(mesh(new RoundedBoxGeometry(4.4, 2.2, 4.4, 3, 0.9), yel, 0, 1.1, 0));
+  tape.add(mesh(new THREE.CylinderGeometry(1.75, 1.75, 0.22, 32), rubber, 0, 2.22, 0));
+  tape.add(mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.3, 24), steel, 0, 2.3, 0));
+  tape.add(mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.38, 6), dark, 0, 2.36, 0));
+  for (const [x, z] of [[-1.55, -1.55], [1.55, -1.55], [-1.55, 1.55], [1.55, 1.55]]) tape.add(mesh(new THREE.SphereGeometry(0.42, 12, 8), rubber, x, 1.1, z));
+  tape.add(mesh(new RoundedBoxGeometry(1.1, 0.4, 0.7, 1, 0.15), M('#e0262b'), 1.2, 2.25, 1.6));
+  tape.add(mesh(new RoundedBoxGeometry(0.25, 1.6, 2.4, 1, 0.08), steel, -2.32, 1.1, 0));
+  tape.add(mesh(new THREE.BoxGeometry(0.35, 0.5, 1.4), rubber, 2.22, 0.3, 0.6));
+  // ruban : graduations dessinées dans une texture (traits noirs, chiffres tous les 5)
+  const tc = document.createElement('canvas'); tc.width = 512; tc.height = 64;
+  { const x = tc.getContext('2d'); x.fillStyle = '#ffe14d'; x.fillRect(0, 0, 512, 64); x.fillStyle = '#111';
+    for (let k = 0; k <= 50; k++) { const px = 4 + k * 10; x.fillRect(px, 0, 2, k % 5 ? 18 : 32); if (k % 10 === 0 && k) { x.font = 'bold 22px sans-serif'; x.fillText(String(k / 10), px - 6, 58); } }
+    x.fillStyle = '#e0262b'; x.fillRect(4 + 25 * 10, 0, 3, 40); }
+  const tt = new THREE.CanvasTexture(tc); tt.colorSpace = THREE.SRGBColorSpace;
+  const blade = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 0.95), new THREE.MeshStandardMaterial({ map: tt, roughness: 0.5 }));
+  blade.rotation.x = -Math.PI / 2; blade.position.set(5.4, 0.08, 0.6); tape.add(blade);
+  tape.add(mesh(new THREE.BoxGeometry(0.18, 0.45, 1.05), M('#c99a3b', { metalness: 0.8, roughness: 0.3 }), 8.7, 0.2, 0.6));
   put(tape, BOARD_W / 2 + 7, -BOARD_H / 2 + 10, -0.3);
   // équerre verte
   const sq = new THREE.Shape(); sq.moveTo(0, 0); sq.lineTo(9, 0); sq.lineTo(0, 9); sq.lineTo(0, 0);
@@ -116,7 +144,7 @@ function addTools(scene) {
   const sqGrp = new THREE.Group(); sqGrp.add(sqM); put(sqGrp, BOARD_W / 2 + 4, BOARD_H / 2 - 4, Math.PI / 2 + 0.2);
   // écrous et vis éparpillés
   const nutG = new THREE.CylinderGeometry(0.7, 0.7, 0.5, 6), boltG = new THREE.CylinderGeometry(0.22, 0.22, 2.4, 10), headG = new THREE.CylinderGeometry(0.55, 0.55, 0.35, 6);
-  const spots = [[-30, -BOARD_H / 2 - 4.2], [-27, -BOARD_H / 2 - 6], [26, -BOARD_H / 2 - 4.4], [30, -BOARD_H / 2 - 5.8], [BOARD_W / 2 + 5, 2], [BOARD_W / 2 + 6.5, 9], [-BOARD_W / 2 - 5, -6], [-BOARD_W / 2 - 6, 26], [40, BOARD_H / 2 + 4.5]];
+  const spots = [[-30, -BOARD_H / 2 - 4.2], [-27, -BOARD_H / 2 - 6], [26, -BOARD_H / 2 - 4.4], [30, -BOARD_H / 2 - 5.8], [BOARD_W / 2 + 5, 2], [BOARD_W / 2 + 6.5, 9], [-BOARD_W / 2 - 5, -6], [-BOARD_W / 2 - 6, 26], [52, BOARD_H / 2 + 5]];
   spots.forEach(([x, z], k) => {
     const g = new THREE.Group();
     if (k % 2) g.add(mesh(nutG, steel, 0, 0.25, 0));
@@ -130,7 +158,7 @@ function addTools(scene) {
   [['#ffd23f', 0.5, 0.3, 0.2], ['#22c55e', -0.6, -0.2, -0.25], ['#ff5d8f', 0.1, -0.7, 0.15]].forEach(([c, x, z, t]) => {
     const pc = mesh(new THREE.CylinderGeometry(0.32, 0.32, 8, 6), M(c, { flatShading: true }), x, 4.5, z); pc.rotation.set(t, 0, t * 0.8); cup.add(pc);
   });
-  put(cup, -BOARD_W / 2 - 7, -BOARD_H / 2 + 3, 0);
+  put(cup, -BOARD_W / 2 - 7, -BOARD_H / 2 + 9, 0);
 }
 
 // ---------- le crayon ----------
@@ -255,6 +283,21 @@ export function createScene(canvas) {
     g.setIndex(idx); g.computeVertexNormals();
     return g;
   }
+  // comme strip, mais chaque segment a sa propre couleur, sans dégradé vers le suivant (vibreurs nets)
+  function flatStrip(A, B, ya, colorAt) {
+    const n = A.length, pos = [], col = [], c = new THREE.Color();
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n, a0 = A[i], b0 = B[i], a1 = A[j], b1 = B[j], y0 = ya(i), y1 = ya(j);
+      c.set(colorAt(i));
+      pos.push(a0[0], y0, a0[1], a1[0], y1, a1[1], b0[0], y0, b0[1], b0[0], y0, b0[1], a1[0], y1, a1[1], b1[0], y1, b1[1]);
+      for (let k = 0; k < 6; k++) col.push(c.r, c.g, c.b);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.computeVertexNormals();
+    return g;
+  }
   // point à « extra » du bord, d'un côté (+1 gauche, -1 droite) : la largeur varie le long du circuit
   const edgeW = (T, i, side) => (side > 0 ? T.wl[i] : T.wr[i]);
   const off = (T, side, extra = 0) => T.center.map((p, i) => { const k = side * Math.max(0, edgeW(T, i, side) + extra); return [p[0] + T.nor[i][0] * k, p[1] + T.nor[i][1] * k]; });
@@ -270,8 +313,8 @@ export function createScene(canvas) {
     const road = new THREE.Mesh(strip(T.left, T.right, H(0.14), () => '#5b6170'), vc); road.receiveShadow = road.castShadow = true; G.add(road);
     // vibreurs rouge et blanc sur les bords
     const kerb = (i) => (Math.floor(i / 2) % 2 ? '#ffffff' : '#ef3b3b');
-    G.add(new THREE.Mesh(strip(off(T, 1), off(T, 1, -0.55), H(0.2), kerb), vc));
-    G.add(new THREE.Mesh(strip(off(T, -1, -0.55), off(T, -1), H(0.2), kerb), vc));
+    G.add(new THREE.Mesh(flatStrip(off(T, 1), off(T, 1, -0.55), H(0.2), kerb), vc));
+    G.add(new THREE.Mesh(flatStrip(off(T, -1, -0.55), off(T, -1), H(0.2), kerb), vc));
     // ponts : flancs du tablier, garde-corps et piliers là où la route est surélevée
     if (T.h.some((v) => v > 0.05)) {
       for (const sd of [1, -1]) {
@@ -544,17 +587,25 @@ export function createScene(canvas) {
   const hazardM = new THREE.MeshStandardMaterial({ map: hzT, roughness: 0.7 });
   const dark3 = new THREE.MeshStandardMaterial({ color: '#2b2d33', roughness: 0.6 });
   const deckM = new THREE.MeshStandardMaterial({ color: '#5b6170', roughness: 0.85 }), yellowM = new THREE.MeshStandardMaterial({ color: '#ffd23f', roughness: 0.5 });
-  // flaques : contour irrégulier, eau bleue brillante ou huile sombre
-  const blobG = (r, seed) => {
-    const sh = new THREE.Shape();
-    for (let k = 0; k <= 28; k++) {
-      const t = (k / 28) * Math.PI * 2, rr = r * (0.86 + 0.14 * Math.sin(3 * t + seed) * Math.cos(2 * t + seed * 2));
-      if (k) sh.lineTo(Math.cos(t) * rr, Math.sin(t) * rr); else sh.moveTo(Math.cos(t) * rr, Math.sin(t) * rr);
+  // flaques : eau bleue brillante ou huile sombre
+  // flaque qui barre la route d'un vibreur à l'autre, sur PUDDLE_K points de chaque côté, bords arrondis et irréguliers
+  function puddleG(T, o) {
+    const pos = [], idx = [], L = PUDDLE_K + 0.5, ROWS = 24, n = T.n;
+    const at = (arr, f) => { const i0 = Math.floor(f), t = f - i0, a = arr[(i0 + n) % n], b = arr[(i0 + 1 + n) % n]; return Array.isArray(a) ? [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t] : a + (b - a) * t; };
+    for (let r = 0; r <= ROWS; r++) {
+      const u = -L + (2 * L * r) / ROWS, f = o.idx + u, e = Math.abs(u) / L;
+      const c = at(T.center, f), nr = at(T.nor, f), y = at(T.h, f) + 0.205;
+      // les extrémités s'arrondissent ; le contour ondule un peu pour faire naturel
+      const round = Math.sqrt(Math.max(0, 1 - Math.max(0, (e - 0.55) / 0.45) ** 2)), wob = 1 + 0.06 * Math.sin(u * 3.1 + o.idx);
+      const kl = Math.max(0.2, (at(T.wl, f) - 0.55) * round * wob), kr = Math.max(0.2, (at(T.wr, f) - 0.55) * round * (2 - wob));
+      pos.push(c[0] + nr[0] * kl, y, c[1] + nr[1] * kl, c[0] - nr[0] * kr, y, c[1] - nr[1] * kr);
+      if (r) { const k = r * 2; idx.push(k - 2, k, k - 1, k - 1, k, k + 1); }
     }
-    const g = new THREE.ShapeGeometry(sh, 6); g.rotateX(-Math.PI / 2); return g;
-  };
-  const waterM = new THREE.MeshStandardMaterial({ color: '#3ec6ff', roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.8 });
-  const oilM = new THREE.MeshStandardMaterial({ color: '#173a25', roughness: 0.08, metalness: 0.5, transparent: true, opacity: 0.92 });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    return g;
+  }
+  const waterM = new THREE.MeshStandardMaterial({ color: '#3ec6ff', roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.8, side: THREE.DoubleSide });
+  const oilM = new THREE.MeshStandardMaterial({ color: '#173a25', roughness: 0.08, metalness: 0.5, transparent: true, opacity: 0.92, side: THREE.DoubleSide });
   let gates = [];
   function setObstacles(list, T) {
     if (obstGroup) { scene.remove(obstGroup); obstGroup = null; }
@@ -597,7 +648,7 @@ export function createScene(canvas) {
         }
         gates.push({ o, leaves });
       } else if (o.type === 'puddle') {
-        const m = new THREE.Mesh(blobG(o.r, o.idx * 0.7), o.oil ? oilM : waterM); m.position.set(o.x, T.h[o.idx] + 0.165, o.z); m.receiveShadow = true;
+        const m = new THREE.Mesh(puddleG(T, o), o.oil ? oilM : waterM); m.receiveShadow = true;
         obstGroup.add(m); return;
       } else if (!o.crate) {
         for (let j = 0; j < 3; j++) { const t = new THREE.Mesh(tireG, j === 1 ? rimM : tireM); t.position.y = 0.3 + j * 0.55; g.add(t); }
