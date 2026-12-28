@@ -6,8 +6,8 @@
 export const categories = [
   { id: 'apps', key: 'cat.apps', color: 'var(--orange)' },
   { id: 'ia', key: 'cat.ia', color: 'var(--ink)' },
-  { id: 'data', key: 'cat.data', color: 'var(--muted)' },
   { id: 'jeux', key: 'cat.jeux', color: 'var(--green)' },
+  { id: 'data', key: 'cat.data', color: 'var(--muted)' },
 ];
 
 export const projects = [
